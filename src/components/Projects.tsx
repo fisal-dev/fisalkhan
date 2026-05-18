@@ -34,7 +34,7 @@ export const Projects = ({ addToRefs }: Props) => {
                             <div className="absolute inset-0 bg-[#00DCE5]/20 opacity-0 group-hover:opacity-30 transition-opacity z-10 pointer-events-none" />
                             <img
                                 alt="Client Landing Pages — ADX Media"
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 grayscale group-hover:grayscale-0"
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
                                 src="/assets/project_adx_pages.png"
                             />
                         </div>

@@ -19,18 +19,21 @@ function App() {
     const addToRefs = useReveal();
     const [isResumeOpen, setIsResumeOpen] = useState(false);
 
-    const [isTouchDevice, setIsTouchDevice] = useState(false);
+    // Initialize synchronously to prevent Canvas from mounting and immediately unmounting on mobile,
+    // which causes a massive 2-3 second WebGL context lag spike on mobile load.
+    const [isTouchDevice] = useState(() => {
+        if (typeof window === 'undefined') return false;
+        return ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    });
 
     useEffect(() => {
-        const touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-        setIsTouchDevice(touch);
         const isPointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
         // ── Lenis Smooth Scroll (desktop pointer devices only) ─────────────
         let lenis: Lenis | null = null;
         let lenisRafId = 0;
 
-        if (!touch && isPointer) {
+        if (!isTouchDevice && isPointer) {
             lenis = new Lenis({
                 duration: 1.1,
                 easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
