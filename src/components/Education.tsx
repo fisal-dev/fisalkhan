@@ -21,8 +21,47 @@ export const Education = ({ addToRefs }: Props) => {
     useEffect(() => {
         const container = containerRef.current;
         if (!container) return;
+
+        let autoScrollInterval: ReturnType<typeof setInterval>;
+        let resumeTimeout: ReturnType<typeof setTimeout>;
+
+        const startInterval = () => {
+            autoScrollInterval = setInterval(() => {
+                if (!container) return;
+                const firstCard = container.firstElementChild as HTMLElement;
+                const cardWidth = firstCard ? firstCard.offsetWidth + 20 : container.clientWidth * 0.85 + 20;
+                const maxScroll = container.scrollWidth - container.clientWidth;
+                const nextScroll = container.scrollLeft + cardWidth;
+
+                if (container.scrollLeft >= maxScroll - 20) {
+                    container.scrollTo({ left: 0, behavior: 'smooth' });
+                } else {
+                    container.scrollTo({ left: nextScroll, behavior: 'smooth' });
+                }
+            }, 3500);
+        };
+
+        // Only auto-scroll on mobile
+        if (window.innerWidth < 768) startInterval();
+
+        const pauseAutoScroll = () => {
+            clearInterval(autoScrollInterval);
+            clearTimeout(resumeTimeout);
+            // Resume auto-scroll after 5 seconds of inactivity
+            resumeTimeout = setTimeout(() => {
+                if (window.innerWidth < 768) startInterval();
+            }, 5000);
+        };
+
+        container.addEventListener('touchstart', pauseAutoScroll, { passive: true });
+        container.addEventListener('mousedown', pauseAutoScroll, { passive: true });
         container.addEventListener('scroll', handleScroll, { passive: true });
+
         return () => {
+            clearInterval(autoScrollInterval);
+            clearTimeout(resumeTimeout);
+            container.removeEventListener('touchstart', pauseAutoScroll);
+            container.removeEventListener('mousedown', pauseAutoScroll);
             container.removeEventListener('scroll', handleScroll);
         };
     }, []);
