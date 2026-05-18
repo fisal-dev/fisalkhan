@@ -5,96 +5,149 @@ interface Props {
 }
 
 export const Hero = ({ addToRefs }: Props) => {
-    const particleRef = useRef<HTMLDivElement>(null);
     const avatarRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (particleRef.current) {
-            const particleCount = 25;
-            for (let i = 0; i < particleCount; i++) {
-                const particle = document.createElement('div');
-                particle.className = 'absolute bg-primary/20 rounded-full blur-[2px] pointer-events-none';
-                const size = Math.random() * 4 + 2;
-                particle.style.width = `${size}px`;
-                particle.style.height = `${size}px`;
-                particle.style.left = `${Math.random() * 100}%`;
-                particle.style.top = `${Math.random() * 100}%`;
-                particle.style.opacity = (Math.random() * 0.4).toString();
-                
-                particle.animate([
-                    { transform: 'translate(0, 0)', opacity: 0 },
-                    { transform: `translate(${(Math.random() - 0.5) * 150}px, ${(Math.random() - 0.5) * 150}px)`, opacity: 0.4 },
-                    { transform: `translate(${(Math.random() - 0.5) * 300}px, ${(Math.random() - 0.5) * 300}px)`, opacity: 0 }
-                ], {
-                    duration: Math.random() * 8000 + 7000,
-                    iterations: Infinity,
-                    easing: 'cubic-bezier(0.4, 0, 0.2, 1)'
-                });
-                particleRef.current.appendChild(particle);
-            }
-        }
+        const isPointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        if (!isPointer) return;
+
+        let rafId = 0;
+        let pendingX = 0;
+        let pendingY = 0;
+        let hasPending = false;
 
         const handleMouseMove = (e: MouseEvent) => {
-            const x = (window.innerWidth / 2 - e.pageX) / 80;
-            const y = (window.innerHeight / 2 - e.pageY) / 80;
-            if (avatarRef.current) {
-                avatarRef.current.style.transform = `rotateX(${-y}deg) rotateY(${-x}deg)`;
-            }
+            pendingX = (window.innerWidth / 2 - e.pageX) / 80;
+            pendingY = (window.innerHeight / 2 - e.pageY) / 80;
+            hasPending = true;
         };
-        window.addEventListener('mousemove', handleMouseMove);
-        return () => window.removeEventListener('mousemove', handleMouseMove);
+
+        const flush = () => {
+            if (hasPending && avatarRef.current) {
+                avatarRef.current.style.transform = `rotateX(${-pendingY}deg) rotateY(${-pendingX}deg)`;
+                hasPending = false;
+            }
+            rafId = requestAnimationFrame(flush);
+        };
+
+        window.addEventListener('mousemove', handleMouseMove, { passive: true });
+        rafId = requestAnimationFrame(flush);
+
+        return () => {
+            window.removeEventListener('mousemove', handleMouseMove);
+            cancelAnimationFrame(rafId);
+        };
     }, []);
 
     return (
-        <section className="relative pt-40 pb-20 md:pt-48 md:pb-32 px-6 md:px-gutter max-w-container-max mx-auto min-h-[90vh] flex flex-col md:flex-row items-center">
-            <div className="hero-bg-container">
-                <div className="mesh-gradient"></div>
-                <div ref={particleRef} id="hero-particles"></div>
-            </div>
-            <div ref={addToRefs} className="relative z-10 w-full md:w-3/5 space-y-8 text-center md:text-left reveal">
-                <div className="inline-flex items-center gap-3 px-6 py-2.5 rounded-full glass-card text-primary font-label-code text-xs md:text-sm tracking-widest border border-primary/30 no-tilt shadow-[0_0_20px_rgba(0,220,229,0.15)]">
-                    <span className="relative flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-                    </span>
-                    AVAILABLE FOR DEPLOYMENT
-                </div>
-                <h1 className="font-display-lg text-5xl sm:text-6xl md:text-7xl lg:text-8xl text-white uppercase tracking-tight leading-[1.1] font-extrabold">
-                    React <br className="hidden md:block" />
-                    <span className="text-primary text-glow font-black">Developer</span>
-                </h1>
-                <div className="font-label-code text-secondary text-sm md:text-lg tracking-widest uppercase border-l-2 border-secondary/50 pl-4 text-left mx-auto md:mx-0 max-w-md md:max-w-none">
-                    Full Stack (MERN) | Node.js
-                </div>
-                <p className="font-body-md text-base md:text-lg text-on-surface-variant max-w-2xl leading-relaxed mx-auto md:mx-0 text-left">
-                    React Developer with 3+ months of production experience building and shipping high-performance web applications for ad tech clients. Currently at ADX, having shipped 14 projects across 8 clients. Proficient in React.js, Next.js, Tailwind CSS, and the MERN stack.
-                </p>
-                <div className="flex flex-col sm:flex-row gap-5 justify-center md:justify-start pt-4">
-                    <a className="group px-8 py-4 md:px-10 md:py-5 bg-primary text-background font-black rounded-full shadow-[0_0_30px_rgba(0,220,229,0.25)] hover:shadow-[0_0_50px_rgba(0,220,229,0.5)] hover:-translate-y-1 transition-all duration-300 flex items-center justify-center gap-3 text-sm md:text-base animate-pulse-glow" href="#work">
-                        VIEW EXPERIENCE
-                        <svg className="w-5 h-5 group-hover:translate-y-1 transition-transform duration-300 fill-none stroke-current" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                            <line x1="12" y1="5" x2="12" y2="19"></line>
-                            <polyline points="19 12 12 19 5 12"></polyline>
-                        </svg>
-                    </a>
-                    <a className="px-8 py-4 md:px-10 md:py-5 glass-card text-white hover:text-primary font-bold rounded-full border border-white/10 hover:border-primary/50 hover:bg-primary/5 transition-all duration-300 text-center text-sm md:text-base" href="mailto:fisalkhan.dev@gmail.com">
-                        CONTACT ROOT
-                    </a>
+        <section className="relative w-full min-h-screen flex items-center overflow-hidden">
+            {/* Full-bleed background */}
+            <div className="absolute inset-0 z-0 bg-[#0b1326]">
+                <div className="mesh-gradient" />
+                {/* CSS-only floating particles — zero JS overhead */}
+                <div className="hero-particles" aria-hidden="true">
+                    {Array.from({ length: 12 }).map((_, i) => (
+                        <span key={i} className="hero-particle" />
+                    ))}
                 </div>
             </div>
-            <div ref={addToRefs} className="w-full md:w-2/5 mt-20 md:mt-0 relative flex justify-center perspective-card reveal" style={{transitionDelay: '0.2s'}}>
-                <div ref={avatarRef} className="relative z-20 animate-float-hero">
-                    <div className="absolute -inset-10 bg-primary/20 blur-[100px] rounded-full"></div>
-                    <img alt="Fisal Khan 3D Developer Avatar" className="w-[300px] sm:w-[400px] md:w-[500px] lg:w-[600px] relative z-10 drop-shadow-[0_45px_45px_rgba(0,0,0,0.6)] rounded-[40px] border border-white/5" src="/assets/hero_avatar.png"/>
-                    <div className="absolute -top-6 -right-2 md:-right-6 glass-card p-4 md:p-6 rounded-2xl border-white/20 animate-float shadow-xl backdrop-blur-2xl" style={{animationDelay: '1s'}}>
-                        <svg className="w-8 h-8 text-primary mb-2 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-                        </svg>
-                        <div className="text-[9px] md:text-[10px] font-label-code text-white/50 tracking-tighter">PERFORMANCE</div>
-                        <div className="text-primary font-bold text-xs md:text-sm">OPTIMIZED</div>
+
+            {/* Content */}
+            <div className="relative z-10 w-full max-w-container-max mx-auto px-5 sm:px-6 md:px-gutter pt-28 pb-16 md:pt-40 md:pb-24 lg:py-32">
+                <div className="flex flex-col md:flex-row items-center gap-10 md:gap-8 lg:gap-16">
+
+                    {/* ── Text Column ── */}
+                    <div ref={addToRefs} className="w-full md:w-3/5 space-y-6 md:space-y-8 text-center md:text-left reveal">
+
+                        {/* Status badge */}
+                        <div className="inline-flex items-center gap-2.5 px-4 py-2 sm:px-5 sm:py-2.5 rounded-full glass-card text-[#00DCE5] font-label-code text-[10px] sm:text-xs tracking-widest border border-[#00DCE5]/30 no-tilt shadow-[0_0_20px_rgba(0,220,229,0.12)]">
+                            <span className="relative flex h-2 w-2 shrink-0">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00DCE5] opacity-75" />
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00DCE5]" />
+                            </span>
+                            AVAILABLE FOR DEPLOYMENT
+                        </div>
+
+                        {/* Headline */}
+                        <h1 className="font-display-lg text-[clamp(2.8rem,10vw,6rem)] text-white uppercase tracking-tight leading-[1.05] font-extrabold">
+                            React{' '}
+                            <br className="hidden sm:block" />
+                            <span className="text-[#00DCE5] text-glow font-black">Developer</span>
+                        </h1>
+
+                        {/* Sub-label */}
+                        <div className="font-label-code text-[#ecb1ff] text-[11px] sm:text-sm tracking-widest uppercase border-l-2 border-[#ecb1ff]/50 pl-4 text-left inline-block mx-auto md:mx-0">
+                            Full Stack (MERN) | Node.js
+                        </div>
+
+                        {/* Bio */}
+                        <p className="font-body-md text-sm sm:text-base md:text-lg text-[#b9caca] max-w-xl leading-relaxed mx-auto md:mx-0 text-left">
+                            React Developer with 3+ months of production experience building and shipping high-performance web applications for ad tech clients. Currently at ADX, having shipped 14 projects across 8 clients. Proficient in React.js, Next.js, Tailwind CSS, and the MERN stack.
+                        </p>
+
+                        {/* CTAs */}
+                        <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start pt-2">
+                            <a
+                                className="group px-7 py-4 bg-[#00DCE5] text-[#0b1326] font-black rounded-full shadow-[0_0_30px_rgba(0,220,229,0.25)] hover:shadow-[0_0_50px_rgba(0,220,229,0.5)] hover:-translate-y-1 transition-all duration-300 flex items-center justify-center gap-3 text-sm animate-pulse-glow"
+                                href="#work"
+                            >
+                                VIEW EXPERIENCE
+                                <svg className="w-5 h-5 group-hover:translate-y-1 transition-transform duration-300 fill-none stroke-current shrink-0" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                                    <line x1="12" y1="5" x2="12" y2="19" />
+                                    <polyline points="19 12 12 19 5 12" />
+                                </svg>
+                            </a>
+                            <a
+                                className="px-7 py-4 glass-card text-white hover:text-[#00DCE5] font-bold rounded-full border border-white/10 hover:border-[#00DCE5]/50 hover:bg-[#00DCE5]/5 transition-all duration-300 text-center text-sm no-tilt"
+                                href="#footer"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    const el = document.getElementById('footer');
+                                    if (el) {
+                                        const top = el.getBoundingClientRect().top + window.scrollY - 80;
+                                        window.scrollTo({ top, behavior: 'smooth' });
+                                    }
+                                }}
+                            >
+                                CONTACT ROOT
+                            </a>
+                        </div>
                     </div>
+
+                    {/* ── Avatar Column ── */}
+                    <div ref={addToRefs} className="w-full md:w-2/5 flex justify-center perspective-card reveal" style={{ transitionDelay: '0.2s' }}>
+                        <div
+                            ref={avatarRef}
+                            className="relative z-20 animate-float-hero w-full max-w-[260px] sm:max-w-[340px] md:max-w-[420px] lg:max-w-[520px]"
+                            style={{ willChange: 'transform' }}
+                        >
+                            <div className="absolute -inset-8 bg-[#00DCE5]/15 blur-[80px] rounded-full pointer-events-none" />
+                            <img
+                                alt="Fisal Khan — React Developer"
+                                className="w-full relative z-10 drop-shadow-[0_40px_40px_rgba(0,0,0,0.5)] rounded-[32px] md:rounded-[40px] border border-white/5"
+                                src="/assets/hero_avatar.png"
+                                loading="eager"
+                                decoding="async"
+                            />
+                            {/* Floating badge */}
+                            <div
+                                className="absolute -top-4 right-0 md:-top-6 md:-right-4 glass-card p-3 md:p-5 rounded-2xl animate-float no-tilt z-20"
+                                style={{ animationDelay: '1s' }}
+                            >
+                                <svg className="w-6 h-6 md:w-7 md:h-7 text-[#00DCE5] mb-1 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                                </svg>
+                                <div className="text-[8px] md:text-[9px] font-label-code text-white/50 tracking-tighter">PERFORMANCE</div>
+                                <div className="text-[#00DCE5] font-bold text-[10px] md:text-xs">OPTIMIZED</div>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
             </div>
+
+            {/* Bottom gradient fade */}
+            <div className="absolute bottom-0 inset-x-0 h-24 bg-gradient-to-t from-[#0b1326] to-transparent pointer-events-none z-10" />
         </section>
     );
 };

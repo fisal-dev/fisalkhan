@@ -4,45 +4,66 @@ interface Props {
 
 export const Footer = ({ addToRefs }: Props) => {
     return (
-        <footer className="w-full pt-40 pb-20 bg-surface-container-lowest border-t border-white/5 overflow-hidden">
-            <div className="max-w-container-max mx-auto px-gutter">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-32 mb-32">
-                    <div ref={addToRefs} className="reveal">
-                        <h2 className="text-7xl font-headline-lg text-primary mb-10 tracking-tighter leading-none">LETS SYNC_</h2>
-                        <p className="text-on-surface-variant text-2xl mb-16 max-w-md leading-relaxed">Looking for a developer who speaks the language of high-end digital design? Let's build something extraordinary.</p>
-                        <a className="text-4xl md:text-6xl font-headline-md text-white hover:text-primary transition-all underline decoration-primary/20 underline-offset-[16px] hover:decoration-primary" href="mailto:fisalkhan.dev@gmail.com">fisalkhan.dev@gmail.com</a>
+        <footer id="footer" className="w-full pt-16 sm:pt-20 md:pt-40 pb-10 md:pb-20 bg-[#060e20] border-t border-white/5 overflow-hidden">
+            <div className="max-w-container-max mx-auto px-5 sm:px-6 md:px-gutter">
+
+                {/* Main Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 md:gap-20 lg:gap-32 mb-10 md:mb-24">
+
+                    {/* Left — CTA */}
+                    <div ref={addToRefs} className="reveal space-y-5 md:space-y-8">
+                        <h2 className="text-[clamp(2rem,8vw,5rem)] font-headline-lg text-[#00DCE5] tracking-tighter leading-none">
+                            LETS SYNC_
+                        </h2>
+                        <p className="text-[#b9caca] text-sm sm:text-base md:text-xl max-w-md leading-relaxed">
+                            Looking for a developer who speaks the language of high-end digital design? Let's build something extraordinary.
+                        </p>
+                        {/* Email — breaks gracefully on small screens */}
+                        <a
+                            className="block text-base sm:text-xl md:text-3xl lg:text-5xl font-headline-md text-white hover:text-[#00DCE5] transition-all underline decoration-[#00DCE5]/20 underline-offset-4 md:underline-offset-8 hover:decoration-[#00DCE5] break-all leading-tight"
+                            href="mailto:fisalkhan.dev@gmail.com"
+                        >
+                            fisalkhan.dev@gmail.com
+                        </a>
                     </div>
-                    <div ref={addToRefs} className="grid grid-cols-2 gap-16 lg:justify-items-end reveal" style={{transitionDelay: '0.2s'}}>
-                        <div className="space-y-8">
-                            <h4 className="text-white/20 font-label-code uppercase tracking-[0.4em] text-xs">Navigation</h4>
-                            <ul className="space-y-6 font-bold text-lg">
-                                <li><a className="hover:text-primary transition-colors" href="#">Home</a></li>
-                                <li><a className="hover:text-primary transition-colors" href="#work">Experience</a></li>
-                                <li><a className="hover:text-primary transition-colors" href="#projects">Projects</a></li>
-                                <li><a className="hover:text-primary transition-colors" href="#skills">Arsenal</a></li>
+
+                    {/* Right — Links */}
+                    <div ref={addToRefs} className="grid grid-cols-2 gap-8 md:gap-12 lg:justify-items-end reveal" style={{ transitionDelay: '0.2s' }}>
+                        <div className="space-y-5 md:space-y-8">
+                            <h4 className="text-white/20 font-label-code uppercase tracking-[0.4em] text-[10px]">Navigation</h4>
+                            <ul className="space-y-4 md:space-y-6 font-bold text-base md:text-lg">
+                                <li><a className="hover:text-[#00DCE5] transition-colors" href="#">Home</a></li>
+                                <li><a className="hover:text-[#00DCE5] transition-colors" href="#work">Experience</a></li>
+                                <li><a className="hover:text-[#00DCE5] transition-colors" href="#projects">Projects</a></li>
+                                <li><a className="hover:text-[#00DCE5] transition-colors" href="#skills">Arsenal</a></li>
                             </ul>
                         </div>
-                        <div className="space-y-8">
-                            <h4 className="text-white/20 font-label-code uppercase tracking-[0.4em] text-xs">Socials</h4>
-                            <ul className="space-y-6 font-bold text-lg">
-                                <li><a className="hover:text-secondary transition-colors" href="https://linkedin.com/in/fisalkhan" target="_blank" rel="noreferrer">LinkedIn</a></li>
-                                <li><a className="hover:text-secondary transition-colors" href="https://github.com/fisal-dev" target="_blank" rel="noreferrer">GitHub</a></li>
-                                <li><a className="hover:text-secondary transition-colors" href="#">Twitter</a></li>
-                                <li><a className="hover:text-secondary transition-colors" href="#">Instagram</a></li>
+                        <div className="space-y-5 md:space-y-8">
+                            <h4 className="text-white/20 font-label-code uppercase tracking-[0.4em] text-[10px]">Socials</h4>
+                            <ul className="space-y-4 md:space-y-6 font-bold text-base md:text-lg">
+                                <li><a className="hover:text-[#ecb1ff] transition-colors" href="https://linkedin.com/in/fisalkhan" target="_blank" rel="noreferrer">LinkedIn</a></li>
+                                <li><a className="hover:text-[#ecb1ff] transition-colors" href="https://github.com/fisal-dev" target="_blank" rel="noreferrer">GitHub</a></li>
+                                <li><a className="hover:text-[#ecb1ff] transition-colors" href="#">Twitter</a></li>
+                                <li><a className="hover:text-[#ecb1ff] transition-colors" href="#">Instagram</a></li>
                             </ul>
                         </div>
                     </div>
                 </div>
-                <div className="flex flex-col md:flex-row justify-between items-center pt-20 border-t border-white/5 gap-10">
-                    <div className="text-white/10 font-label-code text-xs tracking-[0.3em] uppercase">
-                        DESIGNED & ENGINEERED BY FISAL KHAN © {new Date().getFullYear()}
+
+                {/* Bottom Bar */}
+                <div className="flex flex-col-reverse sm:flex-row justify-between items-center pt-8 md:pt-16 border-t border-white/5 gap-5">
+                    <div className="text-white/10 font-label-code text-[10px] tracking-[0.3em] uppercase text-center sm:text-left">
+                        DESIGNED &amp; ENGINEERED BY FISAL KHAN © {new Date().getFullYear()}
                     </div>
-                    <div className="flex gap-6">
-                        <button className="w-14 h-14 rounded-full border border-white/10 flex items-center justify-center text-white/30 hover:border-primary hover:text-primary transition-all cursor-pointer" onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}>
-                            <span className="material-symbols-outlined text-xl">expand_less</span>
-                        </button>
-                    </div>
+                    <button
+                        className="w-12 h-12 md:w-14 md:h-14 rounded-full border border-white/10 flex items-center justify-center text-white/30 hover:border-[#00DCE5] hover:text-[#00DCE5] transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,220,229,0.2)] shrink-0"
+                        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                        aria-label="Scroll to top"
+                    >
+                        <span className="material-symbols-outlined text-lg md:text-xl">expand_less</span>
+                    </button>
                 </div>
+
             </div>
         </footer>
     );

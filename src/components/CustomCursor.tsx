@@ -3,156 +3,160 @@ import { useEffect, useRef } from 'react';
 export const CustomCursor = () => {
     const dotRef = useRef<HTMLDivElement>(null);
     const ringRef = useRef<HTMLDivElement>(null);
-    const cursorWrapperRef = useRef<HTMLDivElement>(null);
-
-    const mouseRef = useRef({ x: 0, y: 0 });
-    const ringPosRef = useRef({ x: 0, y: 0 });
-    const isHoveredRef = useRef(false);
-    const wasHoveredRef = useRef(false);
+    const wrapperRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        // 1. Precise Mobile/Touch detection
-        const isMobile = window.innerWidth < 768 || ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-        if (isMobile) {
-            if (cursorWrapperRef.current) cursorWrapperRef.current.style.display = 'none';
-            return;
-        }
+        // Only show custom cursor on true pointer devices (not touch)
+        const isPointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        if (!isPointer) return;
 
         const dot = dotRef.current;
         const ring = ringRef.current;
-        const wrapper = cursorWrapperRef.current;
-
+        const wrapper = wrapperRef.current;
         if (!dot || !ring || !wrapper) return;
 
-        // 2. Absolute Minimum Mouse Tracking (Extremely Lightweight)
-        // mousemove ONLY records coordinates. It performs 0 DOM queries to prevent thrashing.
-        const handleMouseMove = (e: MouseEvent) => {
-            mouseRef.current.x = e.clientX;
-            mouseRef.current.y = e.clientY;
-            wrapper.classList.remove('opacity-0');
-        };
+        // ── State refs (never cause re-renders) ──────────────────────────
+        const mouse = { x: -100, y: -100 };
+        const ringPos = { x: -100, y: -100 };
+        let isHovered = false;
+        let wasHovered = false;
+        let visible = false;
+        let animId = 0;
 
-        const handleMouseEnter = () => wrapper.classList.remove('opacity-0');
-        const handleMouseLeave = () => wrapper.classList.add('opacity-0');
-
-        // 3. Decoupled Hover Checking (Runs only when crossing element boundaries!)
-        const handleMouseOver = (e: MouseEvent) => {
-            const target = e.target as HTMLElement;
-            if (!target) return;
-            const interactive = target.closest('a, button, [role="button"], .glass-card, select, input, textarea');
-            if (interactive) {
-                isHoveredRef.current = true;
+        // ── Mouse tracking ────────────────────────────────────────────────
+        const onMove = (e: MouseEvent) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            if (!visible) {
+                visible = true;
+                wrapper.style.opacity = '1';
             }
         };
 
-        const handleMouseOut = (e: MouseEvent) => {
-            const target = e.target as HTMLElement;
-            if (!target) return;
-            const interactive = target.closest('a, button, [role="button"], .glass-card, select, input, textarea');
-            if (interactive) {
-                const relatedTarget = e.relatedTarget as HTMLElement;
-                if (relatedTarget && relatedTarget.closest('a, button, [role="button"], .glass-card, select, input, textarea') === interactive) {
-                    return;
-                }
-                isHoveredRef.current = false;
+        const onLeave = (e: MouseEvent) => {
+            // Fix false-positives: sometimes clicking elements or opening modals
+            // fires a mouseleave event even if the mouse is still inside the window.
+            // We only hide the cursor if it actually left the viewport boundaries.
+            if (
+                e.clientY <= 0 ||
+                e.clientX <= 0 ||
+                e.clientX >= window.innerWidth ||
+                e.clientY >= window.innerHeight
+            ) {
+                visible = false;
+                wrapper.style.opacity = '0';
             }
         };
 
-        window.addEventListener('mousemove', handleMouseMove, { passive: true });
-        document.body.addEventListener('mouseenter', handleMouseEnter);
-        document.body.addEventListener('mouseleave', handleMouseLeave);
-        document.body.addEventListener('mouseover', handleMouseOver);
-        document.body.addEventListener('mouseout', handleMouseOut);
+        // ── Hover detection (via bubbling, no per-pixel queries) ──────────
+        const SELECTORS = 'a, button, [role="button"], .glass-card, select, input, textarea, label';
 
-        // 4. Ultra-Smooth GPU Trailing Loop
-        let animId: number;
+        const onOver = (e: MouseEvent) => {
+            if ((e.target as HTMLElement)?.closest(SELECTORS)) isHovered = true;
+        };
+        const onOut = (e: MouseEvent) => {
+            const from = (e.target as HTMLElement)?.closest(SELECTORS);
+            if (!from) return;
+            // Only clear if we truly left the interactive zone
+            if (!(e.relatedTarget as HTMLElement)?.closest(SELECTORS)) isHovered = false;
+        };
+
+        document.addEventListener('mousemove', onMove, { passive: true });
+        document.addEventListener('mouseleave', onLeave);
+        document.addEventListener('mouseover', onOver, { passive: true });
+        document.addEventListener('mouseout', onOut, { passive: true });
+
+        // ── RAF render loop ───────────────────────────────────────────────
+        const LERP = 0.14;
+
         const render = () => {
-            const roundedX = Math.round(mouseRef.current.x);
-            const roundedY = Math.round(mouseRef.current.y);
+            // Lerp ring position (trailing effect)
+            ringPos.x += (mouse.x - ringPos.x) * LERP;
+            ringPos.y += (mouse.y - ringPos.y) * LERP;
 
-            // Translate dot instantly
-            if (!isHoveredRef.current) {
-                dot.style.transform = `translate3d(${roundedX}px, ${roundedY}px, 0)`;
-            }
+            // Write transforms using translate3d for GPU compositing
+            dot.style.transform = `translate3d(${Math.round(mouse.x)}px, ${Math.round(mouse.y)}px, 0)`;
+            ring.style.transform = `translate3d(${Math.round(ringPos.x)}px, ${Math.round(ringPos.y)}px, 0)`;
 
-            // Lerp trailing ring coordinates
-            ringPosRef.current.x += (mouseRef.current.x - ringPosRef.current.x) * 0.16;
-            ringPosRef.current.y += (mouseRef.current.y - ringPosRef.current.y) * 0.16;
-
-            const roundedRingX = Math.round(ringPosRef.current.x);
-            const roundedRingY = Math.round(ringPosRef.current.y);
-
-            ring.style.transform = `translate3d(${roundedRingX}px, ${roundedRingY}px, 0)`;
-
-            // 5. Apply Hover Morphing ONLY when state shifts (Prevents paint recalculation overhead!)
-            if (isHoveredRef.current !== wasHoveredRef.current) {
-                const isHovered = isHoveredRef.current;
-                wasHoveredRef.current = isHovered;
-
+            // Apply hover state change only when state actually flips
+            if (isHovered !== wasHovered) {
+                wasHovered = isHovered;
                 if (isHovered) {
-                    ring.style.width = '56px';
-                    ring.style.height = '56px';
-                    ring.style.marginLeft = '-28px';
-                    ring.style.marginTop = '-28px';
-                    ring.style.borderColor = '#00dce5';
-                    ring.style.boxShadow = '0 0 20px rgba(0, 220, 229, 0.4), inset 0 0 10px rgba(0, 220, 229, 0.2)';
-                    ring.style.backgroundColor = 'rgba(0, 220, 229, 0.05)';
-                    
-                    dot.style.transform = 'scale(0)';
+                    // Expanded magnetic ring
                     dot.style.opacity = '0';
+                    dot.style.transform = `translate3d(${Math.round(mouse.x)}px, ${Math.round(mouse.y)}px, 0) scale(0)`;
+                    ring.style.width = '52px';
+                    ring.style.height = '52px';
+                    ring.style.marginLeft = '-26px';
+                    ring.style.marginTop = '-26px';
+                    ring.style.borderColor = 'rgba(0,220,229,0.9)';
+                    ring.style.backgroundColor = 'rgba(0,220,229,0.07)';
+                    ring.style.boxShadow = '0 0 18px rgba(0,220,229,0.35)';
                 } else {
-                    ring.style.width = '40px';
-                    ring.style.height = '40px';
-                    ring.style.marginLeft = '-20px';
-                    ring.style.marginTop = '-20px';
-                    ring.style.borderColor = 'rgba(0, 220, 229, 0.4)';
-                    ring.style.boxShadow = 'none';
-                    ring.style.backgroundColor = 'transparent';
-                    
-                    dot.style.transform = 'scale(1)';
+                    // Default ring
                     dot.style.opacity = '1';
+                    ring.style.width = '36px';
+                    ring.style.height = '36px';
+                    ring.style.marginLeft = '-18px';
+                    ring.style.marginTop = '-18px';
+                    ring.style.borderColor = 'rgba(0,220,229,0.5)';
+                    ring.style.backgroundColor = 'transparent';
+                    ring.style.boxShadow = 'none';
                 }
             }
 
             animId = requestAnimationFrame(render);
         };
+
         animId = requestAnimationFrame(render);
 
         return () => {
-            window.removeEventListener('mousemove', handleMouseMove);
-            document.body.removeEventListener('mouseenter', handleMouseEnter);
-            document.body.removeEventListener('mouseleave', handleMouseLeave);
-            document.body.removeEventListener('mouseover', handleMouseOver);
-            document.body.removeEventListener('mouseout', handleMouseOut);
             cancelAnimationFrame(animId);
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseleave', onLeave);
+            document.removeEventListener('mouseover', onOver);
+            document.removeEventListener('mouseout', onOut);
         };
     }, []);
 
     return (
-        <div ref={cursorWrapperRef} className="fixed inset-0 pointer-events-none z-[9999] opacity-0 transition-opacity duration-300">
-            {/* Glowing Core Dot */}
+        // Wrapper hidden by default; shown via JS on first mousemove
+        <div
+            ref={wrapperRef}
+            className="fixed inset-0 pointer-events-none z-[9999]"
+            style={{ opacity: 0, transition: 'opacity 0.3s' }}
+            aria-hidden="true"
+        >
+            {/* Core dot — instant tracking */}
             <div
                 ref={dotRef}
-                className="fixed top-0 left-0 -ml-[4px] -mt-[4px] w-2.5 h-2.5 bg-gradient-to-r from-primary to-secondary rounded-full pointer-events-none"
-                style={{ 
+                className="fixed top-0 left-0 pointer-events-none"
+                style={{
+                    width: '8px',
+                    height: '8px',
+                    marginLeft: '-4px',
+                    marginTop: '-4px',
+                    borderRadius: '9999px',
+                    background: 'linear-gradient(135deg, #00DCE5, #ecb1ff)',
+                    boxShadow: '0 0 8px rgba(0,220,229,0.6)',
                     willChange: 'transform',
-                    transition: 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s'
+                    transition: 'opacity 0.2s, transform 0.2s',
                 }}
             />
-            {/* Trailing Outer Ring */}
+            {/* Trailing ring — GPU-composited, NO mix-blend-mode */}
             <div
                 ref={ringRef}
-                className="fixed top-0 left-0 rounded-full border border-primary/40 bg-transparent mix-blend-screen pointer-events-none"
+                className="fixed top-0 left-0 rounded-full pointer-events-none"
                 style={{
-                    width: '40px',
-                    height: '40px',
-                    marginLeft: '-20px',
-                    marginTop: '-20px',
-                    willChange: 'transform, width, height, margin, border-color, box-shadow, background-color',
-                    // CRITICAL FIX: EXCLUDE 'transform' FROM CSS TRANSITIONS!
-                    // This allows requestAnimationFrame LERP to position the ring with instant 120fps response,
-                    // while still allowing the width/height hover transitions to look beautifully soft!
-                    transition: 'width 0.3s cubic-bezier(0.16, 1, 0.3, 1), height 0.3s cubic-bezier(0.16, 1, 0.3, 1), margin 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s, background-color 0.3s, box-shadow 0.3s'
+                    width: '36px',
+                    height: '36px',
+                    marginLeft: '-18px',
+                    marginTop: '-18px',
+                    border: '1.5px solid rgba(0,220,229,0.5)',
+                    backgroundColor: 'transparent',
+                    willChange: 'transform, width, height, margin',
+                    // Transition only morph properties — NOT transform (that's handled by RAF)
+                    transition: 'width 0.25s cubic-bezier(0.16,1,0.3,1), height 0.25s cubic-bezier(0.16,1,0.3,1), margin 0.25s cubic-bezier(0.16,1,0.3,1), border-color 0.2s, background-color 0.2s, box-shadow 0.2s',
                 }}
             />
         </div>

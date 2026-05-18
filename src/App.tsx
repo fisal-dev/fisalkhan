@@ -8,6 +8,7 @@ import { Projects } from './components/Projects';
 import { Arsenal } from './components/Arsenal';
 import { Education } from './components/Education';
 import { Footer } from './components/Footer';
+import { NotFound } from './components/NotFound';
 import { Canvas } from '@react-three/fiber';
 import { Scene } from './components/3d/Scene';
 import Lenis from '@studio-freight/lenis';
@@ -18,55 +19,65 @@ function App() {
     const addToRefs = useReveal();
     const [isResumeOpen, setIsResumeOpen] = useState(false);
 
-    useEffect(() => {
-        // Initialize Lenis smooth scrolling
-        const lenis = new Lenis({
-            duration: 1.2,
-            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-            direction: 'vertical',
-            gestureDirection: 'vertical',
-            smooth: true,
-            mouseMultiplier: 1,
-            smoothTouch: false,
-            touchMultiplier: 2,
-            infinite: false,
-        });
+    const [isTouchDevice, setIsTouchDevice] = useState(false);
 
-        function raf(time: number) {
-            lenis.raf(time);
-            requestAnimationFrame(raf);
+    useEffect(() => {
+        const touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+        setIsTouchDevice(touch);
+        const isPointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+        // ── Lenis Smooth Scroll (desktop pointer devices only) ─────────────
+        let lenis: Lenis | null = null;
+        let lenisRafId = 0;
+
+        if (!touch && isPointer) {
+            lenis = new Lenis({
+                duration: 1.1,
+                easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            });
+            
+            // Expose to window so Navigation and Modals can stop/start it
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (window as any).lenis = lenis;
+
+            const lenisRaf = (time: number) => {
+                lenis!.raf(time);
+                lenisRafId = requestAnimationFrame(lenisRaf);
+            };
+            lenisRafId = requestAnimationFrame(lenisRaf);
         }
 
-        requestAnimationFrame(raf);
-
-        // 2. Global Smooth Scroll Interceptor for ALL links (Synced with Lenis!)
+        // ── Anchor click interceptor ───────────────────────────────────────
         const handleAnchorClick = (e: MouseEvent) => {
-            const target = e.target as HTMLElement;
-            const anchor = target.closest('a');
-            if (anchor) {
-                const href = anchor.getAttribute('href');
-                
-                // Do NOT intercept links that have the native 'download' attribute!
-                if (anchor.hasAttribute('download')) {
+            const anchor = (e.target as HTMLElement).closest('a');
+            if (!anchor) return;
+
+            const href = anchor.getAttribute('href');
+            if (anchor.hasAttribute('download')) return;
+
+            // PDF → open Resume modal
+            if (href === '/assets/resume.pdf') {
+                e.preventDefault();
+                setIsResumeOpen(true);
+                return;
+            }
+
+            if (href && href.startsWith('#')) {
+                const id = href.substring(1);
+                e.preventDefault();
+
+                if (!id || href === '#') {
+                    lenis ? lenis.scrollTo(0, { duration: 1.1 }) : window.scrollTo({ top: 0, behavior: 'smooth' });
                     return;
                 }
 
-                // Intercept direct PDF links and open ResumeModal instead!
-                if (href === '/assets/resume.pdf') {
-                    e.preventDefault();
-                    setIsResumeOpen(true);
-                    return;
-                }
-
-                if (href && href.startsWith('#')) {
-                    const id = href.substring(1);
-                    const element = id ? document.getElementById(id) : null;
-                    if (element) {
-                        e.preventDefault();
-                        lenis.scrollTo(element, { duration: 1.2 });
-                    } else if (href === '#') {
-                        e.preventDefault();
-                        lenis.scrollTo(0, { duration: 1.2 });
+                const element = document.getElementById(id);
+                if (element) {
+                    if (lenis) {
+                        lenis.scrollTo(element, { duration: 1.1, offset: -80 });
+                    } else {
+                        const top = element.getBoundingClientRect().top + window.scrollY - 80;
+                        window.scrollTo({ top, behavior: 'smooth' });
                     }
                 }
             }
@@ -74,57 +85,100 @@ function App() {
 
         document.body.addEventListener('click', handleAnchorClick);
 
-        // Card tilt logic in React lifecycle
-        const cards = document.querySelectorAll('.glass-card:not(.no-tilt)');
-        const handleMouseMove = (e: Event) => {
-            const mouseEvent = e as MouseEvent;
-            const card = e.currentTarget as HTMLElement;
-            const rect = card.getBoundingClientRect();
-            const x = mouseEvent.clientX - rect.left;
-            const y = mouseEvent.clientY - rect.top;
-            const centerX = rect.width / 2;
-            const centerY = rect.height / 2;
-            const rotateX = (y - centerY) / 25;
-            const rotateY = (centerX - x) / 25;
-            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-5px)`;
+        // ── Card 3D Tilt — only runs while a card is actively hovered ──────
+        // Previous: one shared RAF polling ALL cards every frame (60fps always)
+        // Now: RAF starts on mouseenter, stops on mouseleave — zero cost while scrolling
+        let tiltRafId = 0;
+        let activeCard: HTMLElement | null = null;
+        let pendingMx = 0;
+        let pendingMy = 0;
+
+        const tiltLoop = () => {
+            if (!activeCard) return;
+            const rect = activeCard.getBoundingClientRect();
+            const x = pendingMx - rect.left;
+            const y = pendingMy - rect.top;
+            const rotX = (y - rect.height / 2) / 25;
+            const rotY = (rect.width / 2 - x) / 25;
+            activeCard.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-4px)`;
+            tiltRafId = requestAnimationFrame(tiltLoop);
         };
-        
+
+        const handleMouseEnter = (e: Event) => {
+            activeCard = e.currentTarget as HTMLElement;
+            cancelAnimationFrame(tiltRafId);
+            tiltRafId = requestAnimationFrame(tiltLoop);
+        };
+
+        const handleMouseMove = (e: Event) => {
+            const me = e as MouseEvent;
+            pendingMx = me.clientX;
+            pendingMy = me.clientY;
+        };
+
         const handleMouseLeave = (e: Event) => {
             const card = e.currentTarget as HTMLElement;
-            card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0)`;
+            card.style.transform = '';
+            activeCard = null;
+            cancelAnimationFrame(tiltRafId);
         };
 
-        cards.forEach(card => {
-            card.addEventListener('mousemove', handleMouseMove);
-            card.addEventListener('mouseleave', handleMouseLeave);
-        });
+        let cards: NodeListOf<Element> = document.querySelectorAll('.glass-card:not(.no-tilt)');
+
+        if (isPointer) {
+            cards.forEach(card => {
+                card.addEventListener('mouseenter', handleMouseEnter, { passive: true });
+                card.addEventListener('mousemove', handleMouseMove, { passive: true });
+                card.addEventListener('mouseleave', handleMouseLeave, { passive: true });
+            });
+        }
 
         return () => {
-            lenis.destroy();
+            if (lenis) lenis.destroy();
+            cancelAnimationFrame(lenisRafId);
+            cancelAnimationFrame(tiltRafId);
             document.body.removeEventListener('click', handleAnchorClick);
             cards.forEach(card => {
+                card.removeEventListener('mouseenter', handleMouseEnter);
                 card.removeEventListener('mousemove', handleMouseMove);
                 card.removeEventListener('mouseleave', handleMouseLeave);
             });
         };
     }, []);
 
+    // Simple routing for 404 page
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+        return (
+            <div className="relative w-full min-h-screen overflow-x-hidden bg-[#060e20]">
+                <CustomCursor />
+                <NotFound />
+            </div>
+        );
+    }
+
     return (
-        <div className="relative w-full h-full">
-            {/* Custom Interactive Magnet Cursor */}
+        <div className="relative w-full min-h-screen overflow-x-hidden">
+            {/* Custom cursor — renders nothing on touch devices */}
             <CustomCursor />
 
-            {/* Premium Interactive Resume PDF Modal */}
+            {/* Resume PDF Modal */}
             <ResumeModal isOpen={isResumeOpen} onClose={() => setIsResumeOpen(false)} />
 
-            {/* Fixed 3D Background Layer */}
-            <div className="fixed inset-0 z-[-1] bg-background">
-                <Canvas camera={{ position: [0, 0, 5], fov: 50 }} dpr={[1, 2]}>
-                    <Scene />
-                </Canvas>
+            {/* Fixed 3D starfield background — Desktop only to prevent mobile scroll lag */}
+            <div className="fixed inset-0 z-[-1] bg-[#0b1326]" aria-hidden="true">
+                {!isTouchDevice && (
+                    <Canvas
+                        camera={{ position: [0, 0, 5], fov: 50 }}
+                        dpr={[1, 1.5]}
+                        frameloop="always"
+                        gl={{ antialias: false, powerPreference: 'low-power' }}
+                    >
+                        <Scene />
+                    </Canvas>
+                )}
             </div>
 
-            {/* DOM Overlay Layer */}
+            {/* Page content */}
             <div className="relative z-10 w-full">
                 <Navigation />
                 <main>
