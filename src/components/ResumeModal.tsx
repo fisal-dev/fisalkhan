@@ -85,19 +85,6 @@ export const ResumeModal = ({ isOpen, onClose }: Props) => {
                             <span className="sm:hidden">Save</span>
                         </a>
 
-                        {/* Open in new tab (mobile-friendly alternative to iframe) */}
-                        <a
-                            href="/assets/resume.pdf"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="bg-white/5 hover:bg-white/10 text-white/60 hover:text-white border border-white/10 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-bold text-[10px] sm:text-sm transition-all hover:scale-105 hidden sm:flex items-center gap-1.5"
-                        >
-                            <svg className="w-3.5 h-3.5 fill-none stroke-current shrink-0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3" />
-                            </svg>
-                            Open
-                        </a>
-
                         {/* Close Button */}
                         <button
                             onClick={onClose}
