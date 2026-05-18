@@ -19,7 +19,7 @@ export const Projects = ({ addToRefs }: Props) => {
                 <div className="flex items-center gap-4 shrink-0">
                     <div className="hidden md:block h-px w-24 lg:w-40 bg-gradient-to-r from-transparent to-white/20" />
                     <div className="text-[10px] font-label-code text-white/40 uppercase tracking-[0.3em] bg-white/5 px-4 py-2 rounded-full whitespace-nowrap">
-                        Archive // Deployments
+                        Archive // Deployment
                     </div>
                 </div>
             </div>
