@@ -31,8 +31,29 @@ export const Navigation = () => {
     return (
         <header className={`fixed top-0 w-full z-[100] transition-all duration-500 ${isScrolled || isOpen ? 'bg-background/95 backdrop-blur-xl border-b border-white/5' : 'bg-background/0 backdrop-blur-0'}`}>
             <nav className={`flex justify-between items-center px-6 md:px-gutter max-w-container-max mx-auto transition-all duration-500 ${isScrolled ? 'py-4' : 'py-8'}`}>
-                <a className="text-3xl font-headline-md text-primary tracking-tighter" href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-                    F.KHAN<span className="text-secondary">_</span>
+                <a 
+                    className="flex items-center gap-3 text-2xl md:text-3xl font-headline-md tracking-tighter hover:scale-[1.02] active:scale-95 transition-all duration-300" 
+                    href="#" 
+                    onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                >
+                    {/* Glowing vector FK logo */}
+                    <svg className="w-8 h-8 md:w-9 md:h-9 filter drop-shadow-[0_0_8px_rgba(0,220,229,0.5)]" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="logo-grad-nav" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#00DCE5" />
+                                <stop offset="50%" stop-color="#7000FF" />
+                                <stop offset="100%" stop-color="#FF007A" />
+                            </linearGradient>
+                        </defs>
+                        <polygon points="50,5 90,28 90,72 50,95 10,72 10,28" stroke="url(#logo-grad-nav)" strokeWidth="5" fill="rgba(10, 15, 30, 0.4)" />
+                        <g transform="translate(25, 23) scale(0.9)">
+                            <path d="M10,5 L10,50" stroke="url(#logo-grad-nav)" strokeWidth="8" strokeLinecap="round" />
+                            <path d="M10,5 L35,5" stroke="url(#logo-grad-nav)" strokeWidth="8" strokeLinecap="round" />
+                            <path d="M10,24 L28,24" stroke="url(#logo-grad-nav)" strokeWidth="8" strokeLinecap="round" />
+                            <path d="M35,5 L12,24 L38,50" stroke="url(#logo-grad-nav)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+                        </g>
+                    </svg>
+                    <span className="font-extrabold text-white">F.KHAN</span><span className="text-primary font-extrabold">_</span>
                 </a>
                 
                 {/* Desktop Menu */}
