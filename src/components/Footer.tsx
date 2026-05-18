@@ -16,15 +16,26 @@ export const Footer = ({ addToRefs }: Props) => {
                             LETS SYNC_
                         </h2>
                         <p className="text-[#b9caca] text-sm sm:text-base md:text-xl max-w-md leading-relaxed">
-                            Looking for a developer who speaks the language of high-end digital design? Let's build something extraordinary.
+                            Open to interesting opportunities and collaborations. Feel free to reach out.
                         </p>
-                        {/* Email — breaks gracefully on small screens */}
-                        <a
-                            className="block text-base sm:text-xl md:text-3xl lg:text-5xl font-headline-md text-white hover:text-[#00DCE5] transition-all underline decoration-[#00DCE5]/20 underline-offset-4 md:underline-offset-8 hover:decoration-[#00DCE5] break-all leading-tight"
-                            href="mailto:fisalkhan.dev@gmail.com"
-                        >
-                            fisalkhan.dev@gmail.com
-                        </a>
+                        <div className="space-y-2 md:space-y-3 pt-2">
+                            {/* WhatsApp Contact — breaks gracefully on small screens */}
+                            <a
+                                className="block text-base sm:text-xl md:text-3xl lg:text-5xl font-headline-md text-white hover:text-[#00DCE5] transition-all underline decoration-[#00DCE5]/20 underline-offset-4 md:underline-offset-8 hover:decoration-[#00DCE5] break-all leading-tight"
+                                href="https://wa.me/919054344299?text=Hi%20Fisal%2C%20I%20came%20across%20your%20portfolio%20and%20would%20like%20to%20connect"
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                Message on WhatsApp ↗
+                            </a>
+                            {/* Email fallback */}
+                            <a
+                                href="mailto:fisalkhan.dev@gmail.com"
+                                className="inline-block text-[#00DCE5] text-sm sm:text-base md:text-xl font-medium hover:text-white transition-colors"
+                            >
+                                fisalkhan.dev@gmail.com
+                            </a>
+                        </div>
                     </div>
 
                     {/* Right — Links */}

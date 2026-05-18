@@ -65,7 +65,7 @@ export const Hero = ({ addToRefs }: Props) => {
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00DCE5] opacity-75" />
                                 <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00DCE5]" />
                             </span>
-                            AVAILABLE FOR DEPLOYMENT
+                            CURRENTLY AT ADX
                         </div>
 
                         {/* Headline */}
@@ -99,17 +99,11 @@ export const Hero = ({ addToRefs }: Props) => {
                             </a>
                             <a
                                 className="px-7 py-4 glass-card text-white hover:text-[#00DCE5] font-bold rounded-full border border-white/10 hover:border-[#00DCE5]/50 hover:bg-[#00DCE5]/5 transition-all duration-300 text-center text-sm no-tilt"
-                                href="#footer"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    const el = document.getElementById('footer');
-                                    if (el) {
-                                        const top = el.getBoundingClientRect().top + window.scrollY - 80;
-                                        window.scrollTo({ top, behavior: 'smooth' });
-                                    }
-                                }}
+                                href="https://wa.me/919054344299?text=Hi%20Fisal%2C%20I%20came%20across%20your%20portfolio%20and%20would%20like%20to%20connect"
+                                target="_blank"
+                                rel="noreferrer"
                             >
-                                CONTACT ROOT
+                                CONTACT ME
                             </a>
                         </div>
                     </div>

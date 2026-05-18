@@ -42,7 +42,7 @@ export const Projects = ({ addToRefs }: Props) => {
                         <div className="lg:w-3/5 p-6 sm:p-8 md:p-12 lg:p-16 flex flex-col justify-center gap-4 md:gap-6">
                             <div>
                                 <h3 className="text-xl sm:text-2xl md:text-4xl lg:text-5xl font-headline-md text-white mb-2 md:mb-3 group-hover:text-[#00DCE5] transition-colors font-bold tracking-tight leading-tight">
-                                    Client Landing Pages — ADX Media
+                                    Client Landing Pages
                                 </h3>
                                 <p className="text-[#00DCE5] font-label-code text-[10px] sm:text-xs tracking-widest font-bold">
                                     React.js | Vite | Tailwind CSS | Razorpay | Meta Pixel | Cloudflare Pages

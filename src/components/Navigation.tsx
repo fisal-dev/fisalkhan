@@ -81,7 +81,7 @@ export const Navigation = () => {
                                 <path d="M35,5 L12,24 L38,50" stroke="url(#logo-grad-nav)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
                             </g>
                         </svg>
-                        <span className="font-extrabold text-white">F.KHAN</span><span className="text-[#00DCE5] font-extrabold">_</span>
+                        <span className="font-extrabold text-white">F.KHAN</span><span className="text-[#00DCE5] font-extrabold">.dev _</span>
                     </a>
 
                     {/* Desktop Menu */}

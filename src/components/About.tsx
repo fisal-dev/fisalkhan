@@ -15,25 +15,29 @@ export const About = ({ addToRefs }: Props) => {
                     <div className="space-y-5 text-[#b9caca] text-base md:text-body-lg leading-relaxed max-w-2xl">
                         <p>
                             I don't just build websites; I engineer digital experiences. As a{' '}
-                            <span className="text-[#00DCE5] font-bold">Full Stack Developer</span>{' '}
-                            specialized in the MERN stack, I focus on the intersection of robust backend architecture and fluid, high-end frontend delivery.
+                            <span className="text-[#00DCE5] font-bold">React Developer</span>{' '}
+                            specialized in the MERN stack, I focus on delivering{' '}
+                            <span className="text-[#ecb1ff] font-bold">fast, responsive frontends</span>{' '}
+                            with clean code and{' '}
+                            <span className="text-[#00DCE5] font-bold">smooth user experiences</span>.
                         </p>
                         <p>
-                            My methodology is rooted in scalability. From optimizing{' '}
-                            <span className="text-[#ecb1ff]">MongoDB</span>{' '}
-                            queries to crafting buttery-smooth{' '}
-                            <span className="text-[#00DCE5]">React</span>{' '}
-                            transitions, every line of code is written with performance and longevity in mind.
+                            I focus on writing{' '}
+                            <span className="text-[#00DCE5] font-bold">clean, efficient code</span>{' '}
+                            and shipping products that work seamlessly across devices — from{' '}
+                            <span className="text-[#ecb1ff] font-bold">pixel-perfect UIs</span>{' '}
+                            to{' '}
+                            <span className="text-[#00DCE5] font-bold">lightweight integrations</span>{' '}
+                            that just work.
                         </p>
                     </div>
 
                     {/* Stats Grid */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 md:gap-6 pt-4">
                         {[
-                            { val: '2+', label: 'Years XP' },
-                            { val: '10+', label: 'Deploys' },
-                            { val: '50k+', label: 'LOC' },
-                            { val: '24/7', label: 'Uptime' }
+                            { val: '3+', label: 'Months XP' },
+                            { val: '14+', label: 'Projects Shipped' },
+                            { val: '8', label: 'Clients Served' }
                         ].map((stat, i) => (
                             <div key={i} className="glass-card p-4 sm:p-5 md:p-8 rounded-2xl text-center group border-white/5 hover:-translate-y-1 transition-all duration-300">
                                 <div className="text-[#00DCE5] text-2xl sm:text-3xl md:text-4xl font-black mb-1 group-hover:scale-110 transition-transform">
