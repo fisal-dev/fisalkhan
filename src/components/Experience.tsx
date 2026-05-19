@@ -14,7 +14,7 @@ export const Experience = ({ addToRefs }: Props) => {
             company: 'ADX',
             location: 'Bengaluru (Hybrid)',
             role: 'React Developer',
-            techTags: ['React.js', 'Vite', 'Tailwind', 'Razorpay', 'Meta Pixel', 'Cloudflare Pages', 'GTM', 'Google Sheets API'],
+            techTags: ['React.js', 'Vite', 'Next.js', 'Tailwind', 'Razorpay', 'Meta Pixel', 'Cloudflare Pages', 'GTM', 'Google Sheets API'],
             colorClasses: {
                 border: 'border-[#00DCE5]',
                 text: 'text-[#00DCE5]',
@@ -28,7 +28,7 @@ export const Experience = ({ addToRefs }: Props) => {
                 {
                     metric: '14+ Apps',
                     title: 'High-Performance Web Deployments',
-                    desc: 'Delivered fully responsive, cross-browser-compatible client sites—including aiworkforce.co.in, apex-quant.in, legacypath.in, and fm4.co.in—powered by Vite + React and deployed on Cloudflare Pages.',
+                    desc: 'Delivered fully responsive, cross-browser-compatible client sites—including aiworkforce.co.in, webinar.batranumerro.com, apex-quant.in, quantaxis.in, legacypath.in, consultation.ratnakrit.com, and 6+ more projects —powered by Vite + React and deployed on Cloudflare Pages.',
                 },
                 {
                     metric: 'Secure Pay',

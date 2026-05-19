@@ -154,7 +154,7 @@ export const Projects = ({ addToRefs }: Props) => {
                                     Client Landing Pages
                                 </h3>
                                 <p className="text-[#00DCE5] font-label-code text-[10px] sm:text-xs tracking-widest font-bold">
-                                    React.js | Vite | Tailwind CSS | Razorpay | Meta Pixel | Cloudflare Pages
+                                    React.js | Vite | Next.js | Tailwind CSS | Razorpay | Meta Pixel | Cloudflare Pages
                                 </p>
                             </div>
                             <div className="inline-block self-start px-3 py-1 bg-[#00DCE5]/10 text-[#00DCE5] rounded-full text-xs font-bold border border-[#00DCE5]/20">
