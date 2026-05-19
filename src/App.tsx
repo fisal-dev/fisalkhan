@@ -28,6 +28,12 @@ function App() {
     });
 
     useEffect(() => {
+        // Force scroll to top on reload and prevent browser scroll restoration
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+        window.scrollTo(0, 0);
+
         const isPointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
         // ── Lenis Smooth Scroll (desktop pointer devices only) ─────────────
