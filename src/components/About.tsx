@@ -35,8 +35,8 @@ export const About = ({ addToRefs }: Props) => {
                     {/* Stats Grid */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 md:gap-6 pt-4">
                         {[
-                            { val: '3+', label: 'Months XP' },
-                            { val: '14+', label: 'Projects Shipped' },
+                            { val: '10+', label: 'Deployments' },
+                            { val: '16+', label: 'Projects Shipped' },
                             { val: '8', label: 'Clients Served' }
                         ].map((stat, i) => (
                             <div

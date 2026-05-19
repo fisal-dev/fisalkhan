@@ -82,7 +82,7 @@ export const Hero = ({ addToRefs }: Props) => {
 
                         {/* Bio */}
                         <p className="font-body-md text-sm sm:text-base md:text-lg text-[#b9caca] max-w-xl leading-relaxed mx-auto md:mx-0 text-left">
-                            React Developer with 3+ months of production experience building and shipping high-performance web applications for ad tech clients. Currently at ADX, having shipped 14 projects across 8 clients. Proficient in React.js, Next.js, Tailwind CSS, and the MERN stack.
+                            React Developer who turns ideas into fast, production-ready web applications. Shipped 16 projects across 8 clients — currently building at ADX Media.
                         </p>
 
                         {/* CTAs */}

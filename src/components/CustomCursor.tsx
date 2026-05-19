@@ -24,6 +24,8 @@ export const CustomCursor = () => {
         let animId = 0;
 
         // ── Mouse tracking ────────────────────────────────────────────────
+        const SELECTORS = 'a, button, [role="button"], .glass-card, select, input, textarea, label';
+
         const onMove = (e: MouseEvent) => {
             mouse.x = e.clientX;
             mouse.y = e.clientY;
@@ -31,40 +33,25 @@ export const CustomCursor = () => {
                 visible = true;
                 wrapper.style.opacity = '1';
             }
+            // Reliably detect hover state from the mousemove target
+            isHovered = !!(e.target as HTMLElement)?.closest(SELECTORS);
         };
 
         const onLeave = (e: MouseEvent) => {
-            // Fix false-positives: sometimes clicking elements or opening modals
-            // fires a mouseleave event even if the mouse is still inside the window.
-            // We only hide the cursor if it actually left the viewport boundaries.
+            // Fix false-positives: only hide if actually leaving the viewport
             if (
-                e.clientY <= 0 ||
-                e.clientX <= 0 ||
-                e.clientX >= window.innerWidth ||
-                e.clientY >= window.innerHeight
+                e.clientY <= 10 ||
+                e.clientX <= 10 ||
+                e.clientX >= window.innerWidth - 10 ||
+                e.clientY >= window.innerHeight - 10
             ) {
                 visible = false;
                 wrapper.style.opacity = '0';
             }
         };
 
-        // ── Hover detection (via bubbling, no per-pixel queries) ──────────
-        const SELECTORS = 'a, button, [role="button"], .glass-card, select, input, textarea, label';
-
-        const onOver = (e: MouseEvent) => {
-            if ((e.target as HTMLElement)?.closest(SELECTORS)) isHovered = true;
-        };
-        const onOut = (e: MouseEvent) => {
-            const from = (e.target as HTMLElement)?.closest(SELECTORS);
-            if (!from) return;
-            // Only clear if we truly left the interactive zone
-            if (!(e.relatedTarget as HTMLElement)?.closest(SELECTORS)) isHovered = false;
-        };
-
         document.addEventListener('mousemove', onMove, { passive: true });
         document.addEventListener('mouseleave', onLeave);
-        document.addEventListener('mouseover', onOver, { passive: true });
-        document.addEventListener('mouseout', onOut, { passive: true });
 
         // ── RAF render loop ───────────────────────────────────────────────
         const LERP = 0.14;
@@ -114,8 +101,6 @@ export const CustomCursor = () => {
             cancelAnimationFrame(animId);
             document.removeEventListener('mousemove', onMove);
             document.removeEventListener('mouseleave', onLeave);
-            document.removeEventListener('mouseover', onOver);
-            document.removeEventListener('mouseout', onOut);
         };
     }, []);
 
