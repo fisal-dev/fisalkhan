@@ -53,7 +53,7 @@ export const Hero = ({ addToRefs }: Props) => {
             </div>
 
             {/* Content */}
-            <div className="relative z-10 w-full max-w-container-max mx-auto px-5 sm:px-6 md:px-gutter pt-28 pb-16 md:pt-40 md:pb-24 lg:py-32">
+            <div className="relative z-10 w-full max-w-container-max mx-auto px-5 sm:px-6 md:px-gutter pt-28 pb-6 md:pt-40 md:pb-24 lg:py-32">
                 <div className="flex flex-col md:flex-row items-center gap-10 md:gap-8 lg:gap-16">
 
                     {/* ── Text Column ── */}

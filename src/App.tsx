@@ -14,6 +14,7 @@ import { Scene } from './components/3d/Scene';
 import Lenis from '@studio-freight/lenis';
 import { CustomCursor } from './components/CustomCursor';
 import { ResumeModal } from './components/ResumeModal';
+import { SectionDivider } from './components/SectionDivider';
 
 function App() {
     const addToRefs = useReveal();
@@ -186,10 +187,15 @@ function App() {
                 <Navigation />
                 <main>
                     <Hero addToRefs={addToRefs} />
+                    <SectionDivider />
                     <About addToRefs={addToRefs} />
+                    <SectionDivider />
                     <Experience addToRefs={addToRefs} />
+                    <SectionDivider />
                     <Projects addToRefs={addToRefs} />
+                    <SectionDivider />
                     <Arsenal addToRefs={addToRefs} />
+                    <SectionDivider />
                     <Education addToRefs={addToRefs} />
                 </main>
                 <Footer addToRefs={addToRefs} />

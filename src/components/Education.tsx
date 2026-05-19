@@ -77,7 +77,7 @@ export const Education = ({ addToRefs }: Props) => {
     };
 
     return (
-        <section ref={addToRefs} className="px-5 sm:px-6 md:px-gutter max-w-container-max mx-auto py-20 sm:py-24 md:py-32 reveal" id="education">
+        <section ref={addToRefs} className="px-5 sm:px-6 md:px-gutter max-w-container-max mx-auto py-12 sm:py-12 md:py-16 reveal" id="education">
 
             {/* Section Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 md:mb-20 gap-4">

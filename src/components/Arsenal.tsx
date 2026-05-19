@@ -126,10 +126,10 @@ export const Arsenal = ({ addToRefs }: Props) => {
     };
 
     return (
-        <section ref={addToRefs} className="px-5 sm:px-6 md:px-gutter max-w-container-max mx-auto py-20 sm:py-24 md:py-32 reveal" id="skills">
+        <section ref={addToRefs} className="px-5 sm:px-6 md:px-gutter max-w-container-max mx-auto py-12 sm:py-12 md:py-16 reveal" id="skills">
 
             {/* Section Header */}
-            <div className="text-center mb-10 md:mb-20 max-w-3xl mx-auto px-2">
+            <div className="text-center mb-8 md:mb-12 max-w-3xl mx-auto px-2">
                 <h2 className="font-headline-lg text-[clamp(2.5rem,9vw,4.5rem)] text-[#00DCE5] text-glow leading-none font-extrabold tracking-tight">
                     TECHNICAL ARSENAL
                 </h2>

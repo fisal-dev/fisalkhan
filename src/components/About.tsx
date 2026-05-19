@@ -4,7 +4,7 @@ interface Props {
 
 export const About = ({ addToRefs }: Props) => {
     return (
-        <section ref={addToRefs} className="relative px-5 sm:px-6 md:px-gutter max-w-container-max mx-auto py-20 sm:py-24 md:py-32 reveal">
+        <section ref={addToRefs} className="relative px-5 sm:px-6 md:px-gutter max-w-container-max mx-auto py-12 sm:py-12 md:py-16 reveal">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
 
                 {/* Text Column */}
@@ -33,13 +33,18 @@ export const About = ({ addToRefs }: Props) => {
                     </div>
 
                     {/* Stats Grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 md:gap-6 pt-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 md:gap-6 pt-4">
                         {[
                             { val: '3+', label: 'Months XP' },
                             { val: '14+', label: 'Projects Shipped' },
                             { val: '8', label: 'Clients Served' }
                         ].map((stat, i) => (
-                            <div key={i} className="glass-card p-4 sm:p-5 md:p-8 rounded-2xl text-center group border-white/5 hover:-translate-y-1 transition-all duration-300">
+                            <div
+                                key={i}
+                                className={`glass-card p-4 sm:p-5 md:p-8 rounded-2xl text-center group border-white/5 hover:-translate-y-1 transition-all duration-300 ${
+                                    i === 2 ? 'col-span-2 justify-self-center w-full max-w-[calc(50%-6px)] sm:col-span-1 sm:max-w-none' : ''
+                                }`}
+                            >
                                 <div className="text-[#00DCE5] text-2xl sm:text-3xl md:text-4xl font-black mb-1 group-hover:scale-110 transition-transform">
                                     {stat.val}
                                 </div>
