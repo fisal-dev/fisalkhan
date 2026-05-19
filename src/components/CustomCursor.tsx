@@ -37,21 +37,21 @@ export const CustomCursor = () => {
             isHovered = !!(e.target as HTMLElement)?.closest(SELECTORS);
         };
 
-        const onLeave = (e: MouseEvent) => {
-            // Fix false-positives: only hide if actually leaving the viewport
-            if (
-                e.clientY <= 10 ||
-                e.clientX <= 10 ||
-                e.clientX >= window.innerWidth - 10 ||
-                e.clientY >= window.innerHeight - 10
-            ) {
-                visible = false;
-                wrapper.style.opacity = '0';
+        const onLeave = () => {
+            visible = false;
+            wrapper.style.opacity = '0';
+        };
+
+        const onEnter = () => {
+            if (!visible) {
+                visible = true;
+                wrapper.style.opacity = '1';
             }
         };
 
         document.addEventListener('mousemove', onMove, { passive: true });
         document.addEventListener('mouseleave', onLeave);
+        document.addEventListener('mouseenter', onEnter);
 
         // ── RAF render loop ───────────────────────────────────────────────
         const LERP = 0.14;
@@ -101,6 +101,7 @@ export const CustomCursor = () => {
             cancelAnimationFrame(animId);
             document.removeEventListener('mousemove', onMove);
             document.removeEventListener('mouseleave', onLeave);
+            document.removeEventListener('mouseenter', onEnter);
         };
     }, []);
 
@@ -109,7 +110,7 @@ export const CustomCursor = () => {
         <div
             ref={wrapperRef}
             className="fixed inset-0 pointer-events-none z-[9999]"
-            style={{ opacity: 0, transition: 'opacity 0.3s' }}
+            style={{ opacity: 0, transition: 'opacity 0.15s ease-out' }}
             aria-hidden="true"
         >
             {/* Core dot — instant tracking */}
