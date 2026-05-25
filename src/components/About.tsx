@@ -37,13 +37,12 @@ export const About = ({ addToRefs }: Props) => {
                         {[
                             { val: '10+', label: 'Deployments' },
                             { val: '16+', label: 'Projects Shipped' },
-                            { val: '8', label: 'Clients Served' }
+                            { val: '8+', label: 'Clients Served' }
                         ].map((stat, i) => (
                             <div
                                 key={i}
-                                className={`glass-card p-4 sm:p-5 md:p-8 rounded-2xl text-center group border-white/5 hover:-translate-y-1 transition-all duration-300 ${
-                                    i === 2 ? 'col-span-2 justify-self-center w-full max-w-[calc(50%-6px)] sm:col-span-1 sm:max-w-none' : ''
-                                }`}
+                                className={`glass-card p-4 sm:p-5 md:p-8 rounded-2xl text-center group border-white/5 hover:-translate-y-1 transition-all duration-300 ${i === 2 ? 'col-span-2 justify-self-center w-full max-w-[calc(50%-6px)] sm:col-span-1 sm:max-w-none' : ''
+                                    }`}
                             >
                                 <div className="text-[#00DCE5] text-2xl sm:text-3xl md:text-4xl font-black mb-1 group-hover:scale-110 transition-transform">
                                     {stat.val}

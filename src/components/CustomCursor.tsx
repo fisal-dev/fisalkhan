@@ -24,9 +24,22 @@ export const CustomCursor = () => {
         let animId = 0;
 
         // ── Mouse tracking ────────────────────────────────────────────────
-        const SELECTORS = 'a, button, [role="button"], .glass-card, select, input, textarea, label';
+        const SELECTORS = 'a, button, [role="button"], .glass-card, label';
 
         const onMove = (e: MouseEvent) => {
+            const target = e.target as HTMLElement;
+            if (!target) return;
+
+            // Hide custom cursor over native interactive text fields and embeds
+            const shouldHide = ['INPUT', 'TEXTAREA', 'SELECT', 'IFRAME'].includes(target.tagName) || 
+                               target.closest('input, textarea, select, iframe, [contenteditable="true"]');
+
+            if (shouldHide) {
+                visible = false;
+                wrapper.style.opacity = '0';
+                return;
+            }
+
             mouse.x = e.clientX;
             mouse.y = e.clientY;
             if (!visible) {
@@ -34,7 +47,7 @@ export const CustomCursor = () => {
                 wrapper.style.opacity = '1';
             }
             // Reliably detect hover state from the mousemove target
-            isHovered = !!(e.target as HTMLElement)?.closest(SELECTORS);
+            isHovered = !!target.closest(SELECTORS);
         };
 
         const onLeave = () => {
@@ -43,10 +56,7 @@ export const CustomCursor = () => {
         };
 
         const onEnter = () => {
-            if (!visible) {
-                visible = true;
-                wrapper.style.opacity = '1';
-            }
+            // Let onMove handle exact visibility based on position & element type
         };
 
         document.addEventListener('mousemove', onMove, { passive: true });

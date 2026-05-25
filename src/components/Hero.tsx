@@ -82,7 +82,7 @@ export const Hero = ({ addToRefs }: Props) => {
 
                         {/* Bio */}
                         <p className="font-body-md text-sm sm:text-base md:text-lg text-[#b9caca] max-w-xl leading-relaxed mx-auto md:mx-0 text-left">
-                            A React Developer who engineers scalable, high-performance web applications — blending clean code with real business impact. 16 projects delivered across 8 clients.
+                            A React Developer who engineers scalable, high-performance web applications — blending clean code with real business impact. 16+ projects delivered across 8+ clients.
                         </p>
 
                         {/* CTAs */}

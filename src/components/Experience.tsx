@@ -26,7 +26,7 @@ export const Experience = ({ addToRefs }: Props) => {
             },
             highlights: [
                 {
-                    metric: '14+ Apps',
+                    metric: '16+ Apps',
                     title: 'High-Performance Web Deployments',
                     desc: 'Delivered fully responsive, cross-browser-compatible client sites—including aiworkforce.co.in, webinar.batranumerro.com, apex-quant.in, quantaxis.in, legacypath.in, consultation.ratnakrit.com, and 6+ more projects —powered by Vite + React and deployed on Cloudflare Pages.',
                 },
@@ -52,7 +52,7 @@ export const Experience = ({ addToRefs }: Props) => {
             company: 'IROHUB Infotech',
             location: 'Kochi, Kerala',
             role: 'Full Stack Developer Intern',
-            techTags: ['MongoDB', 'Express.js', 'React.js', 'Node.js', 'Redux Toolkit', 'React Query', 'RESTful APIs', 'Git'],
+            techTags: ['React 18', 'Vite', 'Tailwind CSS', 'Framer Motion', 'Node.js', 'Express.js', 'MongoDB', 'Stripe', 'JWT', 'Nodemailer'],
             colorClasses: {
                 border: 'border-[#ecb1ff]',
                 text: 'text-[#ecb1ff]',
@@ -64,19 +64,34 @@ export const Experience = ({ addToRefs }: Props) => {
             },
             highlights: [
                 {
-                    metric: '+40% Speed',
-                    title: 'MERN Vehicle Tracker Core',
-                    desc: 'Designed a database-driven scheduling platform to automate vehicle history logs, service claims, and invoice billing records.',
+                    metric: 'AutoFlow',
+                    title: 'Full-Stack Fleet Telemetry Hub',
+                    desc: 'Built AutoFlow — a full-stack vehicle fleet telemetry and operations hub using React 18, Vite, Tailwind CSS, Framer Motion, Node.js, Express.js, MongoDB, Stripe, JWT, and Nodemailer.',
                 },
                 {
                     metric: 'Multi-Role',
-                    title: 'Role-Based Authorization & Gates',
-                    desc: 'Implemented custom middleware, JWT tokens, and route guards to restrict dashboards among Admins, Managers, and Owners.',
+                    title: 'JWT Auth & Device Recognition',
+                    desc: 'Implemented multi-role access control (Driver, Manager, Owner) with JWT authentication and device recognition tokens for session recovery.',
                 },
                 {
-                    metric: 'Ultra Cache',
-                    title: 'Global State & Cache Management',
-                    desc: 'Leveraged Redux Toolkit alongside React Query for seamless asynchronous server sync, data polling, and caching controls.',
+                    metric: 'Stripe SDK',
+                    title: 'Double-Layer Checkout Verification',
+                    desc: 'Integrated Stripe SDK with double-layer checkout verification — backend session validation, instant premium tier unlocking, and clean query parameter removal on redirect.',
+                },
+                {
+                    metric: 'Toast UI',
+                    title: 'Custom Glassmorphic Toast System',
+                    desc: 'Built a custom glassmorphic toast notification system (ToastProvider + useToast hook) with animated slide-ins and countdown progress bars, replacing all native browser alerts.',
+                },
+                {
+                    metric: 'Nodemailer',
+                    title: 'Transactional Emails & Notification Hub',
+                    desc: 'Integrated Nodemailer with Gmail SMTP for automated transactional emails and an in-app notification hub with real-time unread badge indicators.',
+                },
+                {
+                    metric: 'Fuel AI',
+                    title: 'Predictive Fuel Logger',
+                    desc: 'Engineered a predictive fuel logger computing real-time km/liter efficiency and cost-per-kilometer metrics.',
                 }
             ]
         },

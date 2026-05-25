@@ -36,8 +36,13 @@
 
   /* Hide native cursor only on true pointer devices — must match CustomCursor's matchMedia check exactly */
   @media (hover: hover) and (pointer: fine) {
-    body, a, button, [role="button"], .glass-card, select, input, textarea {
+    body, a, button, [role="button"], .glass-card {
       cursor: none !important;
+    }
+    
+    /* Ensure native cursor is restored on form controls and embeds for proper UX */
+    input, textarea, select, iframe, [contenteditable="true"] {
+      cursor: auto !important;
     }
   }
 
