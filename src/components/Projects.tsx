@@ -313,8 +313,8 @@ export const Projects = ({ addToRefs }: Props) => {
                                     className="flex sm:grid sm:grid-cols-4 gap-3 md:gap-4 overflow-x-auto sm:overflow-y-hidden pb-4 sm:pb-0 -mx-6 px-6 sm:mx-0 sm:px-0 snap-x snap-mandatory hide-scrollbar"
                                 >
                                     {[
-                                        { title: 'Auto Flow', url: 'https://auto-flow-810.pages.dev', label: 'Live' },
-                                        { title: 'GitHub', url: 'https://github.com/fisal-dev/auto_flow', label: 'GitHub' },
+                                        { title: 'Auto Flow', url: 'https://auto-flow-810.pages.dev', label: 'Visit Site' },
+                                        { title: 'GitHub', url: 'https://github.com/fisal-dev/auto_flow', label: 'View Repository' },
                                     ].map((module, idx) => (
                                         <a 
                                             key={idx}
