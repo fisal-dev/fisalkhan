@@ -51,7 +51,7 @@ export const Projects = ({ addToRefs }: Props) => {
             intervalMs: number,
             gap: number
         ) => {
-            if (!container) return () => {};
+            if (!container) return () => { };
 
             let autoScrollInterval: ReturnType<typeof setInterval>;
             let resumeTimeout: ReturnType<typeof setTimeout>;
@@ -178,7 +178,7 @@ export const Projects = ({ addToRefs }: Props) => {
                 </div>
             </div>
 
-            <div 
+            <div
                 ref={mainContainerRef}
                 className="flex overflow-x-auto snap-x snap-mandatory hide-scrollbar gap-5 py-4 pb-6 md:block md:overflow-visible md:snap-none scroll-smooth md:space-y-16 md:p-0"
             >
@@ -186,16 +186,16 @@ export const Projects = ({ addToRefs }: Props) => {
                 <div className="shrink-0 w-[88vw] sm:w-[85vw] snap-center md:shrink md:w-auto glass-card group relative bg-[#060e20]/20 rounded-[24px] sm:rounded-[32px] md:rounded-[48px] overflow-hidden border border-white/5 hover:border-[#00DCE5]/30 transition-all duration-700">
                     <div className="flex flex-col lg:flex-row-reverse">
                         {/* Image */}
-                        <div className="lg:w-2/5 aspect-video lg:aspect-auto overflow-hidden relative min-h-[200px]">
+                        <div className="lg:w-[45%] aspect-video lg:aspect-auto overflow-hidden relative min-h-[200px]">
                             <div className="absolute inset-0 bg-[#00DCE5]/20 opacity-0 group-hover:opacity-30 transition-opacity z-10 pointer-events-none" />
                             <img
                                 alt="Client Landing Pages — ADX Media"
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
+                                className="w-full h-full object-cover object-left-top group-hover:scale-105 transition-transform duration-1000"
                                 src="/assets/project_adx_pages.png"
                             />
                         </div>
                         {/* Content */}
-                        <div className="lg:w-3/5 p-6 sm:p-8 md:p-12 lg:p-16 flex flex-col justify-center gap-4 md:gap-6">
+                        <div className="lg:w-[55%] p-6 sm:p-8 md:p-12 lg:p-16 flex flex-col justify-center gap-4 md:gap-6">
                             <div>
                                 <h3 className="text-xl sm:text-2xl md:text-4xl lg:text-5xl font-headline-md text-white mb-2 md:mb-3 group-hover:text-[#00DCE5] transition-colors font-bold tracking-tight leading-tight">
                                     Client Landing Pages
@@ -220,51 +220,51 @@ export const Projects = ({ addToRefs }: Props) => {
                                 ))}
                             </ul>
 
-                                    {/* Featured Projects Sub-section */}
-                                    <div className="mt-6 pt-6 border-t border-white/5">
-                                        <h4 className="text-[#b9caca] font-label-code text-[11px] uppercase tracking-[0.2em] mb-4 text-center sm:text-left">Featured Projects</h4>
-                                        <div 
-                                            ref={featuredContainerRef}
-                                            className="flex sm:grid sm:grid-cols-4 gap-3 md:gap-4 overflow-x-auto sm:overflow-y-hidden pb-4 sm:pb-0 -mx-6 px-6 sm:mx-0 sm:px-0 snap-x snap-mandatory hide-scrollbar"
+                            {/* Featured Projects Sub-section */}
+                            <div className="mt-6 pt-6 border-t border-white/5">
+                                <h4 className="text-[#b9caca] font-label-code text-[11px] uppercase tracking-[0.2em] mb-4 text-center sm:text-left">Featured Projects</h4>
+                                <div
+                                    ref={featuredContainerRef}
+                                    className="flex sm:grid sm:grid-cols-4 gap-3 md:gap-4 overflow-x-auto sm:overflow-y-hidden pb-4 sm:pb-0 -mx-6 px-6 sm:mx-0 sm:px-0 snap-x snap-mandatory hide-scrollbar"
+                                >
+                                    {[
+                                        { title: 'AI Workforce', client: 'Akshat Dani', url: 'https://aiworkforce.co.in' },
+                                        { title: 'Lumos Cowork', client: 'Lumos Cowork', url: 'https://ads.lumoscowork.com' },
+                                        { title: 'Occult Yogi', client: 'Occult Yogi', url: 'https://report.occultyogi.com' },
+                                        { title: 'Legacy Path', client: 'Legacy Path', url: 'https://legacypath.in' },
+                                    ].map((proj, idx) => (
+                                        <a
+                                            key={idx}
+                                            href={proj.url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="w-[85vw] sm:w-auto shrink-0 snap-center bg-[#060e20]/50 p-4 sm:p-5 rounded-2xl border border-white/5 hover:border-[#00DCE5]/30 group transition-all duration-300 flex flex-col h-full hover:bg-[#060e20]/80 hover:-translate-y-1 text-center sm:text-left justify-between"
                                         >
-                                            {[
-                                                { title: 'AI Workforce', client: 'Akshat Dani', url: 'https://aiworkforce.co.in' },
-                                                { title: 'Lumos Cowork', client: 'Lumos Cowork', url: 'https://ads.lumoscowork.com' },
-                                                { title: 'Occult Yogi', client: 'Occult Yogi', url: 'https://report.occultyogi.com' },
-                                                { title: 'Legacy Path', client: 'Legacy Path', url: 'https://legacypath.in' },
-                                            ].map((proj, idx) => (
-                                                <a 
-                                                    key={idx}
-                                                    href={proj.url} 
-                                                    target="_blank" 
-                                                    rel="noreferrer" 
-                                                    className="w-[85vw] sm:w-auto shrink-0 snap-center bg-[#060e20]/50 p-4 sm:p-5 rounded-2xl border border-white/5 hover:border-[#00DCE5]/30 group transition-all duration-300 flex flex-col h-full hover:bg-[#060e20]/80 hover:-translate-y-1 text-center sm:text-left justify-between"
-                                                >
-                                                    <div>
-                                                        <div className="text-white font-bold text-base mb-1 group-hover:text-[#00DCE5] transition-colors tracking-tight">{proj.title}</div>
-                                                        <div className="text-[#00DCE5] font-label-code text-[10px] uppercase tracking-widest mb-6 font-bold">{proj.client}</div>
-                                                    </div>
-                                                    <div className="mt-auto flex items-center justify-center sm:justify-start">
-                                                        <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#00DCE5]/10 text-[#00DCE5] border border-[#00DCE5]/25 font-label-code text-[11px] font-bold hover:bg-[#00DCE5]/20 hover:border-[#00DCE5]/50 transition-all duration-200 hover:-translate-y-0.5">
-                                                            Visit Site <span className="text-[10px]">↗</span>
-                                                        </div>
-                                                    </div>
-                                                </a>
-                                            ))}
-                                        </div>
-                                        
-                                        {/* Featured Projects Pagination Dots */}
-                                        <div className="flex justify-center items-center gap-2 mt-4 sm:hidden">
-                                            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-                                                <button
-                                                    key={i}
-                                                    onClick={() => scrollToFeaturedCard(i)}
-                                                    className={`h-2 rounded-full transition-all duration-300 ${featuredActiveIndex === i ? 'bg-[#00DCE5] w-6 shadow-[0_0_8px_rgba(0,220,229,0.4)]' : 'bg-white/20 w-2 hover:bg-white/40'}`}
-                                                    aria-label={`Go to slide ${i + 1}`}
-                                                />
-                                            ))}
-                                        </div>
-                                    </div>
+                                            <div>
+                                                <div className="text-white font-bold text-base mb-1 group-hover:text-[#00DCE5] transition-colors tracking-tight">{proj.title}</div>
+                                                <div className="text-[#00DCE5] font-label-code text-[10px] uppercase tracking-widest mb-6 font-bold">{proj.client}</div>
+                                            </div>
+                                            <div className="mt-auto flex items-center justify-center sm:justify-start">
+                                                <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#00DCE5]/10 text-[#00DCE5] border border-[#00DCE5]/25 font-label-code text-[11px] font-bold hover:bg-[#00DCE5]/20 hover:border-[#00DCE5]/50 transition-all duration-200 hover:-translate-y-0.5">
+                                                    Visit Site <span className="text-[10px]">↗</span>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    ))}
+                                </div>
+
+                                {/* Featured Projects Pagination Dots */}
+                                <div className="flex justify-center items-center gap-2 mt-4 sm:hidden">
+                                    {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                                        <button
+                                            key={i}
+                                            onClick={() => scrollToFeaturedCard(i)}
+                                            className={`h-2 rounded-full transition-all duration-300 ${featuredActiveIndex === i ? 'bg-[#00DCE5] w-6 shadow-[0_0_8px_rgba(0,220,229,0.4)]' : 'bg-white/20 w-2 hover:bg-white/40'}`}
+                                            aria-label={`Go to slide ${i + 1}`}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -273,16 +273,16 @@ export const Projects = ({ addToRefs }: Props) => {
                 <div className="shrink-0 w-[88vw] sm:w-[85vw] snap-center md:shrink md:w-auto glass-card group relative bg-[#060e20]/20 rounded-[24px] sm:rounded-[32px] md:rounded-[48px] overflow-hidden border border-white/5 hover:border-[#ecb1ff]/30 transition-all duration-700">
                     <div className="flex flex-col lg:flex-row">
                         {/* Image */}
-                        <div className="lg:w-2/5 aspect-video lg:aspect-auto overflow-hidden relative min-h-[200px]">
+                        <div className="lg:w-[45%] aspect-video lg:aspect-auto overflow-hidden relative min-h-[200px]">
                             <div className="absolute inset-0 bg-[#ecb1ff]/20 opacity-0 group-hover:opacity-30 transition-opacity z-10 pointer-events-none" />
                             <img
                                 alt="AutoFlow — Fleet Telemetry & Operations Hub"
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
+                                className="w-full h-full object-cover object-left-top group-hover:scale-105 transition-transform duration-1000"
                                 src="/assets/project_vehicle_tracker.png"
                             />
                         </div>
                         {/* Content */}
-                        <div className="lg:w-3/5 p-6 sm:p-8 md:p-12 lg:p-16 flex flex-col justify-center gap-4 md:gap-6">
+                        <div className="lg:w-[55%] p-6 sm:p-8 md:p-12 lg:p-16 flex flex-col justify-center gap-4 md:gap-6">
                             <div>
                                 <h3 className="text-xl sm:text-2xl md:text-4xl lg:text-5xl font-headline-md text-white mb-2 md:mb-3 group-hover:text-[#ecb1ff] transition-colors font-bold tracking-tight leading-tight">
                                     AutoFlow — Fleet Telemetry & Operations Hub
@@ -308,7 +308,7 @@ export const Projects = ({ addToRefs }: Props) => {
                             {/* AutoFlow System Modules Sub-section */}
                             <div className="mt-6 pt-6 border-t border-white/5">
                                 <h4 className="text-[#b9caca] font-label-code text-[11px] uppercase tracking-[0.2em] mb-4 text-center sm:text-left">System Modules</h4>
-                                <div 
+                                <div
                                     ref={autoflowContainerRef}
                                     className="flex sm:grid sm:grid-cols-4 gap-3 md:gap-4 overflow-x-auto sm:overflow-y-hidden pb-4 sm:pb-0 -mx-6 px-6 sm:mx-0 sm:px-0 snap-x snap-mandatory hide-scrollbar"
                                 >
@@ -316,11 +316,11 @@ export const Projects = ({ addToRefs }: Props) => {
                                         { title: 'Auto Flow', url: 'https://auto-flow-810.pages.dev', label: 'Visit Site' },
                                         { title: 'GitHub', url: 'https://github.com/fisal-dev/auto_flow', label: 'View Repository' },
                                     ].map((module, idx) => (
-                                        <a 
+                                        <a
                                             key={idx}
-                                            href={module.url} 
-                                            target="_blank" 
-                                            rel="noreferrer" 
+                                            href={module.url}
+                                            target="_blank"
+                                            rel="noreferrer"
                                             className="w-[85vw] sm:w-auto shrink-0 snap-center bg-[#060e20]/50 p-4 sm:p-5 rounded-2xl border border-white/5 hover:border-[#ecb1ff]/30 group transition-all duration-300 flex flex-col h-full hover:bg-[#060e20]/80 hover:-translate-y-1 text-center sm:text-left justify-between"
                                         >
                                             <div>
@@ -334,7 +334,7 @@ export const Projects = ({ addToRefs }: Props) => {
                                         </a>
                                     ))}
                                 </div>
-                                
+
                                 {/* AutoFlow Pagination Dots */}
                                 <div className="flex justify-center items-center gap-2 mt-2 sm:hidden">
                                     {[0, 1].map((i) => (
@@ -343,7 +343,7 @@ export const Projects = ({ addToRefs }: Props) => {
                                             onClick={() => scrollToAutoflowCard(i)}
                                             className={`h-2 rounded-full transition-all duration-300 ${autoflowActiveIndex === i ? 'bg-[#ecb1ff] w-6 shadow-[0_0_8px_rgba(236,177,255,0.4)]' : 'bg-white/20 w-2 hover:bg-white/40'}`}
                                             aria-label={`Go to slide ${i + 1}`}
-                                        /> 
+                                        />
                                     ))}
                                 </div>
                             </div>
