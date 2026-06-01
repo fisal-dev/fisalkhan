@@ -255,7 +255,7 @@ export const Projects = ({ addToRefs }: Props) => {
 
                                 {/* Featured Projects Pagination Dots */}
                                 <div className="flex justify-center items-center gap-2 mt-4 sm:hidden">
-                                    {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                                    {[0, 1, 2, 3].map((i) => (
                                         <button
                                             key={i}
                                             onClick={() => scrollToFeaturedCard(i)}
