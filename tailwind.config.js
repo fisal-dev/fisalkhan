@@ -79,13 +79,13 @@ export default {
         "headline-lg-mobile": ["Outfit", "sans-serif"]
       },
       fontSize: {
-        "display-lg": ["96px", {"lineHeight": "1.05", "letterSpacing": "-0.05em", "fontWeight": "800"}],
-        "body-lg": ["20px", {"lineHeight": "1.6", "fontWeight": "400"}],
-        "headline-lg": ["56px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}],
-        "headline-md": ["36px", {"lineHeight": "1.2", "fontWeight": "600"}],
-        "label-code": ["16px", {"lineHeight": "1.4", "letterSpacing": "0.05em", "fontWeight": "500"}],
-        "body-md": ["18px", {"lineHeight": "1.5", "fontWeight": "400"}],
-        "headline-lg-mobile": ["40px", {"lineHeight": "1.2", "fontWeight": "700"}]
+        "display-lg": ["96px", { "lineHeight": "1.05", "letterSpacing": "-0.05em", "fontWeight": "800" }],
+        "body-lg": ["20px", { "lineHeight": "1.6", "fontWeight": "400" }],
+        "headline-lg": ["56px", { "lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+        "headline-md": ["36px", { "lineHeight": "1.2", "fontWeight": "600" }],
+        "label-code": ["16px", { "lineHeight": "1.4", "letterSpacing": "0.05em", "fontWeight": "500" }],
+        "body-md": ["18px", { "lineHeight": "1.5", "fontWeight": "400" }],
+        "headline-lg-mobile": ["40px", { "lineHeight": "1.2", "fontWeight": "700" }]
       }
     },
   },

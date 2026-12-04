@@ -45,7 +45,7 @@ function App() {
                 duration: 1.1,
                 easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
             });
-            
+
             // Expose to window so Navigation and Modals can stop/start it
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (window as any).lenis = lenis;
