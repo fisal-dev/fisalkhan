@@ -1,0 +1,74 @@
+export type Card = {
+  id: string
+  start: number
+  end: number
+  side: 'left' | 'right' | 'center'
+  kicker: string
+  title: string
+  lines: string[]
+  image?: { src: string; alt: string }
+  link?: { href: string; label: string }
+}
+
+export const CHAPTERS: Card[] = [
+  {
+    id: 'title', start: -0.1, end: 0.1, side: 'left',
+    kicker: 'Frontend / full stack developer',
+    title: 'Fisal Khan',
+    lines: ['20+ pages shipped for 11 clients. React, TypeScript, Node.'],
+  },
+  {
+    id: 'vadodara', start: 0.13, end: 0.3, side: 'right',
+    kicker: 'Vadodara',
+    title: 'BCA, then MCA',
+    lines: ['Learned the fundamentals at Parul University.', 'BCA internship: Android development.'],
+  },
+  {
+    id: 'kochi-irohub', start: 0.33, end: 0.42, side: 'left',
+    kicker: 'Kochi',
+    title: 'iROHUB',
+    lines: ['First full-time work, building web apps.'],
+  },
+  {
+    id: 'kochi-autoflow', start: 0.42, end: 0.52, side: 'left',
+    kicker: 'Kochi',
+    title: 'AutoFlow',
+    lines: ['Fleet and vehicle maintenance platform. Fuel logs, service reminders, multi-role access.'],
+    image: { src: '/assets/project_vehicle_tracker.png', alt: 'AutoFlow dashboard' },
+    link: { href: 'https://auto-flow-810.pages.dev/', label: 'Open AutoFlow' },
+  },
+  {
+    id: 'bengaluru', start: 0.55, end: 0.67, side: 'right',
+    kicker: 'Bengaluru',
+    title: 'ADX Media',
+    lines: ['Landing pages for performance-marketing clients. 1.1s LCP.'],
+    image: { src: '/assets/project_adx_pages.png', alt: 'Landing pages built at ADX Media' },
+  },
+  {
+    id: 'daman', start: 0.69, end: 0.8, side: 'left',
+    kicker: 'Alongside ADX, in Daman',
+    title: 'Built for the family shop',
+    lines: ['A bill-generation web app with WhatsApp delivery, OTP verification and past bills.', 'And the shop website.'],
+  },
+  {
+    id: 'now', start: 0.82, end: 0.92, side: 'right',
+    kicker: 'Now',
+    title: 'AI landing-page builder',
+    lines: ['In progress.'],
+  },
+  {
+    id: 'credits', start: 0.94, end: 1.2, side: 'center',
+    kicker: 'End credits',
+    title: 'Fisal Khan',
+    lines: ['fisalkhan.dev@gmail.com'],
+  },
+]
+
+export const CONTACT = {
+  email: 'fisalkhan.dev@gmail.com',
+  linkedin: 'https://www.linkedin.com/in/fisalkhan',
+  github: 'https://github.com/fisal-dev',
+  resume: '/assets/resume.pdf',
+}
+
+export const PROJECTS_AT = 0.33
