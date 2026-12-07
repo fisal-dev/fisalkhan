@@ -1,5 +1,5 @@
 :root { --amber:#ffb347; --ink:#f2efe8; --bg:#07080c; }
-html, body { margin:0; background:var(--bg); color:var(--ink); font-family:'Inter',system-ui,sans-serif; }
+html, body { margin:0; background:var(--bg); color:var(--ink); font-family:'Outfit',system-ui,sans-serif; }
 body { overflow-x:hidden; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .skip { position:fixed; left:12px; top:-60px; z-index:60; background:var(--amber); color:#000; padding:10px 14px; border-radius:6px; }

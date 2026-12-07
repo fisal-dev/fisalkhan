@@ -45,13 +45,13 @@ export const Campus = () => {
 }
 
 export const Kochi = () => {
-  const water = pos(0.42, 24)
+  const water = pos(0.42, 16)
   const boats = useRef<THREE.Group>(null)
   useFrame((s) => { if (boats.current) boats.current.position.y = Math.sin(s.clock.elapsedTime * 0.8) * 0.06 })
   return (
     <group>
       <mesh position={[water[0], 0.02, water[2]]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[40, 60]} /><meshStandardMaterial color="#0d2a3c" metalness={0.6} roughness={0.25} />
+        <planeGeometry args={[34, 60]} /><meshStandardMaterial color="#0d2a3c" metalness={0.6} roughness={0.25} />
       </mesh>
       <group ref={boats}>
         {[-6, 2, 9].map((dz, i) => (
@@ -102,6 +102,7 @@ export const Shop = () => {
   return (
     <group position={p}>
       <mesh position={[0, 1.5, 0]}><boxGeometry args={[7, 3, 4]} /><meshStandardMaterial color="#3b2b22" flatShading /></mesh>
+      <mesh position={[0, 3.2, -0.3]}><boxGeometry args={[7.8, 0.4, 4.8]} /><meshStandardMaterial color="#5a4030" flatShading /></mesh>
       {[-2.2, 0, 2.2].map((x) => (
         <mesh key={x} position={[x, 1.2, -2.05]}><boxGeometry args={[1.8, 2.2, 0.1]} /><meshBasicMaterial color={AMBER} /></mesh>
       ))}
@@ -134,8 +135,8 @@ export const Builder = () => {
 export const Horizon = () => {
   const p = pos(1, 0)
   return (
-    <mesh position={[p[0], 9, p[2] - 70]}>
-      <sphereGeometry args={[9, 24, 24]} /><meshBasicMaterial color={AMBER} fog={false} />
+    <mesh position={[p[0], 20, p[2] - 60]}>
+      <sphereGeometry args={[10, 24, 24]} /><meshBasicMaterial color={AMBER} fog={false} />
     </mesh>
   )
 }
