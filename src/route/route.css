@@ -15,7 +15,7 @@ body { overflow-x:hidden; }
 .bars { position:fixed; inset:0; z-index:30; pointer-events:none; box-shadow:inset 0 7vh 0 -0px #000, inset 0 -7vh 0 0 #000; }
 .scroll-space { height:900vh; }
 .route-overlay { position:fixed; inset:0; z-index:20; pointer-events:none; }
-.card { padding:22px 24px; background:rgba(7,8,12,.62); border-radius:14px; position:absolute; top:50%; max-width:min(520px,86vw); margin-top:-30vh; opacity:0; visibility:hidden; will-change:transform,opacity; }
+.card { padding:22px 24px; background:rgba(7,8,12,.62); border-radius:14px; position:absolute; top:50%; max-width:min(520px,86vw); margin-top:-26vh; opacity:0; visibility:hidden; will-change:transform,opacity; }
 .card-left { left:clamp(20px,6vw,90px); }
 .card-right { right:clamp(20px,6vw,90px); }
 .card-center { left:0; right:0; margin-left:auto; margin-right:auto; width:min(560px,86vw); text-align:center; }
@@ -23,7 +23,7 @@ body { overflow-x:hidden; }
 .card h2 { font-size:clamp(1.8rem,4vw,3rem); line-height:1.05; margin:0 0 .8rem; font-weight:700; }
 .card h2.big { font-size:clamp(3rem,9vw,7rem); }
 .card p { margin:.3rem 0; line-height:1.5; color:#d7d3c8; font-size:clamp(.95rem,1.4vw,1.1rem); text-shadow:0 1px 12px #000; }
-.card img { width:100%; height:auto; max-height:34vh; object-fit:cover; object-position:top; margin-top:1rem; border-radius:10px; border:1px solid #ffffff22; }
+.card img { width:100%; height:auto; max-height:26vh; object-fit:cover; object-position:top; margin-top:1rem; border-radius:10px; border:1px solid #ffffff22; }
 .row { display:flex; flex-wrap:wrap; gap:12px; margin-top:1.4rem; justify-content:inherit; }
 .card-center .row { justify-content:center; }
 .btn { display:inline-flex; align-items:center; min-height:44px; padding:0 20px; border-radius:999px; background:var(--amber); color:#120d05; text-decoration:none; font-weight:600; font-size:.95rem; transition:transform .15s cubic-bezier(.2,.8,.2,1), background .15s; margin-top:.8rem; }
@@ -47,3 +47,8 @@ body { overflow-x:hidden; }
 
 .card img.avatar { width:112px; height:112px; max-height:none; border-radius:50%; object-fit:cover; object-position:center 15%; margin:0 auto 1rem; display:block; border:2px solid var(--amber); }
 .card img.logo-chip { width:auto; height:36px; max-height:none; background:#fff; padding:8px 14px; border-radius:10px; margin-top:1rem; border:0; object-fit:contain; display:block; box-sizing:content-box; }
+
+/* cards must be clickable (overlay itself ignores pointer events) */
+.card { pointer-events:auto; }
+.card a, .card button { cursor:pointer; }
+body { cursor:auto; }

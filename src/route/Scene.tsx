@@ -80,6 +80,20 @@ const Rig = ({ amb, dir }: { amb: React.RefObject<THREE.AmbientLight | null>; di
 export const Scene = ({ mobile }: { mobile: boolean }) => {
   const amb = useRef<THREE.AmbientLight>(null)
   const dir = useRef<THREE.DirectionalLight>(null)
+  const gCampus = useRef<THREE.Group>(null)
+  const gKochi = useRef<THREE.Group>(null)
+  const gCity = useRef<THREE.Group>(null)
+  const gShop = useRef<THREE.Group>(null)
+  const gBuilder = useRef<THREE.Group>(null)
+  // show each place only near its own stretch of road, so no city skyline spoils the Kochi scene
+  useFrame(() => {
+    const p = state.p
+    if (gCampus.current) gCampus.current.visible = p < 0.42
+    if (gKochi.current) gKochi.current.visible = p > 0.22 && p < 0.62
+    if (gCity.current) gCity.current.visible = p > 0.5 && p < 0.86
+    if (gShop.current) gShop.current.visible = p > 0.56 && p < 0.9
+    if (gBuilder.current) gBuilder.current.visible = p > 0.72
+  })
   return (
     <>
       <color attach="background" args={['#efb48c']} />
@@ -90,11 +104,11 @@ export const Scene = ({ mobile }: { mobile: boolean }) => {
         <planeGeometry args={[400, 400]} />
       </mesh>
       <Road />
-      <Campus />
-      <Kochi />
-      <City count={mobile ? 14 : 30} />
-      <Shop />
-      <Builder />
+      <group ref={gCampus}><Campus /></group>
+      <group ref={gKochi}><Kochi /></group>
+      <group ref={gCity}><City count={mobile ? 14 : 30} /></group>
+      <group ref={gShop}><Shop /></group>
+      <group ref={gBuilder}><Builder /></group>
       <Horizon />
       <Sun />
       <Clouds />
