@@ -33,3 +33,22 @@ React + Vite + TS + Tailwind, three + @react-three/fiber + drei, GSAP ScrollTrig
 4. Now + credits + resume/contact.
 5. Mobile + reduced-motion + performance.
 6. Standard final polish prompts.
+
+---
+
+## As built (December 2026)
+
+This section replaces any earlier detail above that disagrees with it.
+
+- Stack: React 19, Vite, TypeScript, three, @react-three/fiber, drei, gsap. Plain CSS in `src/route/route.css`.
+- One fixed canvas over a 900vh scroll spacer. `state.p` (damped scroll progress) drives the camera path, sky, lights, weather and every overlay.
+- Look: PBR materials from canvas-made textures, HDRI lighting (dawn, sky, sunset, night), directional shadows (desktop), ACES tone mapping, bloom, vignette and grain. Mobile skips post-processing and shadows.
+- Overlay layers (all in `src/route/`):
+  - `Hero.tsx`: name, animated role line, photo card, two buttons.
+  - `Story.tsx`: year counter (2020 to 2026), "02 / 05" step progress, clickable dated rail. Dates come from `STORY` in `content.ts`.
+  - `Overlay.tsx`: the chapter cards, from `CHAPTERS` in `content.ts`.
+  - `Work.tsx`: dialog opened from the nav and "See my work". Projects come from `WORK` in `content.ts`.
+- Nav: Story, Work, Resume, Contact, plus Weather and Sound toggles (hidden on phones).
+- Static fallback (`Fallback.tsx`) is the semantic HTML version for reduced motion and no WebGL, and lists Work too.
+- Content rules kept: no invented stats or testimonials, no client names or client screenshots, no shop photos, no "Available from" text, sound off by default.
+- Old multi-section site (`src/components`, hooks, old images) was removed. It remains in git history before commit "Designer-style layer on the road".
