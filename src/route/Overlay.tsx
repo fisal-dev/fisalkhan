@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { CHAPTERS, CONTACT } from './content'
 import { state, vis } from './state'
+import { Hero } from './Hero'
+import { Story } from './Story'
 
-export const Overlay = () => {
+export const Overlay = ({ onWork, goTo }: { onWork: () => void; goTo: (p: number) => void }) => {
   const els = useRef<(HTMLElement | null)[]>([])
   const bar = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -26,21 +28,17 @@ export const Overlay = () => {
   }, [])
   return (
     <div className="route-overlay" aria-hidden="false">
-      {CHAPTERS.map((c, i) => (
+      <Hero onWork={onWork} />
+      <Story goTo={goTo} />
+      {CHAPTERS.map((c, i) => c.id === 'title' ? null : (
         <section key={c.id} ref={(el) => { els.current[i] = el }} className={`card card-${c.side}`} aria-label={c.title}>
           {c.avatar && <img className="avatar" src={c.avatar.src} alt={c.avatar.alt} width={112} height={112} />}
           <p className="kicker">{c.kicker}</p>
-          <h2 className={c.id === 'title' || c.id === 'credits' ? 'big' : ''}>{c.title}</h2>
+          <h2 className={c.id === 'credits' ? 'big' : ''}>{c.title}</h2>
           {c.lines.map((l) => <p key={l}>{l}</p>)}
           {c.logo && <img className="logo-chip" src={c.logo.src} alt={c.logo.alt} width={c.logo.w} height={c.logo.h} />}
           {c.image && <img src={c.image.src} alt={c.image.alt} width={560} height={350} loading="lazy" />}
           {c.link && <a className="btn ghost" href={c.link.href} target="_blank" rel="noreferrer">{c.link.label}</a>}
-          {c.id === 'title' && (
-            <div className="row">
-              <a className="btn" href="#projects" data-go="projects">See projects</a>
-              <a className="btn ghost" href={CONTACT.resume} download>Download resume</a>
-            </div>
-          )}
           {c.id === 'credits' && (
             <div className="row">
               <a className="btn" href={`mailto:${CONTACT.email}`}>Email me</a>

@@ -1,7 +1,7 @@
-import { CHAPTERS, CONTACT } from './content'
+import { CHAPTERS, CONTACT, WORK } from './content'
 
 export const Fallback = ({ visible }: { visible: boolean }) => (
-  <main className={visible ? 'fallback' : 'sr-only'}>
+  <main id="story" className={visible ? 'fallback' : 'sr-only'}>
     <h1>Fisal Khan, frontend / full stack developer</h1>
     {CHAPTERS.map((c) => (
       <section key={c.id} id={c.id === 'kochi-irohub' ? 'projects' : undefined}>
@@ -14,6 +14,17 @@ export const Fallback = ({ visible }: { visible: boolean }) => (
         {c.link && <p><a href={c.link.href}>{c.link.label}</a></p>}
       </section>
     ))}
+    <section id="work">
+      <h2>Work</h2>
+      <ul>
+        {WORK.map((p) => (
+          <li key={p.id}>
+            <strong>{p.title}</strong>. {p.text}
+            {p.link && <> <a href={p.link.href}>{p.link.label}</a></>}
+          </li>
+        ))}
+      </ul>
+    </section>
     <p>
       <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a> · <a href={CONTACT.linkedin}>LinkedIn</a> ·{' '}
       <a href={CONTACT.github}>GitHub</a> · <a href={CONTACT.resume} download>Download resume</a>

@@ -77,3 +77,55 @@ export const CONTACT = {
 }
 
 export const PROJECTS_AT = 0.33
+
+export const ROLE_WORDS = ['React sites', 'landing pages', 'full stack apps']
+
+export type Step = { year: number; at: number; title: string; sub: string }
+export const STORY: Step[] = [
+  { year: 2020, at: 0.1, title: 'BCA, Parul University', sub: 'Vadodara' },
+  { year: 2022, at: 0.17, title: 'Android Developer Intern', sub: 'Aarksoft Webtech, Vadodara' },
+  { year: 2023, at: 0.24, title: 'MCA, Parul University', sub: 'Full stack web development' },
+  { year: 2024, at: 0.33, title: 'Full Stack Developer Intern', sub: 'IROHUB Infotech, Kochi. Built AutoFlow.' },
+  { year: 2026, at: 0.55, title: 'React Developer', sub: 'ADX Media Advertising LLP, Bengaluru' },
+]
+export const STORY_SHOW: [number, number] = [0.08, 0.93]
+
+export type Project = {
+  id: string
+  title: string
+  text: string
+  tags: string[]
+  image?: { src: string; alt: string }
+  logo?: { src: string; alt: string }
+  link?: { href: string; label: string }
+  note?: string
+}
+export const WORK: Project[] = [
+  {
+    id: 'autoflow', title: 'AutoFlow',
+    text: 'Fleet and vehicle maintenance platform. Fuel logs, service reminders, multi-role access.',
+    tags: ['React', 'Node', 'MongoDB', 'Stripe'],
+    image: { src: '/assets/shots/autoflow-home.webp', alt: 'AutoFlow home page' },
+    link: { href: 'https://auto-flow-810.pages.dev/', label: 'Open AutoFlow' },
+  },
+  {
+    id: 'shop', title: 'Shop billing and website',
+    text: 'Bill generator with WhatsApp delivery, OTP verification and past bills, plus the shop website.',
+    tags: ['React', 'WhatsApp', 'OTP'],
+    image: { src: '/assets/shots/shop-site-services.webp', alt: 'Shop website services section' },
+    link: { href: 'https://sheeba-tyre-portfolio.pages.dev/', label: 'Open the shop website' },
+  },
+  {
+    id: 'adx', title: 'ADX landing pages',
+    text: '20+ pages for 11 performance-marketing clients, with Razorpay and Meta Pixel. 1.1s LCP.',
+    tags: ['React', 'Vite', 'Razorpay', 'Meta Pixel'],
+    logo: { src: '/assets/adx-logo.webp', alt: 'ADX logo' },
+    note: 'Client work. Walkthrough on request.',
+  },
+  {
+    id: 'builder', title: 'ADX Page Builder',
+    text: 'In progress. An AI tool that turns one prompt into a landing page.',
+    tags: ['Next.js', 'AI'],
+    note: 'In progress',
+  },
+]

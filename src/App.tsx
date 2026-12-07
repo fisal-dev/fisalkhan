@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Overlay } from './route/Overlay'
 import { Fallback } from './route/Fallback'
-import { CONTACT, PROJECTS_AT } from './route/content'
+import { CONTACT } from './route/content'
+import { Work } from './route/Work'
 import { state } from './route/state'
 import { setSound } from './route/Sound'
 import './route/route.css'
@@ -20,6 +21,7 @@ const App = () => {
     window.matchMedia('(prefers-reduced-motion: reduce)').matches || !hasWebGL() ? 'static' : '3d')
   const [sound, setSoundOn] = useState(false)
   const [weather, setWeather] = useState(true)
+  const [work, setWork] = useState(false)
 
   useEffect(() => {
     if (mode !== '3d') return
@@ -34,21 +36,34 @@ const App = () => {
     return () => window.removeEventListener('scroll', onScroll)
   }, [mode])
 
-  const goProjects = () => {
+  const goTo = (p: number) => {
     const max = document.documentElement.scrollHeight - window.innerHeight
-    window.scrollTo({ top: max * PROJECTS_AT, behavior: 'smooth' })
+    window.scrollTo({ top: max * p, behavior: 'smooth' })
   }
+  const openWork = () => setWork(true)
+  const closeWork = () => setWork(false)
 
   return (
     <>
-      <a className="skip" href="#projects" onClick={mode === '3d' ? (e) => { e.preventDefault(); goProjects() } : undefined}>Skip to projects</a>
+      <a className="skip" href="#projects" onClick={mode === '3d' ? (e) => { e.preventDefault(); openWork() } : undefined}>Skip to projects</a>
       <header className="top">
         <a className="brand" href="/">Fisal Khan</a>
         <nav aria-label="Main">
-          {mode === '3d'
-            ? <button type="button" className="link" onClick={goProjects}>See projects</button>
-            : <a className="link" href="#projects">See projects</a>}
+          {mode === '3d' ? (
+            <>
+              <button type="button" className="link" onClick={() => goTo(0.12)}>Story</button>
+              <button type="button" className="link" onClick={openWork}>Work</button>
+            </>
+          ) : (
+            <>
+              <a className="link" href="#story">Story</a>
+              <a className="link" href="#projects">Work</a>
+            </>
+          )}
           <a className="link" href={CONTACT.resume} download>Resume</a>
+          {mode === '3d'
+            ? <button type="button" className="link" onClick={() => goTo(1)}>Contact</button>
+            : <a className="link" href={`mailto:${CONTACT.email}`}>Contact</a>}
           {mode === '3d' && (
             <button type="button" className="link" aria-pressed={weather}
               onClick={() => { setWeather(!weather); state.weather = !weather }}>
@@ -67,7 +82,8 @@ const App = () => {
         <>
           <div className="stage"><Suspense fallback={null}><Stage /></Suspense></div>
           <div className="bars" aria-hidden="true" />
-          <Overlay />
+          <Overlay onWork={openWork} goTo={goTo} />
+          <Work open={work} onClose={closeWork} />
           <div className="scroll-space" aria-hidden="true" />
           <Fallback visible={false} />
         </>
