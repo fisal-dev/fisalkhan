@@ -1,4 +1,4 @@
-export const state = { target: 0, p: 0 }
+export const state = { target: 0, p: 0, weather: true }
 
 export const vis = (p: number, s: number, e: number, f = 0.02) => {
   const a = Math.min(Math.max((p - s) / f, 0), 1)

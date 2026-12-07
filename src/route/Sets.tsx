@@ -1,7 +1,9 @@
+ 
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { sideAt } from './path'
+import { look, winAmber, winBlue } from './sky'
 
 const AMBER = '#ffb347'
 const dark = '#14161c'
@@ -21,9 +23,8 @@ const Windows = ({ w, h, cols, rows, z }: { w: number; h: number; cols: number; 
     return out
   }, [w, h, cols, rows, z])
   return <>{items.map((p, i) => (
-    <mesh key={i} position={p}>
+    <mesh key={i} position={p} material={i % 5 === 0 ? winBlue : winAmber}>
       <boxGeometry args={[w / cols * 0.45, h / rows * 0.5, 0.05]} />
-      <meshBasicMaterial color={i % 5 === 0 ? '#7fd6ff' : AMBER} />
     </mesh>
   ))}</>
 }
@@ -134,8 +135,10 @@ export const Builder = () => {
 
 export const Horizon = () => {
   const p = pos(1, 0)
+  const ref = useRef<THREE.Mesh>(null)
+  useFrame(() => { if (ref.current) ref.current.visible = look.night > 0.9 })
   return (
-    <mesh position={[p[0], 20, p[2] - 60]}>
+    <mesh ref={ref} position={[p[0], 36, p[2] - 80]}>
       <sphereGeometry args={[10, 24, 24]} /><meshBasicMaterial color={AMBER} fog={false} />
     </mesh>
   )

@@ -19,6 +19,7 @@ const App = () => {
   const [mode] = useState<'3d' | 'static'>(() =>
     window.matchMedia('(prefers-reduced-motion: reduce)').matches || !hasWebGL() ? 'static' : '3d')
   const [sound, setSoundOn] = useState(false)
+  const [weather, setWeather] = useState(true)
 
   useEffect(() => {
     if (mode !== '3d') return
@@ -48,6 +49,12 @@ const App = () => {
             ? <button type="button" className="link" onClick={goProjects}>See projects</button>
             : <a className="link" href="#projects">See projects</a>}
           <a className="link" href={CONTACT.resume} download>Resume</a>
+          {mode === '3d' && (
+            <button type="button" className="link" aria-pressed={weather}
+              onClick={() => { setWeather(!weather); state.weather = !weather }}>
+              Weather {weather ? 'on' : 'off'}
+            </button>
+          )}
           {mode === '3d' && (
             <button type="button" className="link" aria-pressed={sound}
               onClick={() => { setSoundOn(!sound); setSound(!sound) }}>
