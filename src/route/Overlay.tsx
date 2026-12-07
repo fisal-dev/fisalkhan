@@ -28,9 +28,11 @@ export const Overlay = () => {
     <div className="route-overlay" aria-hidden="false">
       {CHAPTERS.map((c, i) => (
         <section key={c.id} ref={(el) => { els.current[i] = el }} className={`card card-${c.side}`} aria-label={c.title}>
+          {c.avatar && <img className="avatar" src={c.avatar.src} alt={c.avatar.alt} width={112} height={112} />}
           <p className="kicker">{c.kicker}</p>
           <h2 className={c.id === 'title' || c.id === 'credits' ? 'big' : ''}>{c.title}</h2>
           {c.lines.map((l) => <p key={l}>{l}</p>)}
+          {c.logo && <img className="logo-chip" src={c.logo.src} alt={c.logo.alt} width={c.logo.w} height={c.logo.h} />}
           {c.image && <img src={c.image.src} alt={c.image.alt} width={560} height={350} loading="lazy" />}
           {c.link && <a className="btn ghost" href={c.link.href} target="_blank" rel="noreferrer">{c.link.label}</a>}
           {c.id === 'title' && (

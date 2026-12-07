@@ -8,6 +8,8 @@ export type Card = {
   lines: string[]
   image?: { src: string; alt: string }
   link?: { href: string; label: string }
+  logo?: { src: string; alt: string; w: number; h: number }
+  avatar?: { src: string; alt: string }
 }
 
 export const CHAPTERS: Card[] = [
@@ -40,8 +42,9 @@ export const CHAPTERS: Card[] = [
   {
     id: 'bengaluru', start: 0.55, end: 0.67, side: 'right',
     kicker: 'Bengaluru',
-    title: 'ADX Media',
+    title: 'ADX Media Advertising LLP',
     lines: ['Landing pages for performance-marketing clients. 1.1s LCP.'],
+    logo: { src: '/assets/adx-logo.webp', alt: 'ADX logo', w: 338, h: 87 },
   },
   {
     id: 'daman', start: 0.69, end: 0.8, side: 'left',
@@ -62,6 +65,7 @@ export const CHAPTERS: Card[] = [
     kicker: 'End credits',
     title: 'Fisal Khan',
     lines: ['fisalkhan.dev@gmail.com'],
+    avatar: { src: '/assets/fisal.webp', alt: 'Fisal Khan' },
   },
 ]
 
