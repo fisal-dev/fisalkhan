@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { sideAt, curve } from './path'
 
 const hash = (x: number, y: number, z: number) => {
@@ -17,13 +17,16 @@ const colorize = (g: THREE.BufferGeometry, hex: string, vary = 0) => {
   return g
 }
 const blob = (r: number, x: number, y: number, z: number, hex: string) => {
-  const g = new THREE.IcosahedronGeometry(r, 2)
+  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(r, 2)
+  g.deleteAttribute('normal'); g.deleteAttribute('uv')
+  g = mergeVertices(g) // shared corners, so the leaf mass shades smoothly instead of face by face
   const p = g.attributes.position
   for (let i = 0; i < p.count; i++) { // bumpy leaf mass, consistent across shared corners
-    const k = 1 + (hash(Math.round(p.getX(i) * 30), Math.round(p.getY(i) * 30), Math.round(p.getZ(i) * 30)) - 0.5) * 0.32
+    const k = 1 + (hash(Math.round(p.getX(i) * 30), Math.round(p.getY(i) * 30), Math.round(p.getZ(i) * 30)) - 0.5) * 0.26
     p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.9, p.getZ(i) * k)
   }
   g.translate(x, y, z); g.computeVertexNormals()
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(p.count * 2), 2)) // same attributes as the trunk so they merge
   return colorize(g, hex, 0.35)
 }
 const prep = (g: THREE.BufferGeometry) => { const n = g.index ? g.toNonIndexed() : g; return n }

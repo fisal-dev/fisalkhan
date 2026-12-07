@@ -4,9 +4,9 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js'
 import { state } from './state'
+import { NAMES, skies, type Name } from './skies'
 
-const NAMES = ['dawn', 'sky', 'sunset', 'night'] as const
-type Name = (typeof NAMES)[number]
+
 const pick = (p: number): Name => (p < 0.1 ? 'dawn' : p < 0.5 ? 'sky' : p < 0.74 ? 'sunset' : 'night')
 const BASE: Record<Name, number> = { dawn: 0.7, sky: 0.8, sunset: 0.65, night: 0.35 }
 const EDGES = [0.1, 0.5, 0.74]
@@ -22,11 +22,15 @@ export const Env = ({ mobile }: { mobile: boolean }) => {
     NAMES.forEach((n) => loader.load(`/assets/env/${n}.exr`, (t) => {
       t.mapping = THREE.EquirectangularReflectionMapping
       envs.current[n] = pm.fromEquirectangular(t).texture
-      t.dispose()
+      t.generateMipmaps = false
+      t.minFilter = THREE.LinearFilter
+      t.magFilter = THREE.LinearFilter
+      t.wrapS = THREE.RepeatWrapping
+      skies[n] = t
       cur.current = null
     }))
     const e = envs.current
-    return () => { pm.dispose(); Object.values(e).forEach((t) => t?.dispose()) }
+    return () => { pm.dispose(); Object.values(e).forEach((t) => t?.dispose()); NAMES.forEach((n) => { skies[n]?.dispose(); delete skies[n] }) }
   }, [gl])
   useFrame(() => {
     const p = state.p

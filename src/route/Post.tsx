@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { look } from './sky'
+import { state } from './state'
 
 const FilmShader = {
   uniforms: { tDiffuse: { value: null as THREE.Texture | null }, time: { value: 0 }, vig: { value: 0.42 }, grain: { value: 0.035 } },
@@ -26,8 +27,9 @@ const FilmShader = {
 
 export const Post = () => {
   const { gl, scene, camera, size } = useThree()
+  const dpr = useThree((t) => t.viewport.dpr)
   const { composer, bloom, film } = useMemo(() => {
-    const rt = new THREE.WebGLRenderTarget(size.width, size.height, { type: THREE.HalfFloatType, samples: 4 })
+    const rt = new THREE.WebGLRenderTarget(size.width, size.height, { type: THREE.HalfFloatType, samples: 2 })
     const comp = new EffectComposer(gl, rt)
     comp.addPass(new RenderPass(scene, camera))
     const b = new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.55, 0.75, 0.82)
@@ -38,9 +40,11 @@ export const Post = () => {
     return { composer: comp, bloom: b, film: f }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl, scene, camera])
-  useEffect(() => { composer.setPixelRatio(gl.getPixelRatio()); composer.setSize(size.width, size.height) }, [composer, gl, size])
+  useEffect(() => { composer.setPixelRatio(dpr); composer.setSize(size.width, size.height) }, [composer, dpr, size])
   useEffect(() => () => composer.dispose(), [composer])
   useFrame((s, dt) => {
+    if (state.fx === 0) { gl.render(scene, camera); return }
+    bloom.enabled = state.fx >= 2
     bloom.strength = 0.35 + look.night * 0.65 // glow matters most at night
     film.uniforms.time.value = s.clock.elapsedTime
     composer.render(dt)

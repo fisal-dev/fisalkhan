@@ -47,17 +47,18 @@ export const Rain = ({ count }: { count: number }) => {
   )
 }
 
+const TINT = new THREE.Color()
 export const Clouds = () => {
   const g = useRef<THREE.Group>(null)
   const { camera } = useThree()
   const texs = useMemo(() => [makeCloud(3), makeCloud(8), makeCloud(15)], [])
-  const items = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ x: (i - 7) * 24 + (i % 3) * 9, y: 30 + (i % 4) * 7, z: -70 - (i % 5) * 20, s: 46 + (i % 3) * 16, t: i % 3 })), [])
+  const items = useMemo(() => Array.from({ length: 9 }, (_, i) => ({ x: (i - 4) * 36 + (i % 3) * 9, y: 30 + (i % 4) * 7, z: -70 - (i % 5) * 20, s: 46 + (i % 3) * 16, t: i % 3 })), [])
   const mats = useMemo(() => texs.map((t) => new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })), [texs])
   useFrame((s) => {
     if (!g.current) return
     const k = state.weather ? look.clouds : 0
     g.current.visible = k > 0.02
-    const tint = new THREE.Color('#ffffff').lerp(look.bg, 0.35)
+    const tint = TINT.set('#ffffff').lerp(look.bg, 0.35)
     mats.forEach((m) => { m.opacity = 0.95 * k; m.color.copy(tint).multiplyScalar(0.55 + 0.45 * (1 - look.night)) })
     g.current.position.set(camera.position.x + Math.sin(s.clock.elapsedTime * 0.02) * 8, 0, camera.position.z)
   })

@@ -5,8 +5,9 @@ import * as THREE from 'three'
 import { curve, at } from './path'
 import { state, vis } from './state'
 import { look, updateLook, winAmber, winBlue } from './sky'
-import { Rain, Clouds, Stars, Sun } from './Weather'
+import { Rain, Stars } from './Weather'
 import { Campus, Kochi, City, Shop, Builder, Horizon } from './Sets'
+import { SkyDome } from './SkyDome'
 import { roadMat, groundMat, walkMat, curbMat, lampHeadMat, poleMat, facades } from './materials'
 import { Env } from './Env'
 import { Trees } from './Trees'
@@ -103,12 +104,13 @@ const Road = () => {
   )
 }
 
-const Rig = ({ amb, dir }: { amb: React.RefObject<THREE.AmbientLight | null>; dir: React.RefObject<THREE.DirectionalLight | null> }) => {
+const Rig = ({ amb, dir, mobile }: { amb: React.RefObject<THREE.AmbientLight | null>; dir: React.RefObject<THREE.DirectionalLight | null>; mobile: boolean }) => {
   const { camera, scene } = useThree()
   const light = useMemo(() => new THREE.PointLight('#ffb347', 40, 30), [])
   useEffect(() => { const d = dir.current; if (d) { scene.add(d.target); return () => { scene.remove(d.target) } } }, [scene, dir])
   useFrame((s, dt) => {
-    state.p += (state.target - state.p) * Math.min(1, dt * 3)
+    // clamped so one long frame never makes the camera lurch
+    state.p += (state.target - state.p) * Math.min(1, Math.min(dt, 0.05) * 3)
     const p = Math.min(Math.max(state.p, 0), 1)
     const pos = at(p)
     const look2 = at(Math.min(p + 0.015, 1))
@@ -123,15 +125,17 @@ const Rig = ({ amb, dir }: { amb: React.RefObject<THREE.AmbientLight | null>; di
     fog.color.copy(look.bg)
     fog.near = mist
     groundMat.color.copy(look.ground).multiplyScalar(1.9)
-    roadMat.color.setScalar(1.15 - 0.45 * look.night)
+    const wet = state.weather ? vis(p, 0.3, 0.53, 0.04) : 0
+    roadMat.color.setScalar((1.15 - 0.45 * look.night) * (1 - 0.4 * wet)) // wet asphalt is darker
     walkMat.color.setScalar(1.1 - 0.5 * look.night)
-    roadMat.roughness = 1 - (state.weather ? 0.6 * vis(p, 0.3, 0.53, 0.04) : 0) // wet asphalt in the rain
+    roadMat.roughness = 1 - 0.42 * wet // shiny in the rain, but not a mirror
     lampHeadMat.emissiveIntensity = 0.2 + look.night * 7
     facades.forEach((f) => { f.emissiveIntensity = look.night * 1.5 })
     light.intensity = look.head
     if (amb.current) { amb.current.color.copy(look.amb); amb.current.intensity = look.ambI }
     if (dir.current) {
       const d = dir.current
+      d.castShadow = state.fx >= 1 && !mobile
       d.color.copy(look.dir); d.intensity = look.dirI
       // low sun at dawn/dusk, high at noon; shadow frustum follows the camera
       const el = 8 + 18 * look.sun
@@ -154,13 +158,16 @@ export const Scene = ({ mobile }: { mobile: boolean }) => {
   const gShop = useRef<THREE.Group>(null)
   const gBuilder = useRef<THREE.Group>(null)
   // show each place only near its own stretch of road, so no city skyline spoils the Kochi scene
+  const frames = useRef(0)
   useFrame(() => {
     const p = state.p
-    if (gCampus.current) gCampus.current.visible = p < 0.42
-    if (gKochi.current) gKochi.current.visible = p > 0.31 && p < 0.62
-    if (gCity.current) gCity.current.visible = p > 0.5 && p < 0.86
-    if (gShop.current) gShop.current.visible = p > 0.56 && p < 0.9
-    if (gBuilder.current) gBuilder.current.visible = p > 0.72 && p < 0.935
+    // first frames draw every place once, so shaders and textures are ready before any scroll
+    const warm = frames.current++ < 4
+    if (gCampus.current) gCampus.current.visible = warm || p < 0.42
+    if (gKochi.current) gKochi.current.visible = warm || (p > 0.31 && p < 0.62)
+    if (gCity.current) gCity.current.visible = warm || (p > 0.5 && p < 0.86)
+    if (gShop.current) gShop.current.visible = warm || (p > 0.56 && p < 0.9)
+    if (gBuilder.current) gBuilder.current.visible = warm || (p > 0.72 && p < 0.935)
   })
   return (
     <>
@@ -168,7 +175,7 @@ export const Scene = ({ mobile }: { mobile: boolean }) => {
       <fog attach="fog" args={['#efb48c', 6, mobile ? 60 : 95]} />
       <ambientLight ref={amb} intensity={0.5} />
       <directionalLight ref={dir} position={[10, 20, 5]} intensity={1.4} castShadow={!mobile}
-        shadow-mapSize={[2048, 2048]} shadow-camera-left={-28} shadow-camera-right={28} shadow-camera-top={28} shadow-camera-bottom={-28}
+        shadow-mapSize={[1024, 1024]} shadow-camera-left={-28} shadow-camera-right={28} shadow-camera-top={28} shadow-camera-bottom={-28}
         shadow-camera-near={1} shadow-camera-far={90} shadow-bias={-0.0004} shadow-normalBias={0.06} />
       <Env mobile={mobile} />
       {!mobile && <Post />}
@@ -184,11 +191,10 @@ export const Scene = ({ mobile }: { mobile: boolean }) => {
       <group ref={gShop}><Shop /></group>
       <group ref={gBuilder}><Builder /></group>
       <Horizon />
-      <Sun />
-      <Clouds />
+      <SkyDome />
       <Rain count={mobile ? 250 : 600} />
       <Stars count={mobile ? 150 : 350} />
-      <Rig amb={amb} dir={dir} />
+      <Rig amb={amb} dir={dir} mobile={mobile} />
     </>
   )
 }
