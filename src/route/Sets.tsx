@@ -3,8 +3,11 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { sideAt } from './path'
-import { look, winAmber, winBlue } from './sky'
-import { facades, facadeBox } from './materials'
+import { look } from './sky'
+import { facades, facadeBox, curbMat } from './materials'
+import { makeWaves, makeGlow } from './textures'
+
+const waveTex = makeWaves()
 
 const AMBER = '#ffb347'
 
@@ -14,45 +17,40 @@ const pos = (u: number, off: number): V3 => {
   return [v.x, v.y, v.z]
 }
 
-const Windows = ({ w, h, cols, rows, z }: { w: number; h: number; cols: number; rows: number; z: number }) => {
-  const items = useMemo(() => {
-    const out: V3[] = []
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      if ((r * 7 + c * 3) % 4 !== 0) out.push([(c + 0.5) / cols * w - w / 2, (r + 0.5) / rows * h - h / 2, z])
-    }
-    return out
-  }, [w, h, cols, rows, z])
-  return <>{items.map((p, i) => (
-    <mesh key={i} position={p} material={i % 5 === 0 ? winBlue : winAmber}>
-      <boxGeometry args={[w / cols * 0.45, h / rows * 0.5, 0.05]} />
-    </mesh>
-  ))}</>
-}
+const stone = new THREE.MeshStandardMaterial({ color: '#b9b3a6', roughness: 0.85 })
+const roofMat = new THREE.MeshStandardMaterial({ color: '#5a4b44', roughness: 0.8 })
 
 export const Campus = () => {
   const p = pos(0.28, -13)
+  const main = useMemo(() => facadeBox(14, 8, 6, 0), [])
+  const wing = useMemo(() => facadeBox(6, 5.5, 5, 0.3), [])
   return (
     <group position={p} rotation={[0, 0.7, 0]}>
-      <mesh position={[0, 3, 0]}><boxGeometry args={[12, 6, 5]} /><meshStandardMaterial color="#2a2f3a" flatShading /></mesh>
-      <mesh position={[-8, 2, 0.5]}><boxGeometry args={[5, 4, 4]} /><meshStandardMaterial color="#232834" flatShading /></mesh>
-      <mesh position={[8, 2, 0.5]}><boxGeometry args={[5, 4, 4]} /><meshStandardMaterial color="#232834" flatShading /></mesh>
-      <mesh position={[0, 6.6, 0]}><boxGeometry args={[13, 0.5, 5.6]} /><meshStandardMaterial color="#3a4150" flatShading /></mesh>
-      <group position={[0, 3, 2.55]}><Windows w={10} h={4} cols={7} rows={3} z={0} /></group>
-      {[-4, -2, 2, 4].map((x) => (
-        <mesh key={x} position={[x, 2, 3]}><cylinderGeometry args={[0.2, 0.2, 4, 6]} /><meshStandardMaterial color="#4a5163" /></mesh>
+      <mesh position={[0, 4, 0]} geometry={main} material={facades[0]} castShadow receiveShadow />
+      <mesh position={[-10, 2.75, 0.5]} geometry={wing} material={facades[2]} castShadow receiveShadow />
+      <mesh position={[10, 2.75, 0.5]} geometry={wing} material={facades[2]} castShadow receiveShadow />
+      <mesh position={[0, 8.3, 0]} material={roofMat} castShadow><boxGeometry args={[14.8, 0.6, 6.8]} /></mesh>
+      <mesh position={[0, 9.4, 0]} material={roofMat} castShadow><boxGeometry args={[4.6, 1.8, 4.6]} /></mesh>
+      <mesh position={[0, 0.25, 4.2]} material={stone} receiveShadow><boxGeometry args={[8, 0.5, 3]} /></mesh>
+      <mesh position={[0, 0.65, 3.6]} material={stone} receiveShadow><boxGeometry args={[7, 0.3, 1.8]} /></mesh>
+      {[-3, -1, 1, 3].map((x) => (
+        <mesh key={x} position={[x, 3.4, 3.8]} material={stone} castShadow><cylinderGeometry args={[0.3, 0.34, 5.6, 12]} /></mesh>
       ))}
+      <mesh position={[0, 6.4, 3.8]} material={stone} castShadow><boxGeometry args={[7.6, 0.5, 1.4]} /></mesh>
     </group>
   )
 }
 
+const waterMat = new THREE.MeshStandardMaterial({ color: '#1d6a86', metalness: 0.55, roughness: 0.12, bumpMap: waveTex, bumpScale: 2.2 })
+
 export const Kochi = () => {
   const water = pos(0.42, 16)
   const boats = useRef<THREE.Group>(null)
-  useFrame((s) => { if (boats.current) boats.current.position.y = Math.sin(s.clock.elapsedTime * 0.8) * 0.06 })
+  useFrame((s) => { waveTex.offset.set(s.clock.elapsedTime * 0.01, s.clock.elapsedTime * 0.03); if (boats.current) boats.current.position.y = Math.sin(s.clock.elapsedTime * 0.8) * 0.06 })
   return (
     <group>
       <mesh position={[water[0], 0.02, water[2]]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[34, 60]} /><meshStandardMaterial color="#0d2a3c" metalness={0.6} roughness={0.25} />
+        <planeGeometry args={[34, 60]} /><primitive object={waterMat} attach="material" />
       </mesh>
       <group ref={boats}>
         {[-6, 2, 9].map((dz, i) => (
@@ -62,15 +60,6 @@ export const Kochi = () => {
           </group>
         ))}
       </group>
-      {[0.36, 0.4, 0.46, 0.5].map((u, i) => {
-        const v = pos(u, -7 - (i % 2) * 3)
-        return (
-          <group key={u} position={v}>
-            <mesh position={[0, 2, 0]}><cylinderGeometry args={[0.15, 0.2, 4, 5]} /><meshStandardMaterial color="#4b3a2a" /></mesh>
-            <mesh position={[0, 4.3, 0]}><coneGeometry args={[1.6, 1.2, 6]} /><meshStandardMaterial color="#1f5a3a" flatShading /></mesh>
-          </group>
-        )
-      })}
     </group>
   )
 }
@@ -99,16 +88,27 @@ export const City = ({ count }: { count: number }) => {
   ))}</>
 }
 
+const wall = new THREE.MeshStandardMaterial({ color: '#cfc8b8', roughness: 0.9 })
+const shutter = new THREE.MeshStandardMaterial({ color: '#6b7078', roughness: 0.45, metalness: 0.7 })
+const sign = new THREE.MeshStandardMaterial({ color: '#2b1d12', emissive: new THREE.Color(AMBER), emissiveIntensity: 0.7 })
+
 export const Shop = () => {
   const p = pos(0.745, 11)
   return (
-    <group position={p}>
-      <mesh position={[0, 1.5, 0]}><boxGeometry args={[7, 3, 4]} /><meshStandardMaterial color="#3b2b22" flatShading /></mesh>
-      <mesh position={[0, 3.2, -0.3]}><boxGeometry args={[7.8, 0.4, 4.8]} /><meshStandardMaterial color="#5a4030" flatShading /></mesh>
-      {[-2.2, 0, 2.2].map((x) => (
-        <mesh key={x} position={[x, 1.2, -2.05]}><boxGeometry args={[1.8, 2.2, 0.1]} /><meshBasicMaterial color={AMBER} /></mesh>
+    <group position={p} rotation={[0, 0.25, 0]}>
+      <mesh position={[0, 2, 0]} material={wall} castShadow receiveShadow><boxGeometry args={[9, 4, 5]} /></mesh>
+      <mesh position={[0, 4.15, 0]} material={roofMat} castShadow><boxGeometry args={[9.6, 0.3, 5.6]} /></mesh>
+      {[-2.8, 0, 2.8].map((x) => (
+        <group key={x}>
+          <mesh position={[x, 1.35, -2.55]} material={shutter}><boxGeometry args={[2.3, 2.5, 0.12]} /></mesh>
+          {[0.4, 0.8, 1.2, 1.6, 2.0, 2.4].map((y) => (
+            <mesh key={y} position={[x, 0.1 + y, -2.63]} material={curbMat}><boxGeometry args={[2.3, 0.04, 0.05]} /></mesh>
+          ))}
+        </group>
       ))}
-      <pointLight position={[0, 2, -4]} color={AMBER} intensity={25} distance={14} />
+      <mesh position={[0, 3.35, -2.7]} material={sign}><boxGeometry args={[7.2, 0.7, 0.12]} /></mesh>
+      <mesh position={[0, 2.78, -3.1]} rotation={[0.25, 0, 0]} material={roofMat} castShadow><boxGeometry args={[8.6, 0.12, 1.4]} /></mesh>
+      <pointLight position={[0, 2.2, -4.5]} color={AMBER} intensity={25} distance={14} />
     </group>
   )
 }
@@ -134,13 +134,16 @@ export const Builder = () => {
   )
 }
 
+const glowTex = makeGlow()
+
 export const Horizon = () => {
   const p = pos(1, 0)
-  const ref = useRef<THREE.Mesh>(null)
+  const ref = useRef<THREE.Group>(null)
   useFrame(() => { if (ref.current) ref.current.visible = look.night > 0.9 })
   return (
-    <mesh ref={ref} position={[p[0], 36, p[2] - 80]}>
-      <sphereGeometry args={[10, 24, 24]} /><meshBasicMaterial color={AMBER} fog={false} />
-    </mesh>
+    <group ref={ref} position={[p[0], 36, p[2] - 80]}>
+      <mesh><sphereGeometry args={[8, 32, 32]} /><meshBasicMaterial color="#ffd27a" fog={false} /></mesh>
+      <sprite scale={[80, 80, 1]}><spriteMaterial map={glowTex} color="#ffb347" transparent opacity={0.55} depthWrite={false} blending={THREE.AdditiveBlending} fog={false} /></sprite>
+    </group>
   )
 }

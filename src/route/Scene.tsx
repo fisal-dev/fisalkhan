@@ -9,6 +9,7 @@ import { Rain, Clouds, Stars, Sun } from './Weather'
 import { Campus, Kochi, City, Shop, Builder, Horizon } from './Sets'
 import { roadMat, groundMat, walkMat, curbMat, lampHeadMat, poleMat, facades } from './materials'
 import { Env } from './Env'
+import { Trees } from './Trees'
 import { Post } from './Post'
 import { sideAt } from './path'
 
@@ -172,6 +173,7 @@ export const Scene = ({ mobile }: { mobile: boolean }) => {
       <Env mobile={mobile} />
       {!mobile && <Post />}
       <Lamps />
+      <Trees mobile={mobile} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, -90]} material={groundMat} receiveShadow>
         <planeGeometry args={[400, 400]} />
       </mesh>

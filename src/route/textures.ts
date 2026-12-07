@@ -112,3 +112,33 @@ export const makeConcrete = () => {
   g.strokeRect(0, 0, W, W)
   return tex(c, true, 1, 1)
 }
+
+export const makeGlow = () => {
+  const c = canvas(256, 256), g = c.getContext('2d')!
+  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,0.55)')
+  gr.addColorStop(0.5, 'rgba(255,255,255,0.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256)
+  return tex(c, true)
+}
+
+export const makeCloud = (seed: number) => {
+  const r = rng(seed), c = canvas(512, 256), g = c.getContext('2d')!
+  for (let i = 0; i < 26; i++) {
+    const x = 110 + r() * 290, y = 110 + r() * 50 - Math.abs(x - 256) * 0.12, rad = 34 + r() * 56
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad)
+    gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2)
+  }
+  return tex(c, true)
+}
+
+export const makeWaves = () => {
+  const W = 256, r = rng(77), c = canvas(W, W), g = c.getContext('2d')!
+  g.fillStyle = '#808080'; g.fillRect(0, 0, W, W)
+  for (let i = 0; i < 500; i++) {
+    const x = r() * W, y = r() * W, w = 8 + r() * 30, v = 90 + Math.floor(r() * 90)
+    g.fillStyle = `rgba(${v},${v},${v},0.35)`; g.fillRect(x, y, w, 1.5 + r() * 2)
+  }
+  return tex(c, false, 6, 10)
+}

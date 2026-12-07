@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { look } from './sky'
 import { state, vis } from './state'
+import { makeCloud, makeGlow } from './textures'
 
 const rng = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 }
 
@@ -49,23 +50,21 @@ export const Rain = ({ count }: { count: number }) => {
 export const Clouds = () => {
   const g = useRef<THREE.Group>(null)
   const { camera } = useThree()
-  const items = useMemo(() => Array.from({ length: 9 }, (_, i) => ({ x: (i - 4) * 28 + (i % 3) * 7, z: -60 - (i % 4) * 22, s: 6 + (i % 3) * 3 })), [])
-  const mat = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, fog: false }), [])
+  const texs = useMemo(() => [makeCloud(3), makeCloud(8), makeCloud(15)], [])
+  const items = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ x: (i - 7) * 24 + (i % 3) * 9, y: 30 + (i % 4) * 7, z: -70 - (i % 5) * 20, s: 46 + (i % 3) * 16, t: i % 3 })), [])
+  const mats = useMemo(() => texs.map((t) => new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })), [texs])
   useFrame((s) => {
     if (!g.current) return
     const k = state.weather ? look.clouds : 0
     g.current.visible = k > 0.02
-    mat.opacity = 0.85 * k
-    mat.color.copy(look.bg).lerp(new THREE.Color('#ffffff'), 0.55)
-    g.current.position.set(camera.position.x + Math.sin(s.clock.elapsedTime * 0.02) * 8, 38, camera.position.z)
+    const tint = new THREE.Color('#ffffff').lerp(look.bg, 0.35)
+    mats.forEach((m) => { m.opacity = 0.95 * k; m.color.copy(tint).multiplyScalar(0.55 + 0.45 * (1 - look.night)) })
+    g.current.position.set(camera.position.x + Math.sin(s.clock.elapsedTime * 0.02) * 8, 0, camera.position.z)
   })
   return (
     <group ref={g}>
       {items.map((c, i) => (
-        <group key={i} position={[c.x, (i % 2) * 4, c.z]}>
-          <mesh material={mat} scale={[c.s, c.s * 0.35, c.s * 0.6]}><sphereGeometry args={[1, 10, 8]} /></mesh>
-          <mesh material={mat} position={[c.s * 0.7, 0, 0]} scale={[c.s * 0.7, c.s * 0.28, c.s * 0.5]}><sphereGeometry args={[1, 10, 8]} /></mesh>
-        </group>
+        <sprite key={i} position={[c.x, c.y, c.z]} scale={[c.s, c.s * 0.5, 1]} material={mats[c.t]} />
       ))}
     </group>
   )
@@ -101,7 +100,8 @@ export const Stars = ({ count }: { count: number }) => {
 }
 
 export const Sun = () => {
-  const ref = useRef<THREE.Mesh>(null)
+  const ref = useRef<THREE.Group>(null)
+  const glow = useMemo(() => makeGlow(), [])
   const { camera } = useThree()
   useFrame(() => {
     const m = ref.current
@@ -115,9 +115,17 @@ export const Sun = () => {
     dir.y = 0
     dir.normalize()
     m.position.set(camera.position.x + dir.x * 140, elev, camera.position.z + dir.z * 140)
-    ;(m.material as THREE.MeshBasicMaterial).color.set(p > 0.5 ? '#ff9a4a' : '#fff1c8')
-    m.scale.setScalar(0.6 + k * 0.5)
+    const col = p > 0.5 ? '#ff9a4a' : '#fff1c8'
+    m.children.forEach((c) => {
+      const mat = (c as THREE.Mesh | THREE.Sprite).material as THREE.MeshBasicMaterial | THREE.SpriteMaterial
+      mat.color.set(col)
+    })
+    m.scale.setScalar(0.7 + k * 0.4)
   })
-  return <mesh ref={ref}><sphereGeometry args={[9, 20, 20]} /><meshBasicMaterial fog={false} /></mesh>
+  return (
+    <group ref={ref}>
+      <mesh><sphereGeometry args={[6, 24, 24]} /><meshBasicMaterial fog={false} /></mesh>
+      <sprite scale={[110, 110, 1]}><spriteMaterial map={glow} transparent opacity={0.6} depthWrite={false} blending={THREE.AdditiveBlending} fog={false} /></sprite>
+    </group>
+  )
 }
-
