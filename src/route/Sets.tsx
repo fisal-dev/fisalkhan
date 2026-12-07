@@ -1,6 +1,7 @@
  
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { Billboard } from '@react-three/drei'
 import * as THREE from 'three'
 import { sideAt } from './path'
 import { look } from './sky'
@@ -113,23 +114,49 @@ export const Shop = () => {
   )
 }
 
+const BLOCKS = [
+  { y: 5.3, h: 0.7, w: 7, c: '#ffb347' },
+  { y: 3.9, h: 1.7, w: 7, c: '#2b3a5c' },
+  { y: 2.5, h: 0.9, w: 3.3, c: '#3a4660', x: -1.8 },
+  { y: 2.5, h: 0.9, w: 3.3, c: '#3a4660', x: 1.8 },
+  { y: 1.3, h: 0.7, w: 7, c: '#ffb347' },
+]
+
+// a landing page assembling itself, section by section, on a browser window
 export const Builder = () => {
-  const panels = useRef<THREE.Group>(null)
-  const p = pos(0.87, -8)
+  const blocks = useRef<(THREE.Mesh | null)[]>([])
+  const p = pos(0.985, 0)
   useFrame((s) => {
-    panels.current?.children.forEach((c, i) => {
-      c.position.y = 1 + ((s.clock.elapsedTime * 0.6 + i * 0.5) % 4)
-      ;(c as THREE.Mesh).scale.setScalar(0.6 + 0.4 * Math.sin(s.clock.elapsedTime + i))
+    const t = s.clock.elapsedTime % 8
+    blocks.current.forEach((m, i) => {
+      if (!m) return
+      const k = Math.min(Math.max((t - i * 0.8) / 0.7, 0), 1)
+      const e = 1 - Math.pow(1 - k, 3)
+      const fade = t > 7 ? 1 - (t - 7) : 1
+      m.scale.set(Math.max(e, 0.001), 1, 1)
+      m.position.z = 0.2 + (1 - e) * 1.2
+      ;(m.material as THREE.MeshStandardMaterial).opacity = e * fade
     })
   })
   return (
     <group position={p}>
-      <mesh position={[0, 3, 0]}><boxGeometry args={[8, 6, 4]} /><meshBasicMaterial color="#7fd6ff" wireframe /></mesh>
-      <group ref={panels}>
-        {[-2.5, -0.8, 0.9, 2.5].map((x, i) => (
-          <mesh key={i} position={[x, 1, 0]}><boxGeometry args={[1.4, 1.8, 0.1]} /><meshStandardMaterial color={AMBER} emissive={AMBER} emissiveIntensity={0.6} /></mesh>
+      <Billboard lockX lockZ position={[-2.6, 0.6, 0]}>
+        <mesh position={[0, 3.6, 0]}><boxGeometry args={[8, 6.4, 0.2]} /><meshStandardMaterial color="#10121a" roughness={0.6} /></mesh>
+        <mesh position={[0, 6.55, 0.12]}><boxGeometry args={[8, 0.5, 0.1]} /><meshStandardMaterial color="#1c202b" /></mesh>
+        {[-3.55, -3.2, -2.85].map((x, i) => (
+          <mesh key={x} position={[x, 6.55, 0.2]}><circleGeometry args={[0.1, 16]} /><meshBasicMaterial color={['#ff6b5e', '#ffbd44', '#4ad66d'][i]} /></mesh>
         ))}
-      </group>
+        {[[0, 0.1, 8, 0.06], [0, 7.1, 8, 0.06], [-4, 3.6, 0.06, 7], [4, 3.6, 0.06, 7]].map(([x, y, w, h], i) => (
+          <mesh key={i} position={[x, y + 0, 0.15]}><boxGeometry args={[w, h, 0.08]} /><meshBasicMaterial color={AMBER} toneMapped={false} /></mesh>
+        ))}
+        {BLOCKS.map((b, i) => (
+          <mesh key={i} ref={(m) => { blocks.current[i] = m }} position={[b.x ?? 0, b.y, 0.2]}>
+            <boxGeometry args={[b.w, b.h, 0.12]} />
+            <meshStandardMaterial color={b.c} emissive={b.c} emissiveIntensity={0.5} transparent opacity={0} />
+          </mesh>
+        ))}
+      </Billboard>
+      <pointLight position={[0, 4, 6]} color={AMBER} intensity={30} distance={22} />
     </group>
   )
 }

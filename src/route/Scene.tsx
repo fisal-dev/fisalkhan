@@ -157,10 +157,10 @@ export const Scene = ({ mobile }: { mobile: boolean }) => {
   useFrame(() => {
     const p = state.p
     if (gCampus.current) gCampus.current.visible = p < 0.42
-    if (gKochi.current) gKochi.current.visible = p > 0.22 && p < 0.62
+    if (gKochi.current) gKochi.current.visible = p > 0.31 && p < 0.62
     if (gCity.current) gCity.current.visible = p > 0.5 && p < 0.86
     if (gShop.current) gShop.current.visible = p > 0.56 && p < 0.9
-    if (gBuilder.current) gBuilder.current.visible = p > 0.72
+    if (gBuilder.current) gBuilder.current.visible = p > 0.72 && p < 0.935
   })
   return (
     <>
