@@ -189,7 +189,7 @@ export const Projects = ({ addToRefs }: Props) => {
                         <div className="lg:w-[45%] aspect-video lg:aspect-auto overflow-hidden relative min-h-[200px]">
                             <div className="absolute inset-0 bg-[#00DCE5]/20 opacity-0 group-hover:opacity-30 transition-opacity z-10 pointer-events-none" />
                             <img
-                                alt="Client Landing Pages — ADX Media"
+                                alt="Client Landing Pages — ADX Media Advertising LLP"
                                 className="w-full h-full object-cover object-left-top group-hover:scale-105 transition-transform duration-1000"
                                 src="/assets/project_adx_pages.png"
                             />

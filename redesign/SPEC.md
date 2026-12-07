@@ -7,7 +7,7 @@ Cut: tyre shop scene and photos (shop projects shown as an "alongside ADX" side 
 1. Title card: "Fisal Khan. Frontend / full stack developer." Hard fact: 20+ pages shipped for 11 clients. Buttons: "See projects", "Download resume".
 2. Vadodara: the road starts at a low-poly campus with a sign "Parul University, Vadodara". Title card: "BCA, then MCA. Learned the fundamentals here." Second line on the same card: "BCA internship: Android development." Text only, no screenshots, no app claims or features (nothing to show beyond the fact itself). Otherwise education only.
 3. Kochi: iROHUB, then AutoFlow (real screenshots, live link).
-4. Bengaluru: ADX Media, landing pages for performance-marketing clients, 1.1s LCP. Real page screenshots, no client names.
+4. Bengaluru: ADX Media Advertising LLP, landing pages for performance-marketing clients, 1.1s LCP. Real page screenshots, no client names.
    Second beat, same chapter: "Alongside ADX, built for the family shop in Daman": a bill-generation web app (WhatsApp delivery, OTP verification, past bills view) and the shop website. Shown as a side road branching off the main route and rejoining it, so it reads as built in parallel with the job. No shop scene, no shop photos, real screenshots only; link a project only if it is live.
 5. Now: AI landing-page builder, in progress.
 6. End credits: email fisalkhan.dev@gmail.com, LinkedIn, GitHub fisal-dev, resume. Real photo of Fisal appears here only.
