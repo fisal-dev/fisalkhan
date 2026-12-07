@@ -26,15 +26,15 @@ export const CHAPTERS: Card[] = [
   {
     id: 'kochi-irohub', start: 0.33, end: 0.42, side: 'left',
     kicker: 'Kochi',
-    title: 'iROHUB',
-    lines: ['First full-time work, building web apps.'],
+    title: 'IROHUB Infotech',
+    lines: ['Full Stack Developer intern, Nov 2024 to Mar 2025.', 'Built AutoFlow during the internship.'],
   },
   {
     id: 'kochi-autoflow', start: 0.42, end: 0.52, side: 'left',
     kicker: 'Kochi',
     title: 'AutoFlow',
     lines: ['Fleet and vehicle maintenance platform. Fuel logs, service reminders, multi-role access.'],
-    image: { src: '/assets/project_vehicle_tracker.png', alt: 'AutoFlow dashboard' },
+    image: { src: '/assets/shots/autoflow-home.webp', alt: 'AutoFlow home page' },
     link: { href: 'https://auto-flow-810.pages.dev/', label: 'Open AutoFlow' },
   },
   {
@@ -42,13 +42,14 @@ export const CHAPTERS: Card[] = [
     kicker: 'Bengaluru',
     title: 'ADX Media',
     lines: ['Landing pages for performance-marketing clients. 1.1s LCP.'],
-    image: { src: '/assets/project_adx_pages.png', alt: 'Landing pages built at ADX Media' },
   },
   {
     id: 'daman', start: 0.69, end: 0.8, side: 'left',
     kicker: 'Alongside ADX, in Daman',
     title: 'Built for the family shop',
     lines: ['A bill-generation web app with WhatsApp delivery, OTP verification and past bills.', 'And the shop website.'],
+    image: { src: '/assets/shots/shop-site-services.webp', alt: 'Shop website services section' },
+    link: { href: 'https://sheeba-tyre-portfolio.pages.dev/', label: 'Open the shop website' },
   },
   {
     id: 'now', start: 0.82, end: 0.92, side: 'right',
