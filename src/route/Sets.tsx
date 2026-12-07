@@ -4,9 +4,9 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { sideAt } from './path'
 import { look, winAmber, winBlue } from './sky'
+import { facades, facadeBox } from './materials'
 
 const AMBER = '#ffb347'
-const dark = '#14161c'
 
 type V3 = [number, number, number]
 const pos = (u: number, off: number): V3 => {
@@ -77,23 +77,24 @@ export const Kochi = () => {
 
 export const City = ({ count }: { count: number }) => {
   const blocks = useMemo(() => {
-    const out: { p: V3; s: V3; seed: number }[] = []
+    const out: { p: V3; w: number; h: number; d: number; seed: number; geo: THREE.BufferGeometry; roof: V3; ry: number }[] = []
     for (let i = 0; i < count; i++) {
       const u = 0.57 + (i / count) * 0.16
       const side = i % 2 === 0 ? 1 : -1
-      const off = side * (9 + ((i * 37) % 7))
-      const h = 5 + ((i * 53) % 17)
+      const off = side * (9.5 + ((i * 37) % 7))
+      const h = 7 + ((i * 53) % 19)
+      const w = 4.6 + (i % 3) * 1.1, d = 4.4 + ((i * 2) % 3)
       const v = sideAt(u, off)
-      out.push({ p: [v.x, h / 2, v.z], s: [4 + (i % 3), h, 4 + ((i * 2) % 3)], seed: i })
+      out.push({ p: [v.x, h / 2, v.z], w, h, d, seed: i, geo: facadeBox(w, h, d, (i % 4) * 0.25), roof: [0, h / 2 + 0.25, 0], ry: 0 })
     }
     return out
   }, [count])
   return <>{blocks.map((b) => (
     <group key={b.seed} position={b.p}>
-      <mesh><boxGeometry args={b.s} /><meshStandardMaterial color={dark} flatShading /></mesh>
-      <group position={[0, 0, b.s[2] / 2 + 0.03]}>
-        <Windows w={b.s[0] * 0.8} h={b.s[1] * 0.85} cols={3} rows={Math.max(3, Math.floor(b.s[1] / 2))} z={0} />
-      </group>
+      <mesh geometry={b.geo} material={facades[b.seed % facades.length]} castShadow receiveShadow />
+      <mesh position={b.roof} castShadow><boxGeometry args={[b.w * 1.04, 0.5, b.d * 1.04]} /><meshStandardMaterial color="#4a4a48" roughness={0.9} /></mesh>
+      {b.seed % 3 === 0 && <mesh position={[b.w * 0.2, b.h / 2 + 1.1, 0]} castShadow><cylinderGeometry args={[0.8, 0.8, 1.6, 12]} /><meshStandardMaterial color="#6b5a48" roughness={0.8} /></mesh>}
+      {b.seed % 4 === 1 && <mesh position={[-b.w * 0.25, b.h / 2 + 1.6, 0]} castShadow><boxGeometry args={[0.1, 2.6, 0.1]} /><meshStandardMaterial color="#222" metalness={0.8} roughness={0.4} /></mesh>}
     </group>
   ))}</>
 }
