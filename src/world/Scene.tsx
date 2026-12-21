@@ -55,10 +55,23 @@ const drawScreen = (ctx: CanvasRenderingContext2D, w: number, h: number, t: numb
     const x = 740, y = 112, pw = w - x - 52, ph = h - y - 56
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, pw, ph * k); ctx.clip()
     ctx.fillStyle = '#eceef0'; ctx.fillRect(x, y, pw, ph)
-    ctx.fillStyle = '#0f1317'; ctx.font = `700 54px ${FONT}`
-    ;['Your next', 'landing page', 'starts here.'].forEach((l, i) => ctx.fillText(l, x + 36, y + 96 + i * 60))
-    ctx.fillStyle = '#2b45ff'; ctx.fillRect(x + 36, y + 360, 236, 56)
-    ctx.fillStyle = '#fff'; ctx.font = `600 24px ${FONT}`; ctx.fillText('Start a project', x + 36 + 30, y + 396)
+    const px = x + 36, iw = pw - 72
+    // page nav
+    ctx.fillStyle = '#0f1317'; ctx.beginPath(); ctx.arc(px + 10, y + 38, 10, 0, 7); ctx.fill()
+    ;[0, 1, 2].forEach((i) => { ctx.fillStyle = '#b9bec6'; ctx.fillRect(x + pw - 36 - 150 + i * 54, y + 33, 40, 10) })
+    // headline, copy, button
+    ctx.fillStyle = '#0f1317'; ctx.font = `700 48px ${FONT}`
+    ;['Your next', 'landing page', 'starts here.'].forEach((l, i) => ctx.fillText(l, px, y + 134 + i * 54))
+    ctx.fillStyle = '#aab0b8'; ctx.fillRect(px, y + 276, iw * 0.9, 12); ctx.fillRect(px, y + 302, iw * 0.62, 12)
+    ctx.fillStyle = '#2b45ff'; ctx.fillRect(px, y + 346, 236, 56)
+    ctx.fillStyle = '#fff'; ctx.font = `600 24px ${FONT}`; ctx.fillText('Start a project', px + 30, y + 382)
+    // feature blocks
+    const bw = (iw - 32) / 3
+    ;['#0f1a44', '#ffc857', '#7fd0ff'].forEach((c, i) => {
+      ctx.fillStyle = c; ctx.fillRect(px + i * (bw + 16), y + 440, bw, ph - 440 - 36)
+      ctx.fillStyle = i === 0 ? '#7fd0ff' : '#0f1317'; ctx.fillRect(px + i * (bw + 16) + 16, y + 460, bw * 0.5, 10)
+      ctx.fillRect(px + i * (bw + 16) + 16, y + 482, bw * 0.3, 10)
+    })
     ctx.restore()
   }
 }
