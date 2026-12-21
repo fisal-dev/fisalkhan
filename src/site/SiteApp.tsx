@@ -55,7 +55,7 @@ const SiteApp = () => {
   return (
     <div className="st">
       <header className="st-nav">
-        <img className="st-logo" src="/assets/brand/fisal-nav-dark.svg" alt="Fisal Khan" width="172" height="79" />
+        <a className="st-home" href="/?v=site" aria-label="Fisal Khan, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><img className="st-logo" src="/assets/brand/fisal-nav-dark.svg" alt="" width="172" height="79" /></a>
         <nav aria-label="Sections">
           <a href="#work">Work</a>
           <a href="#how">How I work</a>

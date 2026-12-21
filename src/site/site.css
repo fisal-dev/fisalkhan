@@ -7,6 +7,7 @@ html.st-root,html.st-root body{background:#eceef0;margin:0}
 .st a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
 
 .st-nav{display:flex;justify-content:space-between;align-items:center;padding:20px clamp(20px,5vw,64px);max-width:1360px;margin:0 auto}
+.st-home{display:block;line-height:0;border:0}
 .st-logo{height:30px;width:auto;display:block}
 .st-nav nav{display:flex;gap:28px;font-size:15px;color:var(--slate)}
 .st-nav nav a:hover{color:var(--ink)}

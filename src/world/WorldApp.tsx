@@ -63,7 +63,7 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
   return (
     <div className="wd">
       <div className="wd-canvas"><Suspense fallback={null}><Scene /></Suspense></div>
-      <header className="wd-nav"><img className="wd-logo" src="/assets/brand/fisal-nav.svg" alt="Fisal Khan" width="172" height="79" /><a href={`mailto:${CONTACT.email}`}>Email</a></header>
+      <header className="wd-nav"><a className="wd-home" href="/" aria-label="Fisal Khan, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0 }) }}><img className="wd-logo" src="/assets/brand/fisal-nav.svg" alt="" width="172" height="79" /></a><a href={`mailto:${CONTACT.email}`}>Email</a></header>
       {BEATS.map((b, i) => {
         let o = b.hero ? Math.min(1, win(p, -1, b.to)) : win(p, b.from, b.to)
         if (b.zBefore) o *= zFade(z)

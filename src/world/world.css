@@ -4,6 +4,7 @@ html.wd-root,html.wd-root body{background:#070b1c;margin:0}
 .wd-canvas canvas{display:block}
 .wd-space{height:900vh;height:900svh}
 .wd-nav{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(20px,5vw,64px);font-weight:700;letter-spacing:-.01em}
+.wd-nav a.wd-home{border:0;padding:0;display:block;line-height:0}
 .wd-logo{height:30px;width:auto;display:block}
 .wd-nav a{color:#fff;text-decoration:none;font-weight:600;border-bottom:2px solid #ffc857;padding-bottom:2px}
 .wd-card{position:fixed;z-index:4;left:clamp(20px,5vw,64px);bottom:clamp(28px,8vh,80px);max-width:min(560px,calc(100vw - 40px));transition:opacity .2s}
