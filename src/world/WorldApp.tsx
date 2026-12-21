@@ -14,13 +14,13 @@ const BEATS: Beat[] = [
   { from: 0.15, to: 0.26, title: 'Every page starts here.', lines: ['A brief, a design, then code.'] },
   { from: 0.32, to: 0.5, title: 'The stack I build with',
     lines: ['React, Vite, TypeScript and Tailwind on the front. Node and MongoDB behind it.', 'GTM, Meta Pixel and Razorpay for tracking and payments.'] },
-  { from: 0.58, to: 0.73, title: 'Built at ADX Media', links: CLIENT_WORK },
-  { from: 0.75, to: 0.87, title: 'Built on my own', links: OWN_WORK },
+  { from: 0.58, to: 0.716, title: 'Built at ADX Media', links: CLIENT_WORK },
+  { from: 0.716, to: 0.87, title: 'Built on my own', links: OWN_WORK },
   { from: 0.93, to: 2, title: 'Have a page to build?', contact: true },
 ]
 
 const win = (p: number, a: number, b: number) => {
-  const e = 0.025
+  const e = 0.012
   if (p < a - e || p > b + e) return 0
   return Math.min(1, (p - (a - e)) / (2 * e), ((b + e) - p) / (2 * e))
 }
