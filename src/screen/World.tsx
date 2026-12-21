@@ -13,7 +13,7 @@ const b2t = (v: THREE.Vector3) => new THREE.Vector3(v.x, v.z, -v.y)
 
 const shots = BEATS.map((b) => {
   const loc = new THREE.Vector3(...b.loc)
-  const e = new THREE.Euler(...b.rot.map((d) => (d * Math.PI) / 180) as [number, number, number], 'XYZ')
+  const e = new THREE.Euler(...b.rot.map((d) => (d * Math.PI) / 180) as [number, number, number], 'ZYX')
   const fwd = new THREE.Vector3(0, 0, -1).applyEuler(e)
   const index = MODELS.indexOf(b.model)
   const offset = new THREE.Vector3(index * SPACING, 0, 0)
@@ -24,6 +24,25 @@ const shots = BEATS.map((b) => {
   return { start, end, dir, fov }
 })
 
+
+// The Blender window grid is procedural and is not exported to glTF, so rebuild it in the shader.
+const windows = (mat: THREE.MeshStandardMaterial) => {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position;')
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLP;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        vec2 wc = vec2((vLP.x - vLP.z) * 0.5, vLP.y * 0.33);
+        vec2 wf = fract(wc); vec2 wi = floor(wc);
+        float wm = step(0.14, wf.x) * step(wf.x, 0.86) * step(0.18, wf.y) * step(wf.y, 0.82);
+        float wh = fract(sin(dot(wi, vec2(12.9898, 78.233)) + wi.x * 7.31) * 43758.5453);
+        totalEmissiveRadiance *= wm * step(0.45, wh);`)
+  }
+  mat.customProgramCacheKey = () => 'win'
+}
+
 const Model = ({ name, index, mats }: { name: string; index: number; mats: THREE.MeshStandardMaterial[] }) => {
   const { scene } = useGLTF(`/models/${name}.glb`)
   const obj = useMemo(() => {
@@ -33,8 +52,12 @@ const Model = ({ name, index, mats }: { name: string; index: number; mats: THREE
       if (!m.isMesh) return
       const mat = (m.material as THREE.MeshStandardMaterial).clone()
       m.material = mat
-      if (mat.emissive && mat.emissiveIntensity > 0 && (mat.emissive.r + mat.emissive.g + mat.emissive.b) > 0) {
-        mat.userData.base = mat.emissiveIntensity
+      const lit = mat.emissive && (mat.emissive.r + mat.emissive.g + mat.emissive.b) > 0
+      if (lit) {
+        const tower = /^(a_|m_|bgm)/.test(mat.name)
+        mat.userData.base = tower ? Math.min(mat.emissiveIntensity, 2.2) : Math.min(mat.emissiveIntensity, 1.4)
+        mat.emissiveIntensity = mat.userData.base
+        if (tower) windows(mat)
         mats.push(mat)
       }
     })
@@ -70,7 +93,11 @@ const Rig = ({ mode }: { mode: Mode }) => {
     cam.position.lerpVectors(s.start, s.end, ease)
     look.copy(cam.position).addScaledVector(s.dir, 30)
     cam.lookAt(look)
-    if (Math.abs(cam.fov - s.fov) > 0.01) { cam.fov = s.fov; cam.updateProjectionMatrix() }
+    // keep the 16:9 horizontal coverage on narrower screens
+    const aspect = cam.aspect
+    const hHalf = Math.tan((s.fov * Math.PI) / 360) * (16 / 9)
+    const fov = aspect >= 16 / 9 ? s.fov : (2 * Math.atan(hHalf / aspect) * 180) / Math.PI
+    if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = Math.min(fov, 100); cam.updateProjectionMatrix() }
 
     const target = mode === 'night' ? NIGHT : phaseAt(nowHour())
     const c = cur.current

@@ -53,7 +53,9 @@ const ScreenApp = () => {
   const f = Math.min(Math.max(p, 0), 0.9999) * n
   const i = Math.floor(f), t = f - i
   const b = BEATS[i]
-  const o = Math.min(smooth(t / 0.18), smooth((1 - t) / 0.18))
+  const fin = i === 0 ? 1 : smooth(t / 0.18)
+  const fout = i === n - 1 ? 1 : smooth((1 - t) / 0.18)
+  const o = Math.min(fin, fout)
 
   return (
     <>
