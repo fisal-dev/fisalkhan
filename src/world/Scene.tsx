@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer } from '@react-three/postprocessing'
-import { LOGOS } from '../screen/logos'
+import { LOGOS } from './logos'
 import { CLIENT_WORK, OWN_WORK, type Project } from './data'
 
 export const prog = { target: 0, p: 0, z: 0 }
@@ -20,8 +20,8 @@ const KEYS: Key[] = [
   { p: 0.25, pos: [0, 0, 0.4],       look: [0, 0, -6] },
   { p: 0.30, pos: [0, 0, -6],        look: [0, 0, -20] },
   { p: 0.50, pos: [0, 0, -52],       look: [0, 0, -70] },
-  { p: 0.56, pos: [0, 2.4, -76],     look: [0, 3, -100] },
-  { p: 0.88, pos: [0, 3.2, -262],    look: [0, 4, -290] },
+  { p: 0.56, pos: [0, 2.4, -76],     look: [0, 5.5, -100] },
+  { p: 0.88, pos: [0, 3.2, -262],    look: [0, 6.5, -290] },
   { p: 1,    pos: [0, 8, -266],      look: [0, 10, -330] },
 ]
 const posCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k.pos)), false, 'catmullrom', 0.5)
@@ -200,13 +200,16 @@ const windowShader = (mat: THREE.MeshStandardMaterial) => {
 }
 
 const City = () => {
-  const ref = useRef<THREE.InstancedMesh>(null)
+  const tower = useRef<THREE.InstancedMesh>(null)
+  const crown = useRef<THREE.InstancedMesh>(null)
+  const mast = useRef<THREE.InstancedMesh>(null)
+  const beacon = useRef<THREE.InstancedMesh>(null)
   const mat = useMemo(() => { const m = new THREE.MeshStandardMaterial({ color: '#0e1530', roughness: 0.8 }); windowShader(m); return m }, [])
   useEffect(() => {
-    const m = ref.current!
     const o = new THREE.Object3D()
     let s = 7
     const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
+    let nc = 0, nm = 0
     for (let i = 0; i < 320; i++) {
       const side = rnd() < 0.5 ? -1 : 1
       const w = 5 + rnd() * 9, d = 5 + rnd() * 9
@@ -214,11 +217,35 @@ const City = () => {
       const z = -(66 + rnd() * 290)
       const h = 12 + rnd() * rnd() * 70 + Math.min(Math.abs(x) * 0.25, 18)
       const hide = z < -280 && Math.abs(x) < 34
-      o.position.set(x, hide ? -500 : -2 + h / 2, z); o.scale.set(w, h, d); o.updateMatrix(); m.setMatrixAt(i, o.matrix)
+      const r1 = rnd(), r2 = rnd()
+      o.position.set(x, hide ? -500 : -2 + h / 2, z); o.scale.set(w, h, d); o.updateMatrix(); tower.current!.setMatrixAt(i, o.matrix)
+      if (hide) continue
+      const top = -2 + h
+      let ch = 0
+      // taller towers step in once or twice before the roof
+      if (h > 26 && r1 < 0.7) {
+        ch = 4 + r2 * 6
+        o.position.set(x, top + ch / 2, z); o.scale.set(w * 0.68, ch, d * 0.68); o.updateMatrix(); crown.current!.setMatrixAt(nc++, o.matrix)
+      }
+      // masts on the tallest ones, with a small amber beacon
+      if (h > 38 && r2 < 0.6) {
+        const mh = 7 + r1 * 9
+        o.position.set(x, top + ch + mh / 2, z); o.scale.set(0.3, mh, 0.3); o.updateMatrix(); mast.current!.setMatrixAt(nm, o.matrix)
+        o.position.set(x, top + ch + mh, z); o.scale.set(0.9, 0.9, 0.9); o.updateMatrix(); beacon.current!.setMatrixAt(nm, o.matrix)
+        nm++
+      }
     }
-    m.instanceMatrix.needsUpdate = true
+    crown.current!.count = nc; mast.current!.count = nm; beacon.current!.count = nm
+    for (const m of [tower, crown, mast, beacon]) m.current!.instanceMatrix.needsUpdate = true
   }, [])
-  return <instancedMesh ref={ref} args={[undefined, undefined, 320]} material={mat}><boxGeometry args={[1, 1, 1]} /></instancedMesh>
+  return (
+    <group>
+      <instancedMesh ref={tower} args={[undefined, undefined, 320]} material={mat}><boxGeometry args={[1, 1, 1]} /></instancedMesh>
+      <instancedMesh ref={crown} args={[undefined, undefined, 320]} material={mat}><boxGeometry args={[1, 1, 1]} /></instancedMesh>
+      <instancedMesh ref={mast} args={[undefined, undefined, 120]} material={mat}><boxGeometry args={[1, 1, 1]} /></instancedMesh>
+      <instancedMesh ref={beacon} args={[undefined, undefined, 120]}><boxGeometry args={[1, 1, 1]} /><meshBasicMaterial color="#ffc857" toneMapped={false} /></instancedMesh>
+    </group>
+  )
 }
 
 const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) => {
@@ -287,7 +314,7 @@ const NameSign = () => {
   useFrame(({ camera }) => {
     const m = mesh.current
     if (!m) return
-    const o = Math.min(1, Math.max(0, (110 - (camera.position.z + 312)) / 40))
+    const o = Math.min(1, Math.max(0, (82 - (camera.position.z + 312)) / 30))
     ;(m.material as THREE.MeshBasicMaterial).opacity = o
     m.visible = o > 0.02
   })
