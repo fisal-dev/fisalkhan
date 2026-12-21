@@ -34,7 +34,7 @@ const mixRgb = (a: number[], b: number[], t: number) => a.map((v, i) => Math.rou
 let lastT = -1
 const paintSky = (n: number) => {
   // writing CSS variables on the root restyles the whole page, so only do it when the value actually moved
-  const t = Math.round(sstep(0.46, 0.6, n) * 50) / 50
+  const t = Math.round(sstep(0.38, 0.5, n) * 50) / 50
   if (t === lastT) return
   lastT = t
   const st = document.documentElement.style
@@ -42,7 +42,7 @@ const paintSky = (n: number) => {
   st.setProperty('--wd-fg2', `rgb(${mixRgb([46, 58, 92], [201, 211, 245], t)})`)
   st.setProperty('--wd-link', `rgb(${mixRgb([176, 112, 0], [255, 200, 87], t)})`)
   st.setProperty('--wd-scrim', mixRgb([236, 242, 250], [7, 11, 28], t))
-  st.setProperty('--wd-scrim-a', String(0.5 + 0.36 * t))
+  st.setProperty('--wd-scrim-a', String(0.5 + 0.4 * t))
   st.setProperty('--wd-logo-day', String(1 - t))
   st.setProperty('--wd-logo-night', String(t))
 }
