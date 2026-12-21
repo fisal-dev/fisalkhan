@@ -5,7 +5,7 @@ import App from './App.tsx'
 import { lazy, Suspense } from 'react'
 
 const ScreenApp = lazy(() => import('./screen/ScreenApp'))
-const useScreen = new URLSearchParams(location.search).get('v') === 'screen'
+const useScreen = new URLSearchParams(location.search).get('v') !== 'route'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
