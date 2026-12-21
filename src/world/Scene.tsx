@@ -271,10 +271,22 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
   const draw = () => {
     const c = sign.ctx
     c.clearRect(0, 0, 1024, 256)
-    c.fillStyle = '#0b1230'; c.beginPath(); c.roundRect(4, 4, 1016, 248, 28); c.fill()
-    c.strokeStyle = '#ffc857'; c.lineWidth = 6; c.stroke()
-    c.fillStyle = '#fff'; c.font = `700 104px ${FONT}`; c.textAlign = 'center'; c.fillText(project.name, 512, 142)
-    c.fillStyle = '#9fb2e8'; c.font = `500 44px ${FONT}`; c.fillText(project.host, 512, 212)
+    // green highway board: white rim, white lettering, exit tab and an arrow
+    const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#0f7a45'); g.addColorStop(1, '#0a5c34')
+    c.fillStyle = '#f4f6f2'; c.beginPath(); c.roundRect(2, 2, 1020, 252, 26); c.fill()
+    c.fillStyle = g; c.beginPath(); c.roundRect(14, 14, 996, 228, 18); c.fill()
+    c.fillStyle = '#f4f6f2'; c.font = `700 40px ${FONT}`; c.textAlign = 'left'; c.fillText(`Exit ${String(i + 1).padStart(2, '0')}`, 44, 68)
+    c.fillStyle = '#f4f6f2'; c.textAlign = 'center'
+    let fs = 104
+    c.font = `700 ${fs}px ${FONT}`
+    const maxW = 780
+    const w = c.measureText(project.name).width
+    if (w > maxW) { fs = Math.floor(fs * maxW / w); c.font = `700 ${fs}px ${FONT}` }
+    c.fillText(project.name, 500, 160)
+    c.font = `500 42px ${FONT}`; c.fillStyle = '#cfeedd'; c.fillText(project.host, 500, 218)
+    // arrow, pointing off to the exit
+    c.strokeStyle = '#f4f6f2'; c.lineWidth = 14; c.lineCap = 'round'; c.lineJoin = 'round'
+    c.beginPath(); c.moveTo(900, 170); c.lineTo(960, 110); c.moveTo(912, 106); c.lineTo(960, 110); c.lineTo(956, 158); c.stroke()
     sign.tex.needsUpdate = true
   }
   useEffect(() => { draw(); document.fonts.load(`700 104px ${FONT}`).then(draw) }, []) // eslint-disable-line
@@ -293,9 +305,21 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
     if (portrait) o *= Math.min(1, Math.max(0, (d - 12) / 14))
     ;(m.material as THREE.MeshBasicMaterial).opacity = o
     m.visible = o > 0.02
+    if (solid.current) { solid.current.visible = o > 0.02; frame.opacity = o; pole.opacity = o }
   })
+  const solid = useRef<THREE.Group>(null)
+  const frame = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3a4250', roughness: 0.7, transparent: true }), [])
+  const pole = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a929e', roughness: 0.5, metalness: 0.4, transparent: true }), [])
+  const outer = x > 0 ? 1 : -1
+  const poleLen = y + 2.2 - 0.7
   return (
     <group position={[x, y, z]} scale={portrait ? 0.46 : 1}>
+      <group ref={solid}>
+        <mesh position={[0, 0, -0.1]} material={frame}><boxGeometry args={[12.3, 3.3, 0.16]} /></mesh>
+        {[1.6, 4.4].map((px) => (
+          <mesh key={px} position={[outer * px, -0.7 - poleLen / 2, -0.2]} material={pole}><cylinderGeometry args={[0.13, 0.13, poleLen, 10]} /></mesh>
+        ))}
+      </group>
       <mesh
         ref={mesh}
         onClick={() => window.open(project.href, '_blank', 'noopener')}
