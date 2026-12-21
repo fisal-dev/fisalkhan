@@ -31,8 +31,12 @@ const win = (p: number, a: number, b: number) => {
 
 const mixRgb = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(' ')
 // text, scrim and logo follow the sky: dark ink by day, white at night
+let lastT = -1
 const paintSky = (n: number) => {
-  const t = sstep(0.3, 0.55, n)
+  // writing CSS variables on the root restyles the whole page, so only do it when the value actually moved
+  const t = Math.round(sstep(0.46, 0.6, n) * 50) / 50
+  if (t === lastT) return
+  lastT = t
   const st = document.documentElement.style
   st.setProperty('--wd-fg', `rgb(${mixRgb([11, 18, 48], [255, 255, 255], t)})`)
   st.setProperty('--wd-fg2', `rgb(${mixRgb([46, 58, 92], [201, 211, 245], t)})`)

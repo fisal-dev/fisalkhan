@@ -9,17 +9,18 @@ export const prog = { target: 0, p: 0, z: 0 }
 
 // the journey runs from morning to night: 0 is day, 1 is full night
 export const sstep = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t) }
-export const nightAt = (p: number) => (p < 0.3 ? 0.55 * sstep(0.08, 0.3, p) : 0.55 + 0.45 * sstep(0.3, 0.5, p))
+export const nightAt = (p: number) => (p < 0.3 ? 0.55 * sstep(0, 0.2, p) : 0.55 + 0.45 * sstep(0.3, 0.5, p))
 const sky = { n: 0 }
 const SKY: [number, string][] = [[0, '#b7d3f0'], [0.35, '#f2b57a'], [0.65, '#2b3b6e'], [1, '#070b1c']]
-const tmpA = new THREE.Color()
-const tmpB = new THREE.Color()
-const mixC = (out: THREE.Color, day: string, night: string, n: number) => out.set(day).lerp(tmpB.set(night), n)
+// colour strings are parsed once, not every frame
+const colorCache = new Map<string, THREE.Color>()
+const col = (s: string) => { let c = colorCache.get(s); if (!c) { c = new THREE.Color(s); colorCache.set(s, c) } return c }
+const mixC = (out: THREE.Color, day: string, night: string, n: number) => out.copy(col(day)).lerp(col(night), n)
 const ramp = (n: number, out: THREE.Color) => {
   let i = 0
   while (i < SKY.length - 2 && n > SKY[i + 1][0]) i++
   const f = Math.min(Math.max((n - SKY[i][0]) / (SKY[i + 1][0] - SKY[i][0]), 0), 1)
-  return out.set(SKY[i][1]).lerp(tmpA.set(SKY[i + 1][1]), f)
+  return out.copy(col(SKY[i][1])).lerp(col(SKY[i + 1][1]), f)
 }
 
 const FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif'
@@ -416,6 +417,14 @@ const makeGlow = () => {
   g.fillStyle = r; g.fillRect(0, 0, 128, 128)
   return new THREE.CanvasTexture(c)
 }
+const makeSun = () => {
+  const c = document.createElement('canvas'); c.width = c.height = 128
+  const g = c.getContext('2d')!
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+  r.addColorStop(0, 'rgba(255,252,238,1)'); r.addColorStop(0.62, 'rgba(255,244,205,1)'); r.addColorStop(0.8, 'rgba(255,226,160,0.85)'); r.addColorStop(1, 'rgba(255,214,140,0)')
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128)
+  return new THREE.CanvasTexture(c)
+}
 const makeMoon = () => {
   const c = document.createElement('canvas'); c.width = c.height = 256
   const g = c.getContext('2d')!
@@ -433,6 +442,7 @@ const SkyBodies = () => {
   const stars = useRef<THREE.Points>(null)
   const glowTex = useMemo(makeGlow, [])
   const moonTex = useMemo(makeMoon, [])
+  const sunTex = useMemo(makeSun, [])
   const geo = useMemo(() => {
     const pos = new Float32Array(STAR_COUNT * 3)
     for (let i = 0; i < STAR_COUNT; i++) {
@@ -447,18 +457,23 @@ const SkyBodies = () => {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     return g
   }, [])
-  useFrame(({ camera }) => {
+  useFrame(({ camera, size }) => {
     const n = sky.n
     root.current!.position.set(camera.position.x, 0, camera.position.z)
-    // sun: high morning light, slides down the sky, sinks into the horizon by dusk
-    const ts = sstep(0, 0.66, n)
-    sun.current!.position.set(-110 + 70 * ts, 74 - 134 * ts, -430)
-    mixC((sun.current!.material as THREE.MeshBasicMaterial).color, '#fff3cf', '#ff8a3c', sstep(0.1, 0.55, n))
+    // sun: sits in the open sky beside the monitor, then slides down to the horizon over the first stretch of road
+    const ts = sstep(0, 0.52, n)
+    const portrait = size.width / size.height < 1
+    const sx = portrait ? -78 : -235
+    sun.current!.position.set(sx + 40 * ts, (portrait ? 92 : 66) - (portrait ? 130 : 104) * ts, -430)
+    const sc = 1 + 0.55 * sstep(0.15, 0.5, n)
+    sun.current!.scale.setScalar(sc)
+    mixC((sun.current!.material as THREE.MeshBasicMaterial).color, '#ffffff', '#ff8a3c', sstep(0.12, 0.5, n))
     sunGlow.current!.position.copy(sun.current!.position)
     sunGlow.current!.position.z -= 1
     const sg = sunGlow.current!.material as THREE.MeshBasicMaterial
-    sg.opacity = 0.6 * (1 - sstep(0.5, 0.7, n)); sunGlow.current!.scale.setScalar(1 + 0.8 * sstep(0.2, 0.55, n))
-    sun.current!.visible = sunGlow.current!.visible = ts < 0.995
+    mixC(sg.color, '#ffe2a8', '#ff7a2e', sstep(0.1, 0.5, n))
+    sg.opacity = (0.55 + 0.3 * sstep(0.2, 0.5, n)) * (1 - sstep(0.52, 0.66, n)); sunGlow.current!.scale.setScalar(1 + 1.1 * sstep(0.15, 0.5, n))
+    sun.current!.visible = sunGlow.current!.visible = n < 0.68
     // moon: comes up on the other side as the light goes
     const tm = sstep(0.5, 1, n)
     moon.current!.position.set(85 + 25 * tm - 40 * (1 - tm), -50 + 160 * tm, -430)
@@ -471,8 +486,8 @@ const SkyBodies = () => {
   })
   return (
     <group ref={root}>
-      <mesh ref={sunGlow}><planeGeometry args={[170, 170]} /><meshBasicMaterial map={glowTex} color="#ffd9a0" transparent opacity={0.6} depthWrite={false} toneMapped={false} fog={false} /></mesh>
-      <mesh ref={sun}><circleGeometry args={[24, 48]} /><meshBasicMaterial color="#fff3cf" toneMapped={false} fog={false} /></mesh>
+      <mesh ref={sunGlow}><planeGeometry args={[190, 190]} /><meshBasicMaterial map={glowTex} color="#ffe2a8" transparent opacity={0.55} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} /></mesh>
+      <mesh ref={sun}><planeGeometry args={[56, 56]} /><meshBasicMaterial map={sunTex} color="#ffffff" transparent depthWrite={false} toneMapped={false} fog={false} /></mesh>
       <mesh ref={moonGlow}><planeGeometry args={[130, 130]} /><meshBasicMaterial map={glowTex} color="#9db4ff" transparent opacity={0} depthWrite={false} toneMapped={false} fog={false} /></mesh>
       <mesh ref={moon}><circleGeometry args={[15, 48]} /><meshBasicMaterial map={moonTex} toneMapped={false} fog={false} /></mesh>
       <points ref={stars} geometry={geo}><pointsMaterial color="#ffffff" size={1.8} sizeAttenuation={false} transparent opacity={0} depthWrite={false} fog={false} /></points>
@@ -488,13 +503,13 @@ const Env = () => {
     const n = sky.n
     amb.current!.intensity = 1.15 - 0.25 * n; mixC(amb.current!.color, '#ffffff', '#6f86d6', n)
     dir.current!.intensity = 1.5 - 0.9 * n; mixC(dir.current!.color, '#fff0d4', '#9db4ff', n)
-    const g = grid.current!.material as THREE.LineBasicMaterial; g.transparent = true; g.opacity = 0.2 + 0.8 * n
+    const g = grid.current!.material as THREE.LineBasicMaterial; g.opacity = 0.2 + 0.8 * n
   })
   return (
     <>
       <ambientLight ref={amb} intensity={1.15} color="#ffffff" />
       <directionalLight ref={dir} position={[20, 40, 10]} intensity={1.5} color="#fff0d4" />
-      <gridHelper ref={grid} args={[500, 250, '#1d2d63', '#111b42']} position={[0, -2.19, -120]} />
+      <gridHelper ref={grid} args={[500, 250, '#1d2d63', '#111b42']} position={[0, -2.19, -120]} onUpdate={(g) => { (g.material as THREE.LineBasicMaterial).transparent = true }} />
       <SkyBodies />
     </>
   )

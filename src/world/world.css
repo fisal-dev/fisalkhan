@@ -9,7 +9,7 @@ html.wd-root,html.wd-root body{background:#b7d3f0;margin:0}
 .wd-logo{height:30px;width:auto;display:block;grid-area:1/1}
 .wd-logo-day{opacity:var(--wd-logo-day,1)}
 .wd-logo-night{opacity:var(--wd-logo-night,0)}
-.wd-nav a{color:var(--wd-fg,#fff);text-decoration:none;font-weight:600;border-bottom:2px solid var(--wd-link,#ffc857);padding-bottom:2px}
+.wd-nav a{text-shadow:0 0 10px rgb(var(--wd-scrim,7 11 28)/.7);color:var(--wd-fg,#fff);text-decoration:none;font-weight:600;border-bottom:2px solid var(--wd-link,#ffc857);padding-bottom:2px}
 .wd-card{position:fixed;z-index:4;left:clamp(20px,5vw,64px);bottom:clamp(28px,8vh,80px);max-width:min(560px,calc(100vw - 40px));transition:opacity .2s}
 .wd-card::before{content:'';position:absolute;inset:-60px -60px -40px -48px;z-index:-1;background:radial-gradient(ellipse at 30% 65%,rgb(var(--wd-scrim,7 11 28)/.86) 0%,rgb(var(--wd-scrim,7 11 28)/.7) 45%,rgb(var(--wd-scrim,7 11 28)/0) 78%);pointer-events:none}
 .wd-card h2{margin:0 0 12px;font-size:clamp(30px,4.4vw,60px);line-height:1;letter-spacing:-.03em;font-weight:700}
