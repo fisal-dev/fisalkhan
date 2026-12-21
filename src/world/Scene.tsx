@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import { LOGOS } from './logos'
@@ -106,6 +107,19 @@ const Monitor = () => {
     return () => removeEventListener('pointermove', move)
   }, [])
 
+  // softened edges: bezel, neck and base all have rounded corners, and the stand reaches the road
+  const bezel = useMemo(() => new RoundedBoxGeometry(3.42, 2.17, 0.14, 5, 0.09), [])
+  const neck = useMemo(() => new RoundedBoxGeometry(0.38, 1.1, 0.16, 4, 0.05), [])
+  const base = useMemo(() => new RoundedBoxGeometry(1.5, 0.08, 0.7, 4, 0.035), [])
+  const shadowTex = useMemo(() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128
+    const g = c.getContext('2d')!
+    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+    r.addColorStop(0, 'rgba(0,0,0,0.55)'); r.addColorStop(0.5, 'rgba(0,0,0,0.25)'); r.addColorStop(1, 'rgba(0,0,0,0)')
+    g.fillStyle = r; g.fillRect(0, 0, 128, 128)
+    return new THREE.CanvasTexture(c)
+  }, [])
+
   const lastT = useRef(-1)
   useFrame(({ camera }, dt) => {
     const g = group.current!
@@ -121,10 +135,11 @@ const Monitor = () => {
 
   return (
     <group ref={group}>
-      <mesh position={[0, 0, -0.06]}><boxGeometry args={[3.42, 2.17, 0.14]} /><meshStandardMaterial color="#0f1317" roughness={0.45} metalness={0.3} /></mesh>
+      <mesh position={[0, 0, -0.06]} geometry={bezel}><meshStandardMaterial color="#0f1317" roughness={0.45} metalness={0.3} /></mesh>
       <mesh position={[0, 0, 0.02]}><planeGeometry args={[3.2, 1.95]} /><meshBasicMaterial map={scr.tex} toneMapped={false} /></mesh>
-      <mesh position={[0, -1.45, -0.18]}><boxGeometry args={[0.36, 0.62, 0.1]} /><meshStandardMaterial color="#1a2026" roughness={0.5} metalness={0.4} /></mesh>
-      <mesh position={[0, -1.78, -0.05]}><boxGeometry args={[1.5, 0.08, 0.7]} /><meshStandardMaterial color="#1a2026" roughness={0.5} metalness={0.4} /></mesh>
+      <mesh position={[0, -1.62, -0.1]} geometry={neck}><meshStandardMaterial color="#222a32" roughness={0.45} metalness={0.4} /></mesh>
+      <mesh position={[0, -2.15, -0.05]} geometry={base}><meshStandardMaterial color="#1a2026" roughness={0.5} metalness={0.4} /></mesh>
+      <mesh position={[0, -2.17, -0.05]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[3.4, 1.9]} /><meshBasicMaterial map={shadowTex} transparent depthWrite={false} toneMapped={false} /></mesh>
       <pointLight position={[0, 0, 3]} intensity={14} color="#5d7cff" distance={14} />
     </group>
   )
