@@ -1,0 +1,19 @@
+.sc-stage{position:fixed;inset:0;background:#0b1431}
+.sc-space{height:1100vh}
+.sc-fade{position:fixed;inset:0;background:#0b1431;pointer-events:none}
+.sc-top{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:16px 24px;color:#eef2ff;font-family:system-ui,sans-serif}
+.sc-brand{font-weight:600;letter-spacing:.01em}
+.sc-mode{display:flex;gap:4px;background:rgba(255,255,255,.08);border-radius:10px;padding:3px}
+.sc-mode button{all:unset;cursor:pointer;padding:6px 12px;border-radius:8px;font-size:13px;color:#cdd6f6;min-height:32px;box-sizing:border-box}
+.sc-mode button[aria-pressed=true]{background:#f5c35a;color:#0b1431}
+.sc-mode button:focus-visible{outline:2px solid #f5c35a;outline-offset:2px}
+.sc-card{position:fixed;z-index:4;left:clamp(20px,6vw,88px);bottom:clamp(28px,9vh,96px);max-width:min(520px,calc(100vw - 40px));color:#eef2ff;font-family:system-ui,sans-serif;text-shadow:0 2px 18px rgba(5,10,30,.65)}
+.sc-card .kicker{margin:0 0 6px;color:#f5c35a;font-size:13px;letter-spacing:.08em}
+.sc-card h2{margin:0 0 10px;font-size:clamp(28px,5vw,52px);line-height:1.05;font-weight:600}
+.sc-card p{margin:0 0 6px;font-size:clamp(15px,1.7vw,18px);line-height:1.5;color:#d7def5}
+.sc-card ul{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.sc-card a{display:inline-block;color:#0b1431;background:#f5c35a;padding:8px 14px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:500;text-shadow:none}
+.sc-card a:hover{background:#ffd988}
+.sc-card a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.fb{max-width:720px;margin:0 auto;padding:48px 24px;background:#0b1431;color:#eef2ff;font-family:system-ui,sans-serif;min-height:100vh}
+.fb a{color:#f5c35a}.fb .kicker{color:#f5c35a;font-size:13px;margin:24px 0 0}
