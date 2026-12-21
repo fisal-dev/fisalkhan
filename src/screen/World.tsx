@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { BEATS, MODELS } from './beats'
@@ -75,6 +76,25 @@ const addLogos = (root: THREE.Object3D) => {
   })
 }
 
+type TypeLine = { mesh: THREE.Mesh; sx: number }
+const typeLines: TypeLine[] = []
+
+const prepTyping = (root: THREE.Object3D) => {
+  typeLines.length = 0
+  const found: THREE.Mesh[] = []
+  root.traverse((o) => { if (/^Cube\d+$/.test(o.name) && (o as THREE.Mesh).isMesh) found.push(o as THREE.Mesh) })
+  found.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+  for (const m of found) {
+    const g = m.geometry.clone()
+    g.computeBoundingBox()
+    const minX = g.boundingBox!.min.x
+    g.translate(-minX, 0, 0)
+    m.geometry = g
+    m.position.x += minX * m.scale.x
+    typeLines.push({ mesh: m, sx: m.scale.x })
+  }
+}
+
 const Model = ({ name, index, mats, ground }: { name: string; index: number; mats: THREE.MeshStandardMaterial[]; ground: THREE.MeshStandardMaterial[] }) => {
   const { scene } = useGLTF(`/models/${name}.glb`)
   const obj = useMemo(() => {
@@ -95,6 +115,7 @@ const Model = ({ name, index, mats, ground }: { name: string; index: number; mat
       }
     })
     if (name === '04_stack_tunnel') addLogos(c)
+    if (name === '02_screen_wakes') prepTyping(c)
     return c
   }, [scene, mats, ground, name])
   return <primitive object={obj} position={[index * SPACING, 0, 0]} />
@@ -130,6 +151,11 @@ const Rig = ({ mode }: { mode: Mode }) => {
     const n = BEATS.length
     const f = Math.min(Math.max(prog.p, 0), 0.9999) * n
     const i = Math.floor(f), t = f - i
+    const u = Math.min(Math.max((f - 0.9) / 0.9, 0), 1)
+    typeLines.forEach((l, k) => {
+      const frac = Math.min(Math.max(u * typeLines.length - k, 0), 1)
+      l.mesh.scale.x = Math.max(l.sx * frac, 1e-4)
+    })
     const s = shots[i]
     const ease = t * t * (3 - 2 * t)
     const push = cam.aspect < 1 ? BEATS[i].push ?? 0 : 0
@@ -180,6 +206,11 @@ const World = ({ mode }: { mode: Mode }) => (
     gl={{ antialias: true, powerPreference: 'high-performance' }}
   >
     <Rig mode={mode} />
+    {window.innerWidth >= 900 && (
+      <EffectComposer multisampling={0}>
+        <Bloom intensity={0.55} luminanceThreshold={0.85} luminanceSmoothing={0.2} mipmapBlur />
+      </EffectComposer>
+    )}
   </Canvas>
 )
 
