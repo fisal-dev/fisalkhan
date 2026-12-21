@@ -220,9 +220,19 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
   useEffect(() => { draw(); document.fonts.load(`700 104px ${FONT}`).then(draw) }, []) // eslint-disable-line
   const x = i % 2 ? 4.6 : -4.6
   const y = 7.5 + (i % 3) * 1.6
+  const mesh = useRef<THREE.Mesh>(null)
+  // a sign only appears once it is close, so the next group never shows behind the current one
+  useFrame(({ camera }) => {
+    const m = mesh.current
+    if (!m) return
+    const o = Math.min(1, Math.max(0, (46 - (camera.position.z - z)) / 16))
+    ;(m.material as THREE.MeshBasicMaterial).opacity = o
+    m.visible = o > 0.02
+  })
   return (
     <group position={[x, y, z]}>
       <mesh
+        ref={mesh}
         onClick={() => window.open(project.href, '_blank', 'noopener')}
         onPointerOver={() => { document.body.style.cursor = 'pointer' }}
         onPointerOut={() => { document.body.style.cursor = '' }}
@@ -252,8 +262,17 @@ const NameSign = () => {
     s.tex.needsUpdate = true
   }
   useEffect(() => { draw(); document.fonts.load(`700 250px ${FONT}`).then(draw) }, []) // eslint-disable-line
+  const mesh = useRef<THREE.Mesh>(null)
+  // revealed only near the end of the road
+  useFrame(({ camera }) => {
+    const m = mesh.current
+    if (!m) return
+    const o = Math.min(1, Math.max(0, (110 - (camera.position.z + 312)) / 40))
+    ;(m.material as THREE.MeshBasicMaterial).opacity = o
+    m.visible = o > 0.02
+  })
   return (
-    <mesh position={[0, 11, -312]}><planeGeometry args={[40, 10]} /><meshBasicMaterial map={s.tex} toneMapped={false} transparent fog={false} /></mesh>
+    <mesh ref={mesh} position={[0, 11, -312]}><planeGeometry args={[40, 10]} /><meshBasicMaterial map={s.tex} toneMapped={false} transparent fog={false} /></mesh>
   )
 }
 
