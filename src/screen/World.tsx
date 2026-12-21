@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { BEATS, MODELS } from './beats'
+import { LOGOS } from './logos'
 import { NIGHT, nowHour, phaseAt, type Mode, type Phase } from './time'
 
 export const prog = { target: 0, p: 0 }
@@ -43,6 +44,37 @@ const windows = (mat: THREE.MeshStandardMaterial) => {
   mat.customProgramCacheKey = () => 'win'
 }
 
+const logoTexture = (d: string, color: string) => {
+  const c = document.createElement('canvas'); c.width = c.height = 256
+  const g = c.getContext('2d')!
+  g.scale(256 / 24 * 0.8, 256 / 24 * 0.8); g.translate(3, 3)
+  g.fillStyle = color; g.fill(new Path2D(d))
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
+  return t
+}
+
+// Replace the Blender text on the stack-tunnel tiles with the real tech logos.
+const addLogos = (root: THREE.Object3D) => {
+  const num = (n: string) => Number((n.match(/(\d+)$/) ?? [, '0'])[1])
+  const texts: THREE.Object3D[] = [], tiles: THREE.Object3D[] = []
+  root.traverse((o) => {
+    if (/^Text\d*$/.test(o.name)) texts.push(o)
+    else if (/^Cube\d*$/.test(o.name)) tiles.push(o)
+  })
+  texts.sort((a, b) => num(a.name) - num(b.name)); tiles.sort((a, b) => num(a.name) - num(b.name))
+  texts.forEach((t) => { t.visible = false })
+  tiles.slice(0, LOGOS.length).forEach((tile, i) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.05, 1.05),
+      new THREE.MeshBasicMaterial({ map: logoTexture(LOGOS[i].d, LOGOS[i].color), transparent: true, toneMapped: false }),
+    )
+    m.name = 'logo-' + LOGOS[i].name
+    m.position.copy(tile.position).add(new THREE.Vector3(0, 0, 0.09).applyQuaternion(tile.quaternion))
+    m.quaternion.copy(tile.quaternion)
+    tile.parent?.add(m)
+  })
+}
+
 const Model = ({ name, index, mats, ground }: { name: string; index: number; mats: THREE.MeshStandardMaterial[]; ground: THREE.MeshStandardMaterial[] }) => {
   const { scene } = useGLTF(`/models/${name}.glb`)
   const obj = useMemo(() => {
@@ -62,8 +94,9 @@ const Model = ({ name, index, mats, ground }: { name: string; index: number; mat
         mats.push(mat)
       }
     })
+    if (name === '04_stack_tunnel') addLogos(c)
     return c
-  }, [scene, mats, ground])
+  }, [scene, mats, ground, name])
   return <primitive object={obj} position={[index * SPACING, 0, 0]} />
 }
 
