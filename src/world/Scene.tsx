@@ -533,9 +533,27 @@ const Env = () => {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const BloomFx = () => { const r = useRef<any>(null); useFrame(() => { if (r.current) r.current.intensity = 0.12 + 0.38 * sky.n }); return <Bloom ref={r} intensity={0.12} luminanceThreshold={0.9} luminanceSmoothing={0.2} mipmapBlur /> }
 
+/* Lowers render resolution on the fly if the device can't hold ~40fps, then stops adjusting. */
+const AutoQuality = () => {
+  const setDpr = useThree((s) => s.setDpr)
+  const acc = useRef({ t: 0, n: 0, level: 0 })
+  useFrame((_, dt) => {
+    const a = acc.current
+    if (a.level >= 3 || dt > 0.25) return
+    a.t += dt; a.n++
+    if (a.n < 45) return
+    const avg = a.t / a.n
+    a.t = 0; a.n = 0
+    if (avg > 0.026) { a.level++; setDpr(Math.max(0.75, window.devicePixelRatio * (a.level === 1 ? 0.8 : a.level === 2 ? 0.65 : 0.5))) }
+    else if (a.level === 0) a.level = 3
+  })
+  return null
+}
+
 const Scene = () => (
-  <Canvas dpr={[1, innerWidth < 700 ? 2 : Math.min(1.6, 2560 / innerWidth)]} camera={{ fov: 40, near: 0.1, far: 700, position: [0.9, 0.25, 9.6] }} gl={{ antialias: innerWidth < 900, powerPreference: 'high-performance' }}>
+  <Canvas dpr={[1, innerWidth < 700 ? 1.75 : 1.25]} camera={{ fov: 40, near: 0.1, far: 700, position: [0.9, 0.25, 9.6] }} gl={{ antialias: innerWidth < 900, powerPreference: 'high-performance' }}>
     <Rig />
+    <AutoQuality />
     <Env />
     <Monitor />
     <Road />
@@ -546,7 +564,7 @@ const Scene = () => (
       <NameSign />
     </Gate>
     {innerWidth >= 900 && (
-      <EffectComposer multisampling={4}>
+      <EffectComposer multisampling={2}>
         <BloomFx />
       </EffectComposer>
     )}
