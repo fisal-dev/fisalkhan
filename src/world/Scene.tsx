@@ -519,7 +519,7 @@ const Env = () => {
 const BloomFx = () => { const r = useRef<any>(null); useFrame(() => { if (r.current) r.current.intensity = 0.12 + 0.38 * sky.n }); return <Bloom ref={r} intensity={0.12} luminanceThreshold={0.9} luminanceSmoothing={0.2} mipmapBlur /> }
 
 const Scene = () => (
-  <Canvas dpr={[1, innerWidth < 700 ? 2 : Math.min(1.6, 2560 / innerWidth)]} camera={{ fov: 40, near: 0.1, far: 700, position: [0.9, 0.25, 9.6] }} gl={{ antialias: devicePixelRatio < 1.5, powerPreference: 'high-performance' }}>
+  <Canvas dpr={[1, innerWidth < 700 ? 2 : Math.min(1.6, 2560 / innerWidth)]} camera={{ fov: 40, near: 0.1, far: 700, position: [0.9, 0.25, 9.6] }} gl={{ antialias: innerWidth < 900, powerPreference: 'high-performance' }}>
     <Rig />
     <Env />
     <Monitor />
@@ -531,7 +531,7 @@ const Scene = () => (
       <NameSign />
     </Gate>
     {innerWidth >= 900 && (
-      <EffectComposer multisampling={0}>
+      <EffectComposer multisampling={4}>
         <BloomFx />
       </EffectComposer>
     )}
