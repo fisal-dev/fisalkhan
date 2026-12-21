@@ -126,6 +126,28 @@ const badge = (name: string, color: string, d: string) => {
   return tex
 }
 
+const Badge = ({ tex, i }: { tex: THREE.Texture; i: number }) => {
+  const size = useThree((st) => st.size)
+  const portrait = size.width / size.height < 1
+  const side = i % 2 ? 1 : -1
+  const z = -11 - i * 8.5
+  const mesh = useRef<THREE.Mesh>(null)
+  // on a narrow screen a close card is wider than the view, so it fades out before it gets cropped
+  useFrame(({ camera }) => {
+    const m = mesh.current
+    if (!m) return
+    const d = camera.position.z - z
+    const o = portrait ? Math.min(1, Math.max(0, (d - 5) / 6)) : 1
+    ;(m.material as THREE.MeshBasicMaterial).opacity = o
+    m.visible = o > 0.02
+  })
+  return (
+    <mesh ref={mesh} position={[side * (portrait ? 1.9 : 3.1), 0.2 + (i % 3) * 0.35 - 0.3, z]} rotation={[0, -side * 0.38, 0]} scale={portrait ? 0.72 : 1}>
+      <planeGeometry args={[2.4, 3]} /><meshBasicMaterial map={tex} toneMapped={false} transparent />
+    </mesh>
+  )
+}
+
 const Tunnel = () => {
   const badges = useMemo(() => LOGOS.map((l) => badge(l.name, l.color, l.d)), [])
   useEffect(() => { document.fonts.load(`700 58px ${FONT}`).then(() => LOGOS.forEach((l, i) => { void l; badges[i].needsUpdate = true })) }, [badges])
@@ -138,14 +160,7 @@ const Tunnel = () => {
           <meshBasicMaterial color={i % 3 === 0 ? '#ffc857' : '#7fd0ff'} toneMapped={false} />
         </mesh>
       ))}
-      {badges.map((tex, i) => {
-        const side = i % 2 ? 1 : -1
-        return (
-          <mesh key={i} position={[side * 3.1, 0.2 + (i % 3) * 0.35 - 0.3, -11 - i * 8.5]} rotation={[0, -side * 0.38, 0]}>
-            <planeGeometry args={[2.4, 3]} /><meshBasicMaterial map={tex} toneMapped={false} transparent />
-          </mesh>
-        )
-      })}
+      {badges.map((tex, i) => <Badge key={i} tex={tex} i={i} />)}
       <mesh position={[0, -2.15, -34]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[7, 80]} /><meshBasicMaterial color="#0b1230" /></mesh>
     </group>
   )
@@ -311,7 +326,7 @@ const Rig = () => {
 }
 
 const Scene = () => (
-  <Canvas dpr={[1, innerWidth < 700 ? 1 : 1.6]} camera={{ fov: 40, near: 0.1, far: 700, position: [0.9, 0.25, 9.6] }} gl={{ antialias: true, powerPreference: 'high-performance' }}>
+  <Canvas dpr={[1, innerWidth < 700 ? 2 : 1.6]} camera={{ fov: 40, near: 0.1, far: 700, position: [0.9, 0.25, 9.6] }} gl={{ antialias: devicePixelRatio < 1.5, powerPreference: 'high-performance' }}>
     <Rig />
     <ambientLight intensity={0.9} color="#6f86d6" />
     <directionalLight position={[20, 40, 10]} intensity={0.6} color="#9db4ff" />

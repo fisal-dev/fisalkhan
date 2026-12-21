@@ -11,8 +11,8 @@ type Beat = { from: number; to: number; title: string; lines?: string[]; links?:
 const BEATS: Beat[] = [
   { from: -1, to: 0.1, hero: true, title: 'Landing pages that load fast and track every click.',
     lines: ["I'm Fisal, a React and full stack developer at ADX Media in Bengaluru. I build pages for businesses that run ads."] },
-  { from: 0.15, to: 0.26, title: 'Every page starts here.', lines: ['A brief, a design, then code.'] },
-  { from: 0.32, to: 0.5, title: 'The stack I build with',
+  { from: 0.15, to: 0.235, title: 'Every page starts here.', lines: ['A brief, a design, then code.'] },
+  { from: 0.262, to: 0.5, title: 'The stack I build with',
     lines: ['React, Vite, TypeScript and Tailwind on the front. Node and MongoDB behind it.', 'GTM, Meta Pixel and Razorpay for tracking and payments.'] },
   { from: 0.58, to: 0.87, title: 'Built at ADX Media', links: CLIENT_WORK, zBefore: true },
   { from: 0.5, to: 0.87, title: 'Built on my own', links: OWN_WORK, zAfter: true },
@@ -42,15 +42,20 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
     scrollTo(0, 0)
     let raf = 0
+    // scroll length is measured against a fixed unit, so the address bar hiding on a phone does not move the camera
+    const probe = document.createElement('div')
+    probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;height:100lvh;width:0'
+    document.body.appendChild(probe)
+    const space = document.querySelector('.wd-space') as HTMLElement | null
     const tick = () => {
-      const max = document.documentElement.scrollHeight - innerHeight
-      prog.target = max > 0 ? scrollY / max : 0
+      const max = (space?.offsetHeight ?? 0) - probe.offsetHeight
+      prog.target = max > 0 ? Math.min(1, scrollY / max) : 0
       setZ((q) => (Math.abs(q - prog.z) > 0.2 ? prog.z : q))
       setP((q) => (Math.abs(q - prog.p) > 0.002 ? prog.p : q))
       raf = requestAnimationFrame(tick)
     }
     tick()
-    return () => { cancelAnimationFrame(raf); document.documentElement.classList.remove('wd-root') }
+    return () => { cancelAnimationFrame(raf); probe.remove(); document.documentElement.classList.remove('wd-root') }
   }, [fallback])
 
   if (fallback) return <Fallback />
