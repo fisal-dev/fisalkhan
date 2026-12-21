@@ -7,6 +7,7 @@ export type Beat = {
   rot: [number, number, number]
   lens: number
   dolly: number
+  push?: number // extra move toward the subject on narrow screens
   kicker: string
   title: string
   lines: string[]
@@ -20,7 +21,7 @@ export const CONTACT = {
 }
 
 export const BEATS: Beat[] = [
-  { id: 'hero', model: '01_screen', loc: [1.6, -8.5, 0.1], rot: [89, 0, 10], lens: 35, dolly: 1.5,
+  { id: 'hero', model: '01_screen', loc: [1.6, -8.5, 0.1], rot: [89, 0, 10], lens: 35, dolly: 1.5, push: 3.5,
     kicker: 'Fisal Khan', title: 'React and full stack developer',
     lines: ['I build fast frontends and the backends behind them.', 'Scroll to step through the screen.'] },
   { id: 'wakes', model: '02_screen_wakes', loc: [0.4, -3.4, 0.05], rot: [90, 0, 3], lens: 35, dolly: 1.2,

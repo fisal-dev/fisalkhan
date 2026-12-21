@@ -1,15 +1,15 @@
 export type Mode = 'auto' | 'night'
-export type Phase = { sky: string; fog: string; amb: number; sun: number; sunColor: string; windows: number }
+export type Phase = { sky: string; top: string; ground: string; fog: string; amb: number; sun: number; sunColor: string; windows: number }
 
 const KEYS: [number, Phase][] = [
-  [0,    { sky: '#0b1431', fog: '#0b1431', amb: 0.35, sun: 0.15, sunColor: '#6f8cff', windows: 1 }],
-  [5,    { sky: '#0b1431', fog: '#0b1431', amb: 0.35, sun: 0.15, sunColor: '#6f8cff', windows: 1 }],
-  [6.5,  { sky: '#e8a07a', fog: '#c9877f', amb: 0.7,  sun: 0.9,  sunColor: '#ffc59a', windows: 0.6 }],
-  [9,    { sky: '#a9cdf0', fog: '#a9cdf0', amb: 1.1,  sun: 1.6,  sunColor: '#fff4e0', windows: 0.12 }],
-  [16.5, { sky: '#a9cdf0', fog: '#a9cdf0', amb: 1.1,  sun: 1.6,  sunColor: '#fff4e0', windows: 0.12 }],
-  [18,   { sky: '#e0814f', fog: '#a2566a', amb: 0.7,  sun: 0.9,  sunColor: '#ff9a5a', windows: 0.6 }],
-  [19.5, { sky: '#0b1431', fog: '#0b1431', amb: 0.35, sun: 0.15, sunColor: '#6f8cff', windows: 1 }],
-  [24,   { sky: '#0b1431', fog: '#0b1431', amb: 0.35, sun: 0.15, sunColor: '#6f8cff', windows: 1 }],
+  [0,    { sky: '#1a2a55', top: '#0a1332', ground: '#05060f', fog: '#1a2a55', amb: 0.35, sun: 0.15, sunColor: '#6f8cff', windows: 1 }],
+  [5,    { sky: '#1a2a55', top: '#0a1332', ground: '#05060f', fog: '#1a2a55', amb: 0.35, sun: 0.15, sunColor: '#6f8cff', windows: 1 }],
+  [6.5,  { sky: '#f0a27a', top: '#6f7fc4', ground: '#4a3f4f', fog: '#f0a27a', amb: 0.7,  sun: 0.9,  sunColor: '#ffc59a', windows: 0.6 }],
+  [9,    { sky: '#bfdcf5', top: '#5aa0e6', ground: '#7d8798', fog: '#bfdcf5', amb: 1.1,  sun: 1.6,  sunColor: '#fff4e0', windows: 0.12 }],
+  [16.5, { sky: '#bfdcf5', top: '#5aa0e6', ground: '#7d8798', fog: '#bfdcf5', amb: 1.1,  sun: 1.6,  sunColor: '#fff4e0', windows: 0.12 }],
+  [18,   { sky: '#e8814f', top: '#3a3f86', ground: '#4b3a4d', fog: '#e8814f', amb: 0.7,  sun: 0.9,  sunColor: '#ff9a5a', windows: 0.6 }],
+  [19.5, { sky: '#1a2a55', top: '#0a1332', ground: '#05060f', fog: '#1a2a55', amb: 0.35, sun: 0.15, sunColor: '#6f8cff', windows: 1 }],
+  [24,   { sky: '#1a2a55', top: '#0a1332', ground: '#05060f', fog: '#1a2a55', amb: 0.35, sun: 0.15, sunColor: '#6f8cff', windows: 1 }],
 ]
 
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
@@ -26,7 +26,7 @@ export const phaseAt = (hour: number): Phase => {
     if (hour >= h0 && hour <= h1) {
       const t = (hour - h0) / (h1 - h0)
       return {
-        sky: mixHex(a.sky, b.sky, t), fog: mixHex(a.fog, b.fog, t),
+        sky: mixHex(a.sky, b.sky, t), top: mixHex(a.top, b.top, t), ground: mixHex(a.ground, b.ground, t), fog: mixHex(a.fog, b.fog, t),
         amb: a.amb + (b.amb - a.amb) * t, sun: a.sun + (b.sun - a.sun) * t,
         sunColor: mixHex(a.sunColor, b.sunColor, t), windows: a.windows + (b.windows - a.windows) * t,
       }

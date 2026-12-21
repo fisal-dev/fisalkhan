@@ -1,6 +1,6 @@
-.sc-stage{position:fixed;inset:0;background:#0b1431}
+.sc-stage{position:fixed;inset:0;background:#1a2a55}
 .sc-space{height:1100vh}
-.sc-fade{position:fixed;inset:0;background:#0b1431;pointer-events:none}
+.sc-fade{position:fixed;inset:0;background:#1a2a55;pointer-events:none}
 .sc-top{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:16px 24px;color:#eef2ff;font-family:system-ui,sans-serif}
 .sc-brand{font-weight:600;letter-spacing:.01em}
 .sc-mode{display:flex;gap:4px;background:rgba(255,255,255,.08);border-radius:10px;padding:3px}
@@ -15,5 +15,5 @@
 .sc-card a{display:inline-block;color:#0b1431;background:#f5c35a;padding:8px 14px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:500;text-shadow:none}
 .sc-card a:hover{background:#ffd988}
 .sc-card a:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.fb{max-width:720px;margin:0 auto;padding:48px 24px;background:#0b1431;color:#eef2ff;font-family:system-ui,sans-serif;min-height:100vh}
+.fb{max-width:720px;margin:0 auto;padding:48px 24px;background:#1a2a55;color:#eef2ff;font-family:system-ui,sans-serif;min-height:100vh}
 .fb a{color:#f5c35a}.fb .kicker{color:#f5c35a;font-size:13px;margin:24px 0 0}

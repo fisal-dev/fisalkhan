@@ -43,7 +43,7 @@ const windows = (mat: THREE.MeshStandardMaterial) => {
   mat.customProgramCacheKey = () => 'win'
 }
 
-const Model = ({ name, index, mats }: { name: string; index: number; mats: THREE.MeshStandardMaterial[] }) => {
+const Model = ({ name, index, mats, ground }: { name: string; index: number; mats: THREE.MeshStandardMaterial[]; ground: THREE.MeshStandardMaterial[] }) => {
   const { scene } = useGLTF(`/models/${name}.glb`)
   const obj = useMemo(() => {
     const c = scene.clone(true)
@@ -52,6 +52,7 @@ const Model = ({ name, index, mats }: { name: string; index: number; mats: THREE
       if (!m.isMesh) return
       const mat = (m.material as THREE.MeshStandardMaterial).clone()
       m.material = mat
+      if (mat.name === 'Ground') { mat.roughness = 0.5; ground.push(mat) }
       const lit = mat.emissive && (mat.emissive.r + mat.emissive.g + mat.emissive.b) > 0
       if (lit) {
         const tower = /^(a_|m_|bgm)/.test(mat.name)
@@ -62,7 +63,7 @@ const Model = ({ name, index, mats }: { name: string; index: number; mats: THREE
       }
     })
     return c
-  }, [scene, mats])
+  }, [scene, mats, ground])
   return <primitive object={obj} position={[index * SPACING, 0, 0]} />
 }
 
@@ -77,9 +78,17 @@ const Rig = ({ mode }: { mode: Mode }) => {
   const tmp = useMemo(() => new THREE.Color(), [])
   const look = useMemo(() => new THREE.Vector3(), [])
   const cam = camera as THREE.PerspectiveCamera
+  const dome = useRef<THREE.Mesh>(null)
+  const domeMat = useMemo(() => new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color(NIGHT.top) }, hor: { value: new THREE.Color(NIGHT.sky) } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 hor; varying vec3 vD; void main(){ float h = smoothstep(0.0, 0.55, vD.y); gl_FragColor = vec4(mix(hor, top, h), 1.0); }',
+  }), [])
+  const groundMats = useMemo<THREE.MeshStandardMaterial[]>(() => [], [])
 
   useEffect(() => {
-    scene.background = bg
+    scene.background = null
     scene.fog = new THREE.Fog(bg, 60, 420)
   }, [scene, bg])
 
@@ -90,7 +99,9 @@ const Rig = ({ mode }: { mode: Mode }) => {
     const i = Math.floor(f), t = f - i
     const s = shots[i]
     const ease = t * t * (3 - 2 * t)
+    const push = cam.aspect < 1 ? BEATS[i].push ?? 0 : 0
     cam.position.lerpVectors(s.start, s.end, ease)
+    if (push) cam.position.addScaledVector(s.dir, push)
     look.copy(cam.position).addScaledVector(s.dir, 30)
     cam.lookAt(look)
     // keep the 16:9 horizontal coverage on narrower screens
@@ -103,13 +114,17 @@ const Rig = ({ mode }: { mode: Mode }) => {
     const c = cur.current
     const k = Math.min(1, dt * 1.5)
     cur.current = {
-      sky: target.sky, fog: target.fog, sunColor: target.sunColor,
+      sky: target.sky, top: target.top, ground: target.ground, fog: target.fog, sunColor: target.sunColor,
       amb: c.amb + (target.amb - c.amb) * k, sun: c.sun + (target.sun - c.sun) * k,
       windows: c.windows + (target.windows - c.windows) * k,
     }
     bg.lerp(tmp.set(target.sky), k)
     fogc.lerp(tmp.set(target.fog), k)
     if (scene.fog) (scene.fog as THREE.Fog).color.copy(fogc)
+    domeMat.uniforms.hor.value.lerp(tmp.set(target.sky), k)
+    domeMat.uniforms.top.value.lerp(tmp.set(target.top), k)
+    if (dome.current) dome.current.position.copy(cam.position)
+    for (const g of groundMats) { g.color.lerp(tmp.set(target.ground), k); g.emissive.copy(g.color); g.emissiveIntensity = 0.9 }
     if (amb.current) amb.current.intensity = cur.current.amb
     if (sun.current) { sun.current.intensity = cur.current.sun; sun.current.color.set(cur.current.sunColor) }
     for (const m of mats) m.emissiveIntensity = (m.userData.base as number) * cur.current.windows
@@ -118,8 +133,9 @@ const Rig = ({ mode }: { mode: Mode }) => {
   return (
     <>
       <ambientLight ref={amb} intensity={0.35} />
+      <mesh ref={dome} renderOrder={-1} frustumCulled={false}><sphereGeometry args={[800, 24, 16]} /><primitive object={domeMat} attach="material" /></mesh>
       <directionalLight ref={sun} position={[40, 80, 30]} intensity={0.15} />
-      {MODELS.map((m, idx) => <Model key={m} name={m} index={idx} mats={mats} />)}
+      {MODELS.map((m, idx) => <Model key={m} name={m} index={idx} mats={mats} ground={groundMats} />)}
     </>
   )
 }
