@@ -115,7 +115,7 @@ const Monitor = () => {
     const c = document.createElement('canvas'); c.width = c.height = 128
     const g = c.getContext('2d')!
     const r = g.createRadialGradient(64, 64, 0, 64, 64, 64)
-    r.addColorStop(0, 'rgba(0,0,0,0.55)'); r.addColorStop(0.5, 'rgba(0,0,0,0.25)'); r.addColorStop(1, 'rgba(0,0,0,0)')
+    for (let i = 0; i <= 8; i++) { const t = i / 8; r.addColorStop(t, `rgba(0,0,0,${(0.42 * Math.exp(-4.5 * t * t) * (1 - t * t)).toFixed(3)})`) }
     g.fillStyle = r; g.fillRect(0, 0, 128, 128)
     return new THREE.CanvasTexture(c)
   }, [])
@@ -139,7 +139,7 @@ const Monitor = () => {
       <mesh position={[0, 0, 0.02]}><planeGeometry args={[3.2, 1.95]} /><meshBasicMaterial map={scr.tex} toneMapped={false} /></mesh>
       <mesh position={[0, -1.62, -0.1]} geometry={neck}><meshStandardMaterial color="#222a32" roughness={0.45} metalness={0.4} /></mesh>
       <mesh position={[0, -2.15, -0.05]} geometry={base}><meshStandardMaterial color="#1a2026" roughness={0.5} metalness={0.4} /></mesh>
-      <mesh position={[0, -2.17, -0.05]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[3.4, 1.9]} /><meshBasicMaterial map={shadowTex} transparent depthWrite={false} toneMapped={false} /></mesh>
+      <mesh position={[0, -2.17, -0.05]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[2.4, 1.3]} /><meshBasicMaterial map={shadowTex} transparent depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} fog={false} /></mesh>
       <pointLight position={[0, 0, 3]} intensity={14} color="#5d7cff" distance={14} />
     </group>
   )
