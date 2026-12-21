@@ -337,13 +337,13 @@ const Road = () => {
   const ground = useRef<THREE.MeshStandardMaterial>(null)
   const lane = useRef<THREE.MeshStandardMaterial>(null)
   useFrame(() => {
-    if (ground.current) mixC(ground.current.color, '#8f9dae', '#070a18', sky.n)
-    if (lane.current) mixC(lane.current.color, '#58636f', '#0c1126', sky.n)
+    if (ground.current) mixC(ground.current.color, '#c9d3de', '#070a18', sky.n)
+    if (lane.current) mixC(lane.current.color, '#7c8796', '#0c1126', sky.n)
   })
   return (
   <group>
-    <mesh position={[0, -2.2, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[900, 900]} /><meshStandardMaterial ref={ground} color="#8f9dae" roughness={0.6} /></mesh>
-    <mesh position={[0, -2.19, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[18, 700]} /><meshStandardMaterial ref={lane} color="#58636f" roughness={0.5} /></mesh>
+    <mesh position={[0, -2.2, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[900, 900]} /><meshStandardMaterial ref={ground} color="#c9d3de" roughness={0.6} /></mesh>
+    <mesh position={[0, -2.19, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[18, 700]} /><meshStandardMaterial ref={lane} color="#7c8796" roughness={0.5} /></mesh>
     {[-0.4, 0.4].map((x) => <mesh key={x} position={[x, -2.18, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.1, 700]} /><meshBasicMaterial color="#ffc857" toneMapped={false} /></mesh>)}
     {[-9, 9].map((x) => <mesh key={x} position={[x, -2.18, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.12, 700]} /><meshBasicMaterial color="#7fd0ff" toneMapped={false} /></mesh>)}
   </group>
@@ -464,7 +464,7 @@ const SkyBodies = () => {
     const ts = sstep(0, 0.52, n)
     const portrait = size.width / size.height < 1
     const sx = portrait ? -78 : -235
-    sun.current!.position.set(sx + 40 * ts, (portrait ? 92 : 66) - (portrait ? 130 : 104) * ts, -430)
+    sun.current!.position.set(sx + 40 * ts, (portrait ? 92 : 50) - (portrait ? 130 : 88) * ts, -430)
     const sc = 1 + 0.55 * sstep(0.15, 0.5, n)
     sun.current!.scale.setScalar(sc)
     mixC((sun.current!.material as THREE.MeshBasicMaterial).color, '#ffffff', '#ff8a3c', sstep(0.12, 0.5, n))

@@ -42,6 +42,7 @@ const paintSky = (n: number) => {
   st.setProperty('--wd-fg2', `rgb(${mixRgb([46, 58, 92], [201, 211, 245], t)})`)
   st.setProperty('--wd-link', `rgb(${mixRgb([176, 112, 0], [255, 200, 87], t)})`)
   st.setProperty('--wd-scrim', mixRgb([236, 242, 250], [7, 11, 28], t))
+  st.setProperty('--wd-scrim-a', String(0.5 + 0.36 * t))
   st.setProperty('--wd-logo-day', String(1 - t))
   st.setProperty('--wd-logo-night', String(t))
 }
