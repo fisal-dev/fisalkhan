@@ -17,3 +17,5 @@
 .sc-card a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .fb{max-width:720px;margin:0 auto;padding:48px 24px;background:#1a2a55;color:#eef2ff;font-family:'Inter Variable',system-ui,sans-serif;min-height:100vh}
 .fb a{color:#f5c35a}.fb .kicker{color:#f5c35a;font-size:13px;margin:24px 0 0}
+.sc-top::before{content:'';position:absolute;inset:0 0 -24px;z-index:-1;background:linear-gradient(#050a1ecc,#050a1e00);pointer-events:none}
+.sc-card::before{content:'';position:absolute;inset:-48px -40px -40px -40px;z-index:-1;background:radial-gradient(ellipse at 30% 60%,#050a1e99,#050a1e00 70%);pointer-events:none}
