@@ -55,7 +55,7 @@ const SiteApp = () => {
   return (
     <div className="st">
       <header className="st-nav">
-        <span className="st-logo">Fisal Khan</span>
+        <img className="st-logo" src="/assets/brand/fisal-nav-dark.svg" alt="Fisal Khan" width="172" height="79" />
         <nav aria-label="Sections">
           <a href="#work">Work</a>
           <a href="#how">How I work</a>
