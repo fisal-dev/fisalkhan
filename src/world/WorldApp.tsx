@@ -12,9 +12,9 @@ const BEATS: Beat[] = [
   { from: -1, to: 0.1, hero: true, title: 'Landing pages that load fast and track every click.',
     lines: ["I'm Fisal, a React and full stack developer at ADX Media in Bengaluru. I build pages for businesses that run ads."] },
   { from: 0.15, to: 0.235, title: 'Every page starts here.', lines: ['A brief, a design, then code.'] },
-  { from: 0.262, to: 0.5, title: 'The stack I build with',
+  { from: 0.262, to: 0.478, title: 'The stack I build with',
     lines: ['React, Vite, TypeScript and Tailwind on the front. Node and MongoDB behind it.', 'GTM, Meta Pixel and Razorpay for tracking and payments.'] },
-  { from: 0.58, to: 0.87, title: 'Built at ADX Media', links: CLIENT_WORK, zBefore: true },
+  { from: 0.478, to: 0.87, title: 'Built at ADX Media', links: CLIENT_WORK, zBefore: true },
   { from: 0.5, to: 0.87, title: 'Built on my own', links: OWN_WORK, zAfter: true },
   { from: 0.93, to: 2, title: 'Start a project', contact: true },
 ]
