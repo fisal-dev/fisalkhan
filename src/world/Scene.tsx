@@ -1,0 +1,298 @@
+import { useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Bloom, EffectComposer } from '@react-three/postprocessing'
+import { LOGOS } from '../screen/logos'
+import { CLIENT_WORK, OWN_WORK, type Project } from './data'
+
+export const prog = { target: 0, p: 0 }
+
+const FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif'
+const NIGHT = '#070b1c'
+const ALL = [...CLIENT_WORK, ...OWN_WORK]
+const GANTRY_Z0 = -86
+const GANTRY_STEP = 16
+
+type Key = { p: number; pos: [number, number, number]; look: [number, number, number] }
+const KEYS: Key[] = [
+  { p: 0,    pos: [0.6, 0.25, 8.2],  look: [-1.1, -0.35, 0] },
+  { p: 0.17, pos: [0.2, 0.05, 3.4],  look: [0, 0, 0] },
+  { p: 0.25, pos: [0, 0, 0.4],       look: [0, 0, -6] },
+  { p: 0.30, pos: [0, 0, -6],        look: [0, 0, -20] },
+  { p: 0.50, pos: [0, 0, -52],       look: [0, 0, -70] },
+  { p: 0.56, pos: [0, 2.4, -76],     look: [0, 3, -100] },
+  { p: 0.88, pos: [0, 3.2, -262],    look: [0, 4, -290] },
+  { p: 1,    pos: [0, 8, -266],      look: [0, 10, -330] },
+]
+const posCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k.pos)), false, 'catmullrom', 0.5)
+const lookCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k.look)), false, 'catmullrom', 0.5)
+
+const canvasTex = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) => {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h
+  const ctx = cv.getContext('2d')!
+  draw(ctx)
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
+  return { tex: t, ctx, cv }
+}
+
+/* ---------- monitor ---------- */
+const CODE = [0.42, 0.3, 0.55, 0.22, 0.48, 0.34, 0.6, 0.26, 0.4, 0.52, 0.3, 0.45]
+const drawScreen = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number) => {
+  ctx.fillStyle = '#0a1230'; ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = '#121d44'; ctx.fillRect(0, 0, w, 64)
+  ;['#ff6b6b', '#ffd166', '#5ee6a8'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(40 + i * 34, 32, 9, 0, 7); ctx.fill() })
+  // code, typed line by line
+  CODE.forEach((len, i) => {
+    const frac = Math.min(Math.max(t * (CODE.length + 2) - i, 0), 1)
+    const y = 120 + i * 52
+    const indent = [0, 0, 1, 1, 2, 2, 1, 2, 2, 1, 1, 0][i] * 36
+    ctx.fillStyle = i % 5 === 1 ? '#ffc857' : i % 4 === 0 ? '#7fd0ff' : '#dfe6ff'
+    ctx.fillRect(52 + indent, y, len * 560 * frac, 14)
+  })
+  // the page being built on the right
+  const k = Math.min(Math.max((t - 0.55) / 0.4, 0), 1)
+  if (k > 0) {
+    const x = 740, y = 112, pw = w - x - 52, ph = h - y - 56
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, pw, ph * k); ctx.clip()
+    ctx.fillStyle = '#eceef0'; ctx.fillRect(x, y, pw, ph)
+    ctx.fillStyle = '#0f1317'; ctx.font = `700 54px ${FONT}`
+    ;['Landing pages', 'that load fast', 'and track', 'every click.'].forEach((l, i) => ctx.fillText(l, x + 36, y + 96 + i * 60))
+    ctx.fillStyle = '#2b45ff'; ctx.fillRect(x + 36, y + 360, 200, 56)
+    ctx.fillStyle = '#fff'; ctx.font = `600 24px ${FONT}`; ctx.fillText('Email Fisal', x + 64, y + 396)
+    ctx.restore()
+  }
+}
+
+const Monitor = () => {
+  const group = useRef<THREE.Group>(null)
+  const pointer = useRef({ x: 0, y: 0 })
+  const W = 1312, H = 800
+  const scr = useMemo(() => canvasTex(W, H, (c) => drawScreen(c, W, H, 0)), [])
+  const t0 = useRef(performance.now())
+  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
+
+  useEffect(() => {
+    const move = (e: PointerEvent) => { pointer.current.x = (e.clientX / innerWidth) * 2 - 1; pointer.current.y = (e.clientY / innerHeight) * 2 - 1 }
+    addEventListener('pointermove', move)
+    document.fonts.load(`700 54px ${FONT}`).then(() => { t0.current = performance.now() })
+    return () => removeEventListener('pointermove', move)
+  }, [])
+
+  const lastT = useRef(-1)
+  useFrame(({ camera }, dt) => {
+    const g = group.current!
+    g.visible = camera.position.z > 0.25
+    const t = reduced ? 1 : Math.min((performance.now() - t0.current) / 4200, 1)
+    if (t !== lastT.current) { drawScreen(scr.ctx, W, H, t); scr.tex.needsUpdate = true; lastT.current = t }
+    const hero = prog.p < 0.12
+    const tx = reduced || !hero ? 0 : pointer.current.x * 0.2
+    const ty = reduced || !hero ? 0 : pointer.current.y * 0.09
+    g.rotation.y += (tx - g.rotation.y) * Math.min(1, dt * 3)
+    g.rotation.x += (ty - g.rotation.x) * Math.min(1, dt * 3)
+  })
+
+  return (
+    <group ref={group}>
+      <mesh position={[0, 0, -0.06]}><boxGeometry args={[3.42, 2.17, 0.14]} /><meshStandardMaterial color="#0f1317" roughness={0.45} metalness={0.3} /></mesh>
+      <mesh position={[0, 0, 0.02]}><planeGeometry args={[3.2, 1.95]} /><meshBasicMaterial map={scr.tex} toneMapped={false} /></mesh>
+      <mesh position={[0, -1.45, -0.18]}><boxGeometry args={[0.36, 0.62, 0.1]} /><meshStandardMaterial color="#1a2026" roughness={0.5} metalness={0.4} /></mesh>
+      <mesh position={[0, -1.78, -0.05]}><boxGeometry args={[1.5, 0.08, 0.7]} /><meshStandardMaterial color="#1a2026" roughness={0.5} metalness={0.4} /></mesh>
+      <pointLight position={[0, 0, 3]} intensity={14} color="#5d7cff" distance={14} />
+    </group>
+  )
+}
+
+/* ---------- tunnel ---------- */
+const badge = (name: string, color: string, d: string) => {
+  const { tex } = canvasTex(512, 640, (c) => {
+    c.fillStyle = '#0d1530'; c.beginPath(); c.roundRect(8, 8, 496, 624, 36); c.fill()
+    c.strokeStyle = color; c.globalAlpha = 0.55; c.lineWidth = 4; c.stroke(); c.globalAlpha = 1
+    c.save(); c.translate(256 - 120, 110); c.scale(10, 10); c.fillStyle = color; c.fill(new Path2D(d)); c.restore()
+    c.fillStyle = '#fff'; c.font = `700 58px ${FONT}`; c.textAlign = 'center'; c.fillText(name, 256, 520)
+  })
+  return tex
+}
+
+const Tunnel = () => {
+  const badges = useMemo(() => LOGOS.map((l) => badge(l.name, l.color, l.d)), [])
+  useEffect(() => { document.fonts.load(`700 58px ${FONT}`).then(() => LOGOS.forEach((l, i) => { void l; badges[i].needsUpdate = true })) }, [badges])
+  const rings = Array.from({ length: 14 }, (_, i) => -4 - i * 4.5)
+  return (
+    <group>
+      {rings.map((z, i) => (
+        <mesh key={z} position={[0, 0, z]}>
+          <torusGeometry args={[4.6, 0.07, 12, 120]} />
+          <meshBasicMaterial color={i % 3 === 0 ? '#ffc857' : '#7fd0ff'} toneMapped={false} />
+        </mesh>
+      ))}
+      {badges.map((tex, i) => {
+        const side = i % 2 ? 1 : -1
+        return (
+          <mesh key={i} position={[side * 3.1, 0.2 + (i % 3) * 0.35 - 0.3, -11 - i * 8.5]} rotation={[0, -side * 0.38, 0]}>
+            <planeGeometry args={[2.4, 3]} /><meshBasicMaterial map={tex} toneMapped={false} transparent />
+          </mesh>
+        )
+      })}
+      <mesh position={[0, -2.15, -34]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[7, 80]} /><meshBasicMaterial color="#0b1230" /></mesh>
+    </group>
+  )
+}
+
+/* ---------- city ---------- */
+const windowShader = (mat: THREE.MeshStandardMaterial) => {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 wp4 = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          wp4 = instanceMatrix * wp4;
+        #endif
+        wp4 = modelMatrix * wp4; vWP = wp4.xyz;
+        vec3 wn = objectNormal;
+        #ifdef USE_INSTANCING
+          wn = mat3(instanceMatrix) * wn;
+        #endif
+        vWN = normalize(mat3(modelMatrix) * wn);`)
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vWP; varying vec3 vWN;
+        float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (abs(vWN.y) < 0.5) {
+          float u = abs(vWN.x) > 0.5 ? vWP.z : vWP.x;
+          vec2 cell = vec2(floor(u / 1.3), floor((vWP.y + 2.0) / 1.9));
+          vec2 f = vec2(fract(u / 1.3), fract((vWP.y + 2.0) / 1.9));
+          float on = step(0.52, h21(cell + floor(vWP.x * 0.013) * 7.0));
+          float inside = step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.75);
+          vec3 col = mix(vec3(0.55, 0.78, 1.0), vec3(1.0, 0.78, 0.38), step(0.55, h21(cell.yx + 3.0)));
+          totalEmissiveRadiance += col * on * inside * 1.7;
+        }`)
+  }
+}
+
+const City = () => {
+  const ref = useRef<THREE.InstancedMesh>(null)
+  const mat = useMemo(() => { const m = new THREE.MeshStandardMaterial({ color: '#0e1530', roughness: 0.8 }); windowShader(m); return m }, [])
+  useEffect(() => {
+    const m = ref.current!
+    const o = new THREE.Object3D()
+    let s = 7
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
+    for (let i = 0; i < 320; i++) {
+      const side = rnd() < 0.5 ? -1 : 1
+      const w = 5 + rnd() * 9, d = 5 + rnd() * 9
+      const x = side * (11 + w / 2 + rnd() * 60)
+      const z = -(66 + rnd() * 290)
+      const h = 12 + rnd() * rnd() * 70 + Math.min(Math.abs(x) * 0.25, 18)
+      const hide = z < -280 && Math.abs(x) < 34
+      o.position.set(x, hide ? -500 : -2 + h / 2, z); o.scale.set(w, h, d); o.updateMatrix(); m.setMatrixAt(i, o.matrix)
+    }
+    m.instanceMatrix.needsUpdate = true
+  }, [])
+  return <instancedMesh ref={ref} args={[undefined, undefined, 320]} material={mat}><boxGeometry args={[1, 1, 1]} /></instancedMesh>
+}
+
+const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) => {
+  const sign = useMemo(() => canvasTex(1024, 256, (c) => { c.clearRect(0, 0, 1024, 256) }), [])
+  const draw = () => {
+    const c = sign.ctx
+    c.clearRect(0, 0, 1024, 256)
+    c.fillStyle = '#0b1230'; c.beginPath(); c.roundRect(4, 4, 1016, 248, 28); c.fill()
+    c.strokeStyle = '#ffc857'; c.lineWidth = 6; c.stroke()
+    c.fillStyle = '#fff'; c.font = `700 104px ${FONT}`; c.textAlign = 'center'; c.fillText(project.name, 512, 142)
+    c.fillStyle = '#9fb2e8'; c.font = `500 44px ${FONT}`; c.fillText(project.host, 512, 212)
+    sign.tex.needsUpdate = true
+  }
+  useEffect(() => { draw(); document.fonts.load(`700 104px ${FONT}`).then(draw) }, []) // eslint-disable-line
+  const x = i % 2 ? 3.6 : -3.6
+  const y = 7.5 + (i % 3) * 1.6
+  return (
+    <group position={[x, y, z]}>
+      <mesh
+        onClick={() => window.open(project.href, '_blank', 'noopener')}
+        onPointerOver={() => { document.body.style.cursor = 'pointer' }}
+        onPointerOut={() => { document.body.style.cursor = '' }}
+      >
+        <planeGeometry args={[9, 2.25]} /><meshBasicMaterial map={sign.tex} toneMapped={false} transparent fog={false} />
+      </mesh>
+    </group>
+  )
+}
+
+const Road = () => (
+  <group>
+    <mesh position={[0, -2.2, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[900, 900]} /><meshStandardMaterial color="#070a18" roughness={0.6} /></mesh>
+    <mesh position={[0, -2.19, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[18, 700]} /><meshStandardMaterial color="#0c1126" roughness={0.5} /></mesh>
+    {[-0.4, 0.4].map((x) => <mesh key={x} position={[x, -2.18, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.1, 700]} /><meshBasicMaterial color="#ffc857" toneMapped={false} /></mesh>)}
+    {[-9, 9].map((x) => <mesh key={x} position={[x, -2.18, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.12, 700]} /><meshBasicMaterial color="#7fd0ff" toneMapped={false} /></mesh>)}
+  </group>
+)
+
+const NameSign = () => {
+  const s = useMemo(() => canvasTex(2048, 512, () => {}), [])
+  const draw = () => {
+    const c = s.ctx
+    c.clearRect(0, 0, 2048, 512)
+    c.fillStyle = '#ffffff'; c.font = `700 250px ${FONT}`; c.textAlign = 'center'; c.fillText('Fisal Khan', 1024, 270)
+    c.fillStyle = '#ffc857'; c.font = `500 84px ${FONT}`; c.fillText('React and full stack developer', 1024, 420)
+    s.tex.needsUpdate = true
+  }
+  useEffect(() => { draw(); document.fonts.load(`700 250px ${FONT}`).then(draw) }, []) // eslint-disable-line
+  return (
+    <mesh position={[0, 11, -312]}><planeGeometry args={[40, 10]} /><meshBasicMaterial map={s.tex} toneMapped={false} transparent fog={false} /></mesh>
+  )
+}
+
+const Gate = ({ children }: { children: React.ReactNode }) => {
+  const ref = useRef<THREE.Group>(null)
+  useFrame(({ camera }) => { ref.current!.visible = camera.position.z < 1 })
+  return <group ref={ref}>{children}</group>
+}
+
+/* ---------- rig ---------- */
+const Rig = () => {
+  const { camera, scene, size } = useThree()
+  useEffect(() => { scene.background = new THREE.Color(NIGHT); scene.fog = new THREE.FogExp2(NIGHT, 0.0105) }, [scene])
+  const lp = useMemo(() => new THREE.Vector3(), [])
+  const ll = useMemo(() => new THREE.Vector3(), [])
+  useFrame((_, dt) => {
+    prog.p += (prog.target - prog.p) * Math.min(1, dt * 4)
+    const p = Math.min(Math.max(prog.p, 0), 1)
+    let i = 0
+    while (i < KEYS.length - 2 && p > KEYS[i + 1].p) i++
+    const f = Math.min(Math.max((p - KEYS[i].p) / (KEYS[i + 1].p - KEYS[i].p), 0), 1)
+    const t = (i + f) / (KEYS.length - 1)
+    posCurve.getPoint(t, lp); lookCurve.getPoint(t, ll)
+    if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * (p / 0.2); ll.x *= k; lp.x *= k }
+    camera.position.copy(lp); camera.lookAt(ll)
+    const cam = camera as THREE.PerspectiveCamera
+    const fov = size.width / size.height < 1 ? 62 : 40
+    if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix() }
+  })
+  return null
+}
+
+const Scene = () => (
+  <Canvas dpr={[1, innerWidth < 700 ? 1 : 1.6]} camera={{ fov: 40, near: 0.1, far: 700, position: [0.9, 0.25, 9.6] }} gl={{ antialias: true, powerPreference: 'high-performance' }}>
+    <Rig />
+    <ambientLight intensity={0.9} color="#6f86d6" />
+    <directionalLight position={[20, 40, 10]} intensity={0.6} color="#9db4ff" />
+    <Monitor />
+    <Road />
+    <gridHelper args={[500, 250, '#1d2d63', '#111b42']} position={[0, -2.19, -120]} />
+    <Gate>
+      <Tunnel />
+      <City />
+      {ALL.map((p, i) => <Gantry key={p.name} project={p} z={GANTRY_Z0 - i * GANTRY_STEP} i={i} />)}
+      <NameSign />
+    </Gate>
+    {innerWidth >= 900 && (
+      <EffectComposer multisampling={0}>
+        <Bloom intensity={0.5} luminanceThreshold={0.9} luminanceSmoothing={0.2} mipmapBlur />
+      </EffectComposer>
+    )}
+  </Canvas>
+)
+
+export default Scene
