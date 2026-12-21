@@ -7,8 +7,22 @@ import { CLIENT_WORK, OWN_WORK, type Project } from './data'
 
 export const prog = { target: 0, p: 0, z: 0 }
 
+// the journey runs from morning to night: 0 is day, 1 is full night
+export const sstep = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t) }
+export const nightAt = (p: number) => (p < 0.3 ? 0.55 * sstep(0.08, 0.3, p) : 0.55 + 0.45 * sstep(0.3, 0.5, p))
+const sky = { n: 0 }
+const SKY: [number, string][] = [[0, '#b7d3f0'], [0.35, '#f2b57a'], [0.65, '#2b3b6e'], [1, '#070b1c']]
+const tmpA = new THREE.Color()
+const tmpB = new THREE.Color()
+const mixC = (out: THREE.Color, day: string, night: string, n: number) => out.set(day).lerp(tmpB.set(night), n)
+const ramp = (n: number, out: THREE.Color) => {
+  let i = 0
+  while (i < SKY.length - 2 && n > SKY[i + 1][0]) i++
+  const f = Math.min(Math.max((n - SKY[i][0]) / (SKY[i + 1][0] - SKY[i][0]), 0), 1)
+  return out.set(SKY[i][1]).lerp(tmpA.set(SKY[i + 1][1]), f)
+}
+
 const FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif'
-const NIGHT = '#070b1c'
 const ALL = [...CLIENT_WORK, ...OWN_WORK]
 const GANTRY_Z0 = -86
 const GANTRY_STEP = 16
@@ -151,6 +165,8 @@ const Badge = ({ tex, i }: { tex: THREE.Texture; i: number }) => {
 const Tunnel = () => {
   const badges = useMemo(() => LOGOS.map((l) => badge(l.name, l.color, l.d)), [])
   useEffect(() => { document.fonts.load(`700 58px ${FONT}`).then(() => LOGOS.forEach((l, i) => { void l; badges[i].needsUpdate = true })) }, [badges])
+  const floor = useRef<THREE.MeshBasicMaterial>(null)
+  useFrame(() => { if (floor.current) mixC(floor.current.color, '#3e4757', '#0b1230', sky.n) })
   const rings = Array.from({ length: 14 }, (_, i) => -4 - i * 4.5)
   return (
     <group>
@@ -161,7 +177,7 @@ const Tunnel = () => {
         </mesh>
       ))}
       {badges.map((tex, i) => <Badge key={i} tex={tex} i={i} />)}
-      <mesh position={[0, -2.15, -34]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[7, 80]} /><meshBasicMaterial color="#0b1230" /></mesh>
+      <mesh position={[0, -2.15, -34]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[7, 80]} /><meshBasicMaterial ref={floor} color="#3e4757" /></mesh>
     </group>
   )
 }
@@ -169,6 +185,7 @@ const Tunnel = () => {
 /* ---------- city ---------- */
 const windowShader = (mat: THREE.MeshStandardMaterial) => {
   mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uNight = mat.userData.uNight
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -184,7 +201,7 @@ const windowShader = (mat: THREE.MeshStandardMaterial) => {
         vWN = normalize(mat3(modelMatrix) * wn);`)
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vWP; varying vec3 vWN;
+        varying vec3 vWP; varying vec3 vWN; uniform float uNight;
         float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (abs(vWN.y) < 0.5) {
@@ -194,7 +211,7 @@ const windowShader = (mat: THREE.MeshStandardMaterial) => {
           float on = step(0.52, h21(cell + floor(vWP.x * 0.013) * 7.0));
           float inside = step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.75);
           vec3 col = mix(vec3(0.55, 0.78, 1.0), vec3(1.0, 0.78, 0.38), step(0.55, h21(cell.yx + 3.0)));
-          totalEmissiveRadiance += col * on * inside * 1.7;
+          totalEmissiveRadiance += col * on * inside * 1.7 * uNight;
         }`)
   }
 }
@@ -204,7 +221,8 @@ const City = () => {
   const crown = useRef<THREE.InstancedMesh>(null)
   const mast = useRef<THREE.InstancedMesh>(null)
   const beacon = useRef<THREE.InstancedMesh>(null)
-  const mat = useMemo(() => { const m = new THREE.MeshStandardMaterial({ color: '#0e1530', roughness: 0.8 }); windowShader(m); return m }, [])
+  const mat = useMemo(() => { const m = new THREE.MeshStandardMaterial({ color: '#cfd6e2', roughness: 0.8 }); m.userData.uNight = { value: 0 }; windowShader(m); return m }, [])
+  useFrame(() => { mat.userData.uNight.value = sstep(0.35, 0.8, sky.n); mixC(mat.color, '#cfd6e2', '#0e1530', sky.n) })
   useEffect(() => {
     const o = new THREE.Object3D()
     let s = 7
@@ -290,14 +308,22 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
   )
 }
 
-const Road = () => (
+const Road = () => {
+  const ground = useRef<THREE.MeshStandardMaterial>(null)
+  const lane = useRef<THREE.MeshStandardMaterial>(null)
+  useFrame(() => {
+    if (ground.current) mixC(ground.current.color, '#8f9dae', '#070a18', sky.n)
+    if (lane.current) mixC(lane.current.color, '#58636f', '#0c1126', sky.n)
+  })
+  return (
   <group>
-    <mesh position={[0, -2.2, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[900, 900]} /><meshStandardMaterial color="#070a18" roughness={0.6} /></mesh>
-    <mesh position={[0, -2.19, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[18, 700]} /><meshStandardMaterial color="#0c1126" roughness={0.5} /></mesh>
+    <mesh position={[0, -2.2, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[900, 900]} /><meshStandardMaterial ref={ground} color="#8f9dae" roughness={0.6} /></mesh>
+    <mesh position={[0, -2.19, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[18, 700]} /><meshStandardMaterial ref={lane} color="#58636f" roughness={0.5} /></mesh>
     {[-0.4, 0.4].map((x) => <mesh key={x} position={[x, -2.18, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.1, 700]} /><meshBasicMaterial color="#ffc857" toneMapped={false} /></mesh>)}
     {[-9, 9].map((x) => <mesh key={x} position={[x, -2.18, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.12, 700]} /><meshBasicMaterial color="#7fd0ff" toneMapped={false} /></mesh>)}
   </group>
-)
+  )
+}
 
 const NameSign = () => {
   const s = useMemo(() => canvasTex(2048, 512, () => {}), [])
@@ -332,7 +358,7 @@ const Gate = ({ children }: { children: React.ReactNode }) => {
 /* ---------- rig ---------- */
 const Rig = () => {
   const { camera, scene, size } = useThree()
-  useEffect(() => { scene.background = new THREE.Color(NIGHT); scene.fog = new THREE.FogExp2(NIGHT, 0.0105) }, [scene])
+  useEffect(() => { scene.background = new THREE.Color(SKY[0][1]); scene.fog = new THREE.FogExp2(SKY[0][1], 0.006) }, [scene])
   const lp = useMemo(() => new THREE.Vector3(), [])
   const ll = useMemo(() => new THREE.Vector3(), [])
   useFrame((_, dt) => {
@@ -345,6 +371,10 @@ const Rig = () => {
     posCurve.getPoint(t, lp); lookCurve.getPoint(t, ll)
     if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * (p / 0.2); ll.x *= k; lp.x *= k }
     camera.position.copy(lp); camera.lookAt(ll); prog.z = lp.z
+    sky.n = nightAt(p)
+    if (scene.background instanceof THREE.Color && scene.fog instanceof THREE.FogExp2) {
+      ramp(sky.n, scene.background); scene.fog.color.copy(scene.background); scene.fog.density = 0.006 + 0.0045 * sky.n
+    }
     const cam = camera as THREE.PerspectiveCamera
     const fov = size.width / size.height < 1 ? 62 : 40
     if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix() }
@@ -352,14 +382,40 @@ const Rig = () => {
   return null
 }
 
+const Env = () => {
+  const amb = useRef<THREE.AmbientLight>(null)
+  const dir = useRef<THREE.DirectionalLight>(null)
+  const grid = useRef<THREE.GridHelper>(null)
+  const sun = useRef<THREE.Mesh>(null)
+  useFrame(() => {
+    const n = sky.n
+    amb.current!.intensity = 1.15 - 0.25 * n; mixC(amb.current!.color, '#ffffff', '#6f86d6', n)
+    dir.current!.intensity = 1.5 - 0.9 * n; mixC(dir.current!.color, '#fff0d4', '#9db4ff', n)
+    const g = grid.current!.material as THREE.LineBasicMaterial; g.transparent = true; g.opacity = 0.2 + 0.8 * n
+    const set = sstep(0, 0.75, n)
+    const s = sun.current!
+    s.position.y = 44 - 54 * set; s.visible = set < 0.98
+    mixC((s.material as THREE.MeshBasicMaterial).color, '#fff3cf', '#ff9a4d', sstep(0.15, 0.7, n))
+  })
+  return (
+    <>
+      <ambientLight ref={amb} intensity={1.15} color="#ffffff" />
+      <directionalLight ref={dir} position={[20, 40, 10]} intensity={1.5} color="#fff0d4" />
+      <gridHelper ref={grid} args={[500, 250, '#1d2d63', '#111b42']} position={[0, -2.19, -120]} />
+      <mesh ref={sun} position={[-110, 44, -420]}><circleGeometry args={[26, 48]} /><meshBasicMaterial color="#fff3cf" toneMapped={false} fog={false} /></mesh>
+    </>
+  )
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const BloomFx = () => { const r = useRef<any>(null); useFrame(() => { if (r.current) r.current.intensity = 0.12 + 0.38 * sky.n }); return <Bloom ref={r} intensity={0.12} luminanceThreshold={0.9} luminanceSmoothing={0.2} mipmapBlur /> }
+
 const Scene = () => (
   <Canvas dpr={[1, innerWidth < 700 ? 2 : Math.min(1.6, 2560 / innerWidth)]} camera={{ fov: 40, near: 0.1, far: 700, position: [0.9, 0.25, 9.6] }} gl={{ antialias: devicePixelRatio < 1.5, powerPreference: 'high-performance' }}>
     <Rig />
-    <ambientLight intensity={0.9} color="#6f86d6" />
-    <directionalLight position={[20, 40, 10]} intensity={0.6} color="#9db4ff" />
+    <Env />
     <Monitor />
     <Road />
-    <gridHelper args={[500, 250, '#1d2d63', '#111b42']} position={[0, -2.19, -120]} />
     <Gate>
       <Tunnel />
       <City />
@@ -368,7 +424,7 @@ const Scene = () => (
     </Gate>
     {innerWidth >= 900 && (
       <EffectComposer multisampling={0}>
-        <Bloom intensity={0.5} luminanceThreshold={0.9} luminanceSmoothing={0.2} mipmapBlur />
+        <BloomFx />
       </EffectComposer>
     )}
   </Canvas>

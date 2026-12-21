@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import '@fontsource-variable/schibsted-grotesk'
 import './world.css'
 import { CLIENT_WORK, CONTACT, OWN_WORK, type Project } from './data'
-import { prog } from './Scene'
+import { nightAt, prog, sstep } from './Scene'
 
 const Scene = lazy(() => import('./Scene'))
 
@@ -29,6 +29,19 @@ const win = (p: number, a: number, b: number) => {
   return Math.min(1, (p - (a - e)) / (2 * e), ((b + e) - p) / (2 * e))
 }
 
+const mixRgb = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(' ')
+// text, scrim and logo follow the sky: dark ink by day, white at night
+const paintSky = (n: number) => {
+  const t = sstep(0.3, 0.55, n)
+  const st = document.documentElement.style
+  st.setProperty('--wd-fg', `rgb(${mixRgb([11, 18, 48], [255, 255, 255], t)})`)
+  st.setProperty('--wd-fg2', `rgb(${mixRgb([46, 58, 92], [201, 211, 245], t)})`)
+  st.setProperty('--wd-link', `rgb(${mixRgb([176, 112, 0], [255, 200, 87], t)})`)
+  st.setProperty('--wd-scrim', mixRgb([236, 242, 250], [7, 11, 28], t))
+  st.setProperty('--wd-logo-day', String(1 - t))
+  st.setProperty('--wd-logo-night', String(t))
+}
+
 const hasWebGL = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false } }
 
 const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
@@ -50,6 +63,7 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
     const tick = () => {
       const max = (space?.offsetHeight ?? 0) - probe.offsetHeight
       prog.target = max > 0 ? Math.min(1, scrollY / max) : 0
+      paintSky(nightAt(Math.min(Math.max(prog.p, 0), 1)))
       setZ((q) => (Math.abs(q - prog.z) > 0.2 ? prog.z : q))
       setP((q) => (Math.abs(q - prog.p) > 0.002 ? prog.p : q))
       raf = requestAnimationFrame(tick)
@@ -63,7 +77,7 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
   return (
     <div className="wd">
       <div className="wd-canvas"><Suspense fallback={null}><Scene /></Suspense></div>
-      <header className="wd-nav"><a className="wd-home" href="/" aria-label="Fisal Khan, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0 }) }}><img className="wd-logo" src="/assets/brand/fisal-nav.svg" alt="" width="172" height="79" /></a><a href={`mailto:${CONTACT.email}`}>Email</a></header>
+      <header className="wd-nav"><a className="wd-home" href="/" aria-label="Fisal Khan, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0 }) }}><img className="wd-logo wd-logo-day" src="/assets/brand/fisal-nav-dark.svg" alt="" width="172" height="79" /><img className="wd-logo wd-logo-night" src="/assets/brand/fisal-nav.svg" alt="" width="172" height="79" /></a><a href={`mailto:${CONTACT.email}`}>Email</a></header>
       {BEATS.map((b, i) => {
         let o = b.hero ? Math.min(1, win(p, -1, b.to)) : win(p, b.from, b.to)
         if (b.zBefore) o *= zFade(z)
