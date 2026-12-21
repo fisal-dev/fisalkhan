@@ -6,7 +6,7 @@ import { prog } from './Scene'
 
 const Scene = lazy(() => import('./Scene'))
 
-type Beat = { from: number; to: number; title: string; lines?: string[]; links?: Project[]; contact?: boolean; hero?: boolean }
+type Beat = { from: number; to: number; title: string; lines?: string[]; links?: Project[]; contact?: boolean; hero?: boolean; zBefore?: boolean; zAfter?: boolean }
 
 const BEATS: Beat[] = [
   { from: -1, to: 0.1, hero: true, title: 'Landing pages that load fast and track every click.',
@@ -14,10 +14,14 @@ const BEATS: Beat[] = [
   { from: 0.15, to: 0.26, title: 'Every page starts here.', lines: ['A brief, a design, then code.'] },
   { from: 0.32, to: 0.5, title: 'The stack I build with',
     lines: ['React, Vite, TypeScript and Tailwind on the front. Node and MongoDB behind it.', 'GTM, Meta Pixel and Razorpay for tracking and payments.'] },
-  { from: 0.58, to: 0.716, title: 'Built at ADX Media', links: CLIENT_WORK },
-  { from: 0.716, to: 0.87, title: 'Built on my own', links: OWN_WORK },
+  { from: 0.58, to: 0.87, title: 'Built at ADX Media', links: CLIENT_WORK, zBefore: true },
+  { from: 0.5, to: 0.87, title: 'Built on my own', links: OWN_WORK, zAfter: true },
   { from: 0.93, to: 2, title: 'Have a page to build?', contact: true },
 ]
+
+// switch when the last client sign (YogBirth, z=-166) leaves the frame, ~10 units before the camera reaches it
+const Z_SWITCH = -156
+const zFade = (z: number) => Math.min(1, Math.max(0, (z - (Z_SWITCH - 3)) / 6))
 
 const win = (p: number, a: number, b: number) => {
   const e = 0.012
@@ -30,6 +34,7 @@ const hasWebGL = () => { try { const c = document.createElement('canvas'); retur
 const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
   const [fallback] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches || !hasWebGL())
   const [p, setP] = useState(0)
+  const [z, setZ] = useState(0)
 
   useEffect(() => {
     if (fallback) return
@@ -40,6 +45,7 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
     const tick = () => {
       const max = document.documentElement.scrollHeight - innerHeight
       prog.target = max > 0 ? scrollY / max : 0
+      setZ((q) => (Math.abs(q - prog.z) > 0.2 ? prog.z : q))
       setP((q) => (Math.abs(q - prog.p) > 0.002 ? prog.p : q))
       raf = requestAnimationFrame(tick)
     }
@@ -54,7 +60,9 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
       <div className="wd-canvas"><Suspense fallback={null}><Scene /></Suspense></div>
       <header className="wd-nav"><span>Fisal Khan</span><a href={`mailto:${CONTACT.email}`}>Email</a></header>
       {BEATS.map((b, i) => {
-        const o = b.hero ? Math.min(1, win(p, -1, b.to)) : win(p, b.from, b.to)
+        let o = b.hero ? Math.min(1, win(p, -1, b.to)) : win(p, b.from, b.to)
+        if (b.zBefore) o *= zFade(z)
+        if (b.zAfter) o *= 1 - zFade(z)
         return (
           <section key={i} className={`wd-card${b.hero ? ' wd-hero' : ''}`} style={{ opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: `translateY(${(1 - o) * 14}px)` }} aria-hidden={o < 0.5}>
             {b.hero ? <h1>{b.title}</h1> : <h2>{b.title}</h2>}

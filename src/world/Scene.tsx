@@ -5,7 +5,7 @@ import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import { LOGOS } from '../screen/logos'
 import { CLIENT_WORK, OWN_WORK, type Project } from './data'
 
-export const prog = { target: 0, p: 0 }
+export const prog = { target: 0, p: 0, z: 0 }
 
 const FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif'
 const NIGHT = '#070b1c'
@@ -56,9 +56,9 @@ const drawScreen = (ctx: CanvasRenderingContext2D, w: number, h: number, t: numb
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, pw, ph * k); ctx.clip()
     ctx.fillStyle = '#eceef0'; ctx.fillRect(x, y, pw, ph)
     ctx.fillStyle = '#0f1317'; ctx.font = `700 54px ${FONT}`
-    ;['Landing pages', 'that load fast', 'and track', 'every click.'].forEach((l, i) => ctx.fillText(l, x + 36, y + 96 + i * 60))
-    ctx.fillStyle = '#2b45ff'; ctx.fillRect(x + 36, y + 360, 200, 56)
-    ctx.fillStyle = '#fff'; ctx.font = `600 24px ${FONT}`; ctx.fillText('Email Fisal', x + 64, y + 396)
+    ;['Your next', 'landing page', 'starts here.'].forEach((l, i) => ctx.fillText(l, x + 36, y + 96 + i * 60))
+    ctx.fillStyle = '#2b45ff'; ctx.fillRect(x + 36, y + 360, 236, 56)
+    ctx.fillStyle = '#fff'; ctx.font = `600 24px ${FONT}`; ctx.fillText('Start a project', x + 36 + 30, y + 396)
     ctx.restore()
   }
 }
@@ -265,7 +265,7 @@ const Rig = () => {
     const t = (i + f) / (KEYS.length - 1)
     posCurve.getPoint(t, lp); lookCurve.getPoint(t, ll)
     if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * (p / 0.2); ll.x *= k; lp.x *= k }
-    camera.position.copy(lp); camera.lookAt(ll)
+    camera.position.copy(lp); camera.lookAt(ll); prog.z = lp.z
     const cam = camera as THREE.PerspectiveCamera
     const fov = size.width / size.height < 1 ? 62 : 40
     if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix() }
