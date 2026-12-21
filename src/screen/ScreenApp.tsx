@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { BEATS, CONTACT } from './beats'
 import { prog } from './World'
 import type { Mode } from './time'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/space-grotesk'
 import './screen.css'
 
 const World = lazy(() => import('./World'))
