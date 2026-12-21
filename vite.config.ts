@@ -24,11 +24,6 @@ export default defineConfig({
               priority: 45,
             },
             {
-              name: 'animation-vendor',
-              test: /node_modules[\\/](gsap|framer-motion)/,
-              priority: 30,
-            },
-            {
               name: 'react-vendor',
               test: /node_modules[\\/](react|react-dom)/,
               priority: 20,
