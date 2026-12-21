@@ -218,19 +218,24 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
     sign.tex.needsUpdate = true
   }
   useEffect(() => { draw(); document.fonts.load(`700 104px ${FONT}`).then(draw) }, []) // eslint-disable-line
-  const x = i % 2 ? 4.6 : -4.6
+  const size = useThree((st) => st.size)
+  const portrait = size.width / size.height < 1
+  const x = (i % 2 ? 1 : -1) * (portrait ? 3 : 4.6)
   const y = 7.5 + (i % 3) * 1.6
   const mesh = useRef<THREE.Mesh>(null)
   // a sign only appears once it is close, so the next group never shows behind the current one
   useFrame(({ camera }) => {
     const m = mesh.current
     if (!m) return
-    const o = Math.min(1, Math.max(0, (46 - (camera.position.z - z)) / 16))
+    const d = camera.position.z - z
+    let o = Math.min(1, Math.max(0, (46 - d) / 16))
+    // on a narrow screen a close sign is wider than the view, so let it fade out before it gets cropped
+    if (portrait) o *= Math.min(1, Math.max(0, (d - 12) / 14))
     ;(m.material as THREE.MeshBasicMaterial).opacity = o
     m.visible = o > 0.02
   })
   return (
-    <group position={[x, y, z]}>
+    <group position={[x, y, z]} scale={portrait ? 0.46 : 1}>
       <mesh
         ref={mesh}
         onClick={() => window.open(project.href, '_blank', 'noopener')}
