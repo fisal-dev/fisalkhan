@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BEATS, CONTACT } from './beats'
 import { prog } from './World'
-import type { Mode } from './time'
+import { nowHour, phaseAt, type Mode } from './time'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/space-grotesk'
 import './screen.css'
@@ -32,6 +32,16 @@ const ScreenApp = () => {
   const [static_] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches || !hasWebGL())
   const [mode, setMode] = useState<Mode>(() => (localStorage.getItem('screen-mode') as Mode) || 'auto')
   const [p, setP] = useState(0)
+
+  useEffect(() => {
+    const apply = () => {
+      const day = mode === 'auto' && phaseAt(nowHour()).windows < 0.35
+      document.documentElement.dataset.day = day ? '1' : ''
+    }
+    apply()
+    const id = window.setInterval(apply, 60000)
+    return () => { window.clearInterval(id); delete document.documentElement.dataset.day }
+  }, [mode])
 
   useEffect(() => {
     if (static_) return

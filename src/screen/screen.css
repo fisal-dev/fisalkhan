@@ -19,3 +19,9 @@
 .fb a{color:#f5c35a}.fb .kicker{color:#f5c35a;font-size:13px;margin:24px 0 0}
 .sc-top::before{content:'';position:absolute;inset:0 0 -24px;z-index:-1;background:linear-gradient(#050a1ecc,#050a1e00);pointer-events:none}
 .sc-card::before{content:'';position:absolute;inset:-48px -40px -40px -40px;z-index:-1;background:radial-gradient(ellipse at 30% 60%,#050a1e99,#050a1e00 70%);pointer-events:none}
+html[data-day='1'] .sc-card,html[data-day='1'] .sc-top{color:#0b1431;text-shadow:0 1px 12px #ffffffaa}
+html[data-day='1'] .sc-card p{color:#1c2a55}
+html[data-day='1'] .sc-card .kicker{color:#8a5a00;text-shadow:none}
+html[data-day='1'] .sc-card::before{background:radial-gradient(ellipse at 30% 60%,#ffffff88,#ffffff00 70%)}
+html[data-day='1'] .sc-top::before{background:linear-gradient(#ffffff99,#ffffff00)}
+html[data-day='1'] .sc-mode button{color:#1c2a55}

@@ -35,4 +35,4 @@ export const phaseAt = (hour: number): Phase => {
   return NIGHT
 }
 
-export const nowHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 }
+export const nowHour = () => { const o = Number(new URLSearchParams(location.search).get('h')); if (o >= 0 && o < 24 && new URLSearchParams(location.search).has('h')) return o; const d = new Date(); return d.getHours() + d.getMinutes() / 60 }
