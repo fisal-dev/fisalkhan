@@ -1,7 +1,7 @@
 export type Project = { name: string; host: string; href: string }
 
 export const CLIENT_WORK: Project[] = [
-  { name: 'ADX Media', host: 'adxai.in', href: 'https://adxai.in' },
+  { name: 'ADX Media site', host: 'adxai.in', href: 'https://adxai.in' },
   { name: 'Pride Astro Hub', host: 'skypass.prideastro.com', href: 'https://skypass.prideastro.com' },
   { name: 'MenoVidhya', host: 'ads.wellnesswithsandhya.com', href: 'https://ads.wellnesswithsandhya.com' },
   { name: 'Lumos CoWork', host: 'ads.lumoscowork.com', href: 'https://ads.lumoscowork.com' },

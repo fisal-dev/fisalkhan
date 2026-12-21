@@ -16,7 +16,7 @@ const BEATS: Beat[] = [
     lines: ['React, Vite, TypeScript and Tailwind on the front. Node and MongoDB behind it.', 'GTM, Meta Pixel and Razorpay for tracking and payments.'] },
   { from: 0.58, to: 0.87, title: 'Built at ADX Media', links: CLIENT_WORK, zBefore: true },
   { from: 0.5, to: 0.87, title: 'Built on my own', links: OWN_WORK, zAfter: true },
-  { from: 0.93, to: 2, title: 'Have a page to build?', contact: true },
+  { from: 0.93, to: 2, title: 'Start a project', contact: true },
 ]
 
 // switch when the last client sign (YogBirth, z=-166) leaves the frame, ~10 units before the camera reaches it

@@ -257,7 +257,7 @@ const NameSign = () => {
   const draw = () => {
     const c = s.ctx
     c.clearRect(0, 0, 2048, 512)
-    c.fillStyle = '#ffffff'; c.font = `700 250px ${FONT}`; c.textAlign = 'center'; c.fillText('Fisal Khan', 1024, 270)
+    c.fillStyle = '#d6dbe8'; c.font = `700 250px ${FONT}`; c.textAlign = 'center'; c.fillText('Fisal Khan', 1024, 270)
     c.fillStyle = '#ffc857'; c.font = `500 84px ${FONT}`; c.fillText('React and full stack developer', 1024, 420)
     s.tex.needsUpdate = true
   }
