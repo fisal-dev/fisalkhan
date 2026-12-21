@@ -15,7 +15,7 @@ const GANTRY_STEP = 16
 
 type Key = { p: number; pos: [number, number, number]; look: [number, number, number] }
 const KEYS: Key[] = [
-  { p: 0,    pos: [0.6, 0.25, 8.2],  look: [-1.1, -0.35, 0] },
+  { p: 0,    pos: [0.5, 0.2, 6.6],   look: [-0.9, -0.3, 0] },
   { p: 0.17, pos: [0.2, 0.05, 3.4],  look: [0, 0, 0] },
   { p: 0.25, pos: [0, 0, 0.4],       look: [0, 0, -6] },
   { p: 0.30, pos: [0, 0, -6],        look: [0, 0, -20] },
@@ -205,7 +205,7 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
     sign.tex.needsUpdate = true
   }
   useEffect(() => { draw(); document.fonts.load(`700 104px ${FONT}`).then(draw) }, []) // eslint-disable-line
-  const x = i % 2 ? 3.6 : -3.6
+  const x = i % 2 ? 4.6 : -4.6
   const y = 7.5 + (i % 3) * 1.6
   return (
     <group position={[x, y, z]}>
@@ -214,7 +214,7 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
         onPointerOver={() => { document.body.style.cursor = 'pointer' }}
         onPointerOut={() => { document.body.style.cursor = '' }}
       >
-        <planeGeometry args={[9, 2.25]} /><meshBasicMaterial map={sign.tex} toneMapped={false} transparent fog={false} />
+        <planeGeometry args={[12, 3]} /><meshBasicMaterial map={sign.tex} toneMapped={false} transparent fog={false} />
       </mesh>
     </group>
   )
