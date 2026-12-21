@@ -5,10 +5,11 @@ import App from './App.tsx'
 import { lazy, Suspense } from 'react'
 
 const ScreenApp = lazy(() => import('./screen/ScreenApp'))
-const useScreen = new URLSearchParams(location.search).get('v') !== 'route'
+const SiteApp = lazy(() => import('./site/SiteApp'))
+const v = new URLSearchParams(location.search).get('v')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {useScreen ? <Suspense fallback={null}><ScreenApp /></Suspense> : <App />}
+    {v === 'route' ? <App /> : <Suspense fallback={null}>{v === 'screen' ? <ScreenApp /> : <SiteApp />}</Suspense>}
   </StrictMode>,
 )

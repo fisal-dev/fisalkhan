@@ -1,0 +1,61 @@
+html.st-root,html.st-root body{background:#eceef0;margin:0}
+.st{--paper:#eceef0;--ink:#0f1317;--slate:#5b6670;--line:#cdd3d8;--accent:#2b45ff;
+  font-family:'Schibsted Grotesk Variable',system-ui,sans-serif;color:var(--ink);background:var(--paper);
+  line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh}
+.st *{box-sizing:border-box}
+.st a{color:inherit;text-decoration:none}
+.st a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+
+.st-nav{display:flex;justify-content:space-between;align-items:center;padding:20px clamp(20px,5vw,64px);max-width:1360px;margin:0 auto}
+.st-logo{font-weight:700;letter-spacing:-.01em}
+.st-nav nav{display:flex;gap:28px;font-size:15px;color:var(--slate)}
+.st-nav nav a:hover{color:var(--ink)}
+
+.st-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:clamp(16px,3vw,48px);
+  max-width:1360px;margin:0 auto;padding:clamp(16px,4vh,48px) clamp(20px,5vw,64px) 0;min-height:calc(100svh - 72px)}
+.st-hero h1{font-size:clamp(40px,6.2vw,92px);line-height:.98;letter-spacing:-.035em;font-weight:700;margin:0 0 28px;max-width:12.5em;text-wrap:balance}
+.st-hero p{font-size:clamp(17px,1.5vw,21px);max-width:34em;color:var(--slate);margin:0 0 32px}
+.st-cta{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.st-btn{background:var(--ink);color:#fff!important;padding:14px 24px;border-radius:6px;font-weight:600;transition:background .15s,transform .15s}
+.st-btn:hover{background:var(--accent)}
+.st-btn:active{transform:scale(.985)}
+.st-link{font-weight:600;border-bottom:2px solid var(--ink);padding-bottom:2px;transition:color .15s,border-color .15s}
+.st-link:hover{color:var(--accent);border-color:var(--accent)}
+.st-hero-3d{height:min(70vh,640px);min-height:320px;width:100%}
+.st-hero-3d canvas{display:block}
+
+.st-section{max-width:1360px;margin:0 auto;padding:clamp(72px,12vh,140px) clamp(20px,5vw,64px) 0}
+.st-section h2{font-size:clamp(28px,3.4vw,48px);letter-spacing:-.025em;line-height:1.05;font-weight:700;margin:0 0 28px}
+.st-section h2.st-gap{margin-top:clamp(56px,9vh,96px)}
+
+.st-rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.st-rows li{border-bottom:1px solid var(--line)}
+.st-rows a{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:baseline;padding:22px 0;transition:padding-left .2s,color .2s}
+.st-name{font-size:clamp(22px,2.4vw,32px);font-weight:700;letter-spacing:-.02em}
+.st-line{color:var(--slate);font-size:17px}
+.st-host{color:var(--slate);font-size:16px;text-align:right;overflow-wrap:anywhere}
+.st-rows a:hover{padding-left:12px}
+.st-rows a:hover .st-name,.st-rows a:hover .st-host{color:var(--accent)}
+
+.st-how ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.st-how li{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,2.4fr);gap:24px;padding:20px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.st-how strong{font-size:clamp(20px,2vw,26px);letter-spacing:-.015em}
+.st-how span{color:var(--slate);max-width:44em;font-size:17px}
+
+.st-contact{padding-bottom:clamp(72px,12vh,140px)}
+.st-mail{display:inline-block;font-size:clamp(28px,6.4vw,88px);font-weight:700;letter-spacing:-.035em;line-height:1.05;border-bottom:3px solid var(--ink);overflow-wrap:anywhere;transition:color .15s,border-color .15s}
+.st-mail:hover{color:var(--accent);border-color:var(--accent)}
+.st-contact p{display:flex;gap:28px;margin:32px 0 0;font-weight:600}
+.st-contact p a{border-bottom:2px solid transparent}
+.st-contact p a:hover{color:var(--accent);border-color:var(--accent)}
+
+@media (max-width:860px){
+  .st-hero{grid-template-columns:1fr;min-height:0;padding-top:12px}
+  .st-hero-3d{order:-1;height:min(46vw,320px);min-height:220px}
+  .st-nav nav{gap:18px;font-size:14px}
+  .st-rows a{grid-template-columns:1fr;gap:4px;padding:18px 0}
+  .st-host{text-align:left;font-size:14px}
+  .st-rows a:hover{padding-left:0}
+  .st-how li{grid-template-columns:1fr;gap:4px}
+}
+@media (prefers-reduced-motion:reduce){.st *{transition:none!important}}
