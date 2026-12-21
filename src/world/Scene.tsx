@@ -353,7 +353,7 @@ const Rig = () => {
 }
 
 const Scene = () => (
-  <Canvas dpr={[1, innerWidth < 700 ? 2 : 1.6]} camera={{ fov: 40, near: 0.1, far: 700, position: [0.9, 0.25, 9.6] }} gl={{ antialias: devicePixelRatio < 1.5, powerPreference: 'high-performance' }}>
+  <Canvas dpr={[1, innerWidth < 700 ? 2 : Math.min(1.6, 2560 / innerWidth)]} camera={{ fov: 40, near: 0.1, far: 700, position: [0.9, 0.25, 9.6] }} gl={{ antialias: devicePixelRatio < 1.5, powerPreference: 'high-performance' }}>
     <Rig />
     <ambientLight intensity={0.9} color="#6f86d6" />
     <directionalLight position={[20, 40, 10]} intensity={0.6} color="#9db4ff" />
