@@ -54,3 +54,11 @@ html.wd-root,html.wd-root body{background:#b7d3f0;margin:0}
 .wd-hero p{max-width:29em}
 .wd.is-away{position:fixed;inset:0;z-index:-1;overflow:hidden;visibility:hidden;pointer-events:none}
 @media (min-width:701px){.wd-hero h1{max-width:8.95em}}
+.wd-drive{display:inline-flex;align-items:center;gap:9px;position:relative;margin-top:18px;padding:0 0 1px;border:0;border-bottom:2px solid var(--wd-link,#ffc857);background:none;color:var(--wd-fg,#fff);font-family:inherit;font-weight:600;font-size:17px;line-height:1.5;cursor:pointer}
+.wd-drive::after{content:'';position:absolute;inset:-11px -8px}
+.wd-drive svg{width:13px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;animation:wd-nudge 1.7s cubic-bezier(.45,0,.55,1) infinite}
+.wd-drive:active{transform:scale(.97)}
+.wd-drive:focus-visible{outline:2px solid #ffc857;outline-offset:6px;border-radius:2px}
+@media (hover:hover) and (pointer:fine){.wd-drive:hover{color:var(--wd-link,#ffc857)}}
+@keyframes wd-nudge{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
+@media (max-width:700px){.wd-drive{margin-top:14px;font-size:16px}}

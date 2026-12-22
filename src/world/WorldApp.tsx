@@ -52,6 +52,22 @@ const paintSky = (n: number) => {
 
 const hasWebGL = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false } }
 
+// scrolls for you until he has pulled away; any touch, wheel or key hands the wheel back
+const drive = () => {
+  const from = scrollY, to = innerHeight * 2.95, t0 = performance.now(), T = 6200
+  let raf = 0
+  const stop = () => { cancelAnimationFrame(raf); for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) removeEventListener(e, stop) }
+  const step = (now: number) => {
+    const t = Math.min(1, (now - t0) / T)
+    // sets off and stops gently, steady in between
+    const k = t < 0.15 ? (t * t) / 0.255 : t > 0.85 ? 1 - ((1 - t) * (1 - t)) / 0.255 : (t - 0.075) / 0.85
+    scrollTo(0, from + (to - from) * k)
+    if (t < 1) raf = requestAnimationFrame(step); else stop()
+  }
+  raf = requestAnimationFrame(step)
+  for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(e, stop, { passive: true })
+}
+
 // `active` is false while another page is showing: the world waits, built and still, so coming back is instant
 const WorldApp = ({ Fallback, active }: { Fallback: React.ComponentType; active: boolean }) => {
   const [fallback] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches || !hasWebGL())
@@ -110,7 +126,7 @@ const WorldApp = ({ Fallback, active }: { Fallback: React.ComponentType; active:
             {b.hero ? <h1 aria-label={b.title}>{b.title.split(' ').map((w, k) => <span key={k} aria-hidden="true"><i style={{ animationDelay: `${120 + k * 55}ms` }}>{w}</i> </span>)}</h1> : <h2>{b.title}</h2>}
             {b.lines?.map((l) => <p key={l}>{l}</p>)}
             {now && <p className="wd-now"><a href={now.href} target="_blank" rel="noreferrer">{now.name}</a> {now.line}</p>}
-            {b.hero && <div className="wd-acts"><a className="wd-cta" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Start a project on WhatsApp</a><a className="wd-all" href="/work" onClick={(e) => go(e, '/work')}>See all work</a></div>}
+            {b.hero && <div className="wd-acts"><a className="wd-cta" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Start a project on WhatsApp</a><button type="button" className="wd-drive" onClick={drive}>Scroll to drive<svg viewBox="0 0 16 20" aria-hidden="true"><path d="M8 2v15M2.5 11.5 8 17l5.5-5.5" /></svg></button></div>}
             {b.links && <ul className="wd-list">{b.links.map((l) => <li key={l.href}><a href={l.href} target="_blank" rel="noreferrer">{l.name}</a></li>)}</ul>}
             {b.contact && (
               <>
