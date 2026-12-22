@@ -50,4 +50,4 @@ html.wd-root,html.wd-root body{background:#b7d3f0;margin:0}
 .wd-hero h1{font-size:clamp(34px,4.75vw,80px)}
 /* morning haze lifting off the corner, instead of a patch behind the words */
 .wd-hero::before{inset:auto auto calc(-1*clamp(28px,8vh,80px)) calc(-1*clamp(20px,5vw,64px));width:78vw;height:92vh;background:radial-gradient(ellipse 100% 100% at 0% 100%,rgb(var(--wd-scrim,236 242 250)/.8) 0%,rgb(var(--wd-scrim,236 242 250)/.66) 34%,rgb(var(--wd-scrim,236 242 250)/.24) 62%,rgb(var(--wd-scrim,236 242 250)/0) 84%)}
-@media (max-width:700px){.wd-hero::before{bottom:-24px;width:100vw;height:62vh;background:linear-gradient(to top,rgb(var(--wd-scrim,236 242 250)/.86),rgb(var(--wd-scrim,236 242 250)/.74) 55%,rgb(var(--wd-scrim,236 242 250)/0))}}
+@media (max-width:700px){.wd-hero::before{bottom:-24px;width:100vw;height:calc(100% + 86px);background:linear-gradient(to top,rgb(var(--wd-scrim,236 242 250)/.86),rgb(var(--wd-scrim,236 242 250)/.72) 66%,rgb(var(--wd-scrim,236 242 250)/0))}}
