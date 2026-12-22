@@ -25,7 +25,7 @@ export const OWN_WORK: Project[] = [
 export const COUNTS = { tracked: 8, paid: 5 }
 
 export const CONTACT = {
-  email: 'fisaldev@gmail.com',
+  email: 'fisalkhan.dev@gmail.com',
   whatsapp: `https://wa.me/919054344299?text=${encodeURIComponent('Hi Fisal, I saw your portfolio and want to talk about a website.')}`,
   linkedin: 'https://www.linkedin.com/in/fisalkhan',
   github: 'https://github.com/fisal-dev',

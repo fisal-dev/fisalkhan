@@ -121,7 +121,7 @@ html.rd-root #root{overflow:visible}
 .rd .rd-bye.is-in{transform:none}
 .rd-contact-text{position:relative;z-index:2;padding:0 var(--pad);max-width:680px}
 .rd-contact h2{margin:0 0 24px;font-size:clamp(38px,5.4vw,84px);line-height:.98;letter-spacing:-.035em;font-weight:700;text-wrap:balance}
-.rd-mail{display:inline-block;margin:26px 0 0;font-size:clamp(23px,3vw,42px);font-weight:700;letter-spacing:-.03em;line-height:1.1;border-bottom:3px solid #ffc857;overflow-wrap:anywhere}
+.rd-mail{display:inline-block;margin:26px 0 0;white-space:nowrap;font-size:clamp(18px,6.2vw,42px);font-weight:700;letter-spacing:-.03em;line-height:1.1;border-bottom:3px solid #ffc857;overflow-wrap:anywhere}
 .rd-mail{position:relative}.rd-mail::after{content:'';position:absolute;inset:-9px 0}
 .rd-contact p{display:flex;gap:26px;margin:24px 0 0;font-weight:600}
 .rd-contact p a{position:relative;border-bottom:2px solid #ffc857}
@@ -165,4 +165,5 @@ html.rd-root #root{overflow:visible}
   .rd-contact::after{background:linear-gradient(rgb(7 11 28/.5),rgb(7 11 28/.72) 44%,transparent 74%)}
   .rd-bye{width:104vw;right:-16vw;bottom:4%}
 }
+@media (max-width:360px){.rd-cta{padding:14px 18px;font-size:16px}}
 @media (prefers-reduced-motion:reduce){.rd *{animation:none!important;transition:none!important}}

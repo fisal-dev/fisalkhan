@@ -28,7 +28,7 @@ html.wd-root,html.wd-root body{background:#b7d3f0;margin:0}
 .wd-card .wd-cta:active{transform:scale(.985)}
 @media (hover:hover){.wd-card .wd-cta:hover{background:#0a5c34;color:#fff}}
 .wd-cta+.wd-mail{margin-top:18px}
-.wd-mail{display:inline-block;font-size:clamp(24px,4.2vw,56px);letter-spacing:-.03em;font-weight:700;overflow-wrap:anywhere;line-height:1.05}
+.wd-mail{display:inline-block;white-space:nowrap;font-size:clamp(18px,6.4vw,44px);letter-spacing:-.03em;font-weight:700;overflow-wrap:anywhere;line-height:1.05}
 .wd-card li a{position:relative}
 .wd-card li a::after{content:'';position:absolute;inset:-9px -6px}
 .wd-links{display:flex;gap:26px}

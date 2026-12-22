@@ -34,4 +34,4 @@ npm run preview
 Cloudflare Pages. Build command `npm run build`, output directory `dist`.
 
 ## Contact
-fisaldev@gmail.com, https://www.linkedin.com/in/fisalkhan
+fisalkhan.dev@gmail.com, https://www.linkedin.com/in/fisalkhan
