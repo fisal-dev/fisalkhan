@@ -19,8 +19,8 @@ const BEATS: Beat[] = [
   { from: 0.93, to: 2, title: 'Start a project', contact: true },
 ]
 
-// switch when the last client sign (YogBirth, z=-166) leaves the frame, ~10 units before the camera reaches it
-const Z_SWITCH = -154
+// switch when the last client sign leaves the frame, 12 units before the camera reaches it
+const Z_SWITCH = GANTRY_Z0 - (CLIENT_WORK.length - 1) * GANTRY_STEP + 12
 const zFade = (z: number) => Math.min(1, Math.max(0, (z - (Z_SWITCH - 3)) / 6))
 
 const win = (p: number, a: number, b: number) => {

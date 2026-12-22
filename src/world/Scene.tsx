@@ -28,7 +28,8 @@ const ramp = (n: number, out: THREE.Color) => {
 const FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif'
 const ALL = [...CLIENT_WORK, ...OWN_WORK]
 export const GANTRY_Z0 = -86
-export const GANTRY_STEP = 16
+// the last sign always stands at z -246, however many projects there are
+export const GANTRY_STEP = 160 / (ALL.length - 1)
 
 type Key = { p: number; pos: [number, number, number]; look: [number, number, number] }
 const KEYS: Key[] = [
