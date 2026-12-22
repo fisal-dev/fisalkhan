@@ -14,3 +14,7 @@ export const go = (e: MouseEvent, to: Page) => {
   e.preventDefault()
   onGo(to)
 }
+
+// the 3D scene stands still while the car crosses the screen, so the graphics chip has one job at a time
+export const HOLD = 'fisal:hold'
+export const hold = (on: boolean) => { dispatchEvent(new CustomEvent(HOLD, { detail: on })) }

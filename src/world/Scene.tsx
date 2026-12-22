@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import { LOGOS } from './logos'
+import { HOLD } from '../route'
 import Morning from './Morning'
 import Ride from './Ride'
 import { type Project } from './data'
@@ -94,6 +95,7 @@ const drawScreen = (ctx: CanvasRenderingContext2D, w: number, h: number, t: numb
 const BIG = 1.75
 const Monitor = () => {
   const group = useRef<THREE.Group>(null)
+  const glow = useRef<THREE.PointLight>(null)
   const pointer = useRef({ x: 0, y: 0 })
   const W = 1312, H = 800
   const scr = useMemo(() => canvasTex(W, H, (c) => drawScreen(c, W, H, 0.62)), [])
@@ -124,9 +126,11 @@ const Monitor = () => {
   useFrame(({ camera }, dt) => {
     const g = group.current!
     g.visible = camera.position.z > 0.25
+    // dimmed, never removed: a change in the number of lights would rebuild every material
+    glow.current!.intensity = g.visible ? 14 : 0
     // starts with the code half written and the page already opening, so the first look is never an empty screen
     const t = reduced ? 1 : Math.min(0.62 + (performance.now() - t0.current) / 5200, 1)
-    if (t !== lastT.current) { drawScreen(scr.ctx, W, H, t); scr.tex.needsUpdate = true; lastT.current = t }
+    if (t !== lastT.current && (t === 1 || t - lastT.current > 0.012)) { drawScreen(scr.ctx, W, H, t); scr.tex.needsUpdate = true; lastT.current = t }
     const hero = prog.p < 0.12
     const tx = reduced || !hero ? 0 : pointer.current.x * 0.07
     const ty = reduced || !hero ? 0 : pointer.current.y * 0.03
@@ -135,14 +139,16 @@ const Monitor = () => {
   })
 
   return (
+    <>
+    <pointLight ref={glow} position={[0, 1.63, 5.25]} intensity={14} color="#5d7cff" distance={14} />
     <group ref={group} position={[0, -2.17 + 2.17 * BIG, 0]} scale={BIG}>
       <mesh position={[0, 0, -0.06]} geometry={bezel}><meshStandardMaterial color="#0f1317" roughness={0.45} metalness={0.3} /></mesh>
       <mesh position={[0, 0, 0.02]}><planeGeometry args={[3.2, 1.95]} /><meshBasicMaterial map={scr.tex} toneMapped={false} /></mesh>
       <mesh position={[0, -1.62, -0.1]} geometry={neck}><meshStandardMaterial color="#222a32" roughness={0.45} metalness={0.4} /></mesh>
       <mesh position={[0, -2.15, -0.05]} geometry={base}><meshStandardMaterial color="#1a2026" roughness={0.5} metalness={0.4} /></mesh>
       <mesh position={[0, -2.17, -0.05]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[2.4, 1.3]} /><meshBasicMaterial map={shadowTex} transparent depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} fog={false} /></mesh>
-      <pointLight position={[0, 0, 3]} intensity={14} color="#5d7cff" distance={14} />
     </group>
+    </>
   )
 }
 
@@ -290,6 +296,9 @@ const loadShot = (src: string, done: (t: THREE.Texture) => void) => {
   new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY' }).load(src, (bmp) => { const t = new THREE.Texture(bmp); t.flipY = false; t.needsUpdate = true; finish(t) })
 }
 
+// stands in until the screenshot arrives, so the material never has to be rebuilt
+const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true
+
 const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) => {
   const sign = useMemo(() => canvasTex(1024, 256, (c) => { c.clearRect(0, 0, 1024, 256) }), [])
   const draw = () => {
@@ -330,18 +339,24 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
     // on a wide one, fade it just before it would fill the side of the view
     else o *= Math.min(1, Math.max(0, (d - 9) / 5))
     // the screenshot is fetched and decoded well before the sign fades in, one at a time as the road goes by
-    if (d < 80 && !asked.current) { asked.current = true; loadShot(project.shot, (t) => { shotMat.map = t; shotMat.needsUpdate = true; ready.current = true }) }
+    if (d < 80) fetchShot()
     if (board.current) { board.current.visible = o > 0.02 && ready.current; shotMat.opacity = o }
     ;(m.material as THREE.MeshBasicMaterial).opacity = o
     m.visible = o > 0.02
     if (solid.current) { solid.current.visible = o > 0.02; frame.opacity = o; pole.opacity = o }
   })
+  const fetchShot = (gl?: THREE.WebGLRenderer) => {
+    if (asked.current) return
+    asked.current = true
+    loadShot(project.shot, (t) => { gl?.initTexture(t); shotMat.map = t; ready.current = true })
+  }
+  useEffect(() => { shots.push(fetchShot); return () => { shots.splice(shots.indexOf(fetchShot), 1) } }, []) // eslint-disable-line
   const solid = useRef<THREE.Group>(null)
   const board = useRef<THREE.Mesh>(null)
   const asked = useRef(false)
   const ready = useRef(false)
   // slightly dimmed, so white pages do not glare or bloom at night
-  const shotMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#d3d8e4', toneMapped: false, transparent: true, fog: false }), [])
+  const shotMat = useMemo(() => new THREE.MeshBasicMaterial({ map: blank, color: '#d3d8e4', toneMapped: false, transparent: true, fog: false }), [])
   const frame = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3a4250', roughness: 0.7, transparent: true }), [])
   const pole = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a929e', roughness: 0.5, metalness: 0.4, transparent: true }), [])
   const k = portrait ? 0.46 : 1
@@ -439,7 +454,7 @@ const NameSign = () => {
 const Gate = ({ children }: { children: React.ReactNode }) => {
   const ref = useRef<THREE.Group>(null)
   useFrame(({ camera }) => { ref.current!.visible = camera.position.z < 1 })
-  return <group ref={ref}>{children}</group>
+  return <group ref={ref} name="road">{children}</group>
 }
 
 /* ---------- rig ---------- */
@@ -448,7 +463,6 @@ const Rig = () => {
   useEffect(() => { scene.background = new THREE.Color(SKY[0][1]); scene.fog = new THREE.FogExp2(SKY[0][1], 0.006) }, [scene])
   const lp = useMemo(() => new THREE.Vector3(), [])
   const t0 = useRef(0)
-  const shown = useRef(false)
   const ll = useMemo(() => new THREE.Vector3(), [])
   useFrame((_, dt) => {
     prog.p += (prog.target - prog.p) * Math.min(1, dt * 4)
@@ -460,9 +474,7 @@ const Rig = () => {
     posCurve.getPoint(t, lp); lookCurve.getPoint(t, ll)
     if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * (p / 0.2); ll.x *= k; lp.x *= k; ll.y -= 1.15 * (1 - p / 0.2) }
     // opening move: comes down out of the sky and settles on the road
-    if (p < 0.12) { const k = Math.pow(1 - Math.min(1, (t0.current += Math.min(dt, 0.05)) / 2.4), 3); lp.y += 3.4 * k; lp.z += 7 * k; lp.x -= 1.2 * k; ll.y += 1.2 * k }
-    // tells the page change that there is something to show
-    if (!shown.current) { shown.current = true; document.querySelector('.wd-canvas')?.setAttribute('data-ready', '') }
+    if (p < 0.12) { const k = Math.pow(1 - Math.min(1, (t0.current += prog.ready ? Math.min(dt, 0.05) : 0) / 2.4), 3); lp.y += 3.4 * k; lp.z += 7 * k; lp.x -= 1.2 * k; ll.y += 1.2 * k }
     camera.position.copy(lp); camera.lookAt(ll); prog.z = lp.z
     sky.n = nightAt(p)
     if (scene.background instanceof THREE.Color && scene.fog instanceof THREE.FogExp2) {
@@ -590,10 +602,10 @@ const BloomFx = () => { const r = useRef<any>(null); useFrame(() => { if (r.curr
 /* Lowers render resolution on the fly if the device can't hold ~40fps, then stops adjusting. */
 const AutoQuality = () => {
   const setDpr = useThree((s) => s.setDpr)
-  const acc = useRef({ t: 0, n: 0, level: 0 })
+  const acc = useRef({ t: 0, n: 0, level: 0, wait: 0 })
   useFrame((_, dt) => {
     const a = acc.current
-    if (a.level >= 3 || dt > 0.25) return
+    if (!prog.ready || (a.wait += dt) < 1.5 || a.level >= 3 || dt > 0.25) return
     a.t += dt; a.n++
     if (a.n < 45) return
     const avg = a.t / a.n
@@ -604,10 +616,63 @@ const AutoQuality = () => {
   return null
 }
 
+/* Draws every part of the road once, very small and out of sight, before the opening starts.
+   That builds the shaders and uploads the textures, so nothing has to be prepared when it comes into view. */
+const Warm = () => {
+  const { gl, scene, camera } = useThree()
+  useEffect(() => {
+    let live = true
+    const frame = () => new Promise((r) => requestAnimationFrame(r))
+    const go = () => { if (live) prog.ready = true }
+    const cap = setTimeout(go, 2600)
+    const run = async () => {
+      await Promise.race([document.fonts.load(`700 104px ${FONT}`), new Promise((r) => setTimeout(r, 500))])
+      await frame()
+      if (!live) return
+      const rt = new THREE.WebGLRenderTarget(16, 16, { type: innerWidth >= 900 ? THREE.HalfFloatType : THREE.UnsignedByteType })
+      const inRt = (f: () => void) => { const was = gl.getRenderTarget(); gl.setRenderTarget(rt); f(); gl.setRenderTarget(was) }
+      let built: Promise<unknown> = Promise.resolve()
+      inRt(() => { built = gl.compileAsync(scene, camera) })
+      await built
+      const road = scene.getObjectByName('road')
+      const stops = road ? [...road.children] : []
+      // a few parts per frame keeps the page responsive while this runs
+      for (let i = 0; i < stops.length && live; i += 3) {
+        const undo: (() => void)[] = []
+        const set = (o: THREE.Object3D, v: boolean) => { const a = o.visible, c = o.frustumCulled; o.visible = v; o.frustumCulled = false; undo.push(() => { o.visible = a; o.frustumCulled = c }) }
+        set(road!, true)
+        stops.forEach((o, k) => { if (k >= i && k < i + 3) o.traverse((x) => set(x, true)); else set(o, false) })
+        inRt(() => gl.render(scene, camera))
+        undo.reverse().forEach((f) => f())
+        await frame()
+      }
+      rt.dispose(); clearTimeout(cap); go()
+      // screenshots for the road ahead, one by one
+      await new Promise((r) => setTimeout(r, 2600))
+      for (const f of shots) { if (!live) break; f(gl); await new Promise((r) => setTimeout(r, 160)) }
+    }
+    void run()
+    return () => { live = false; clearTimeout(cap) }
+  }, [gl, scene, camera])
+  return null
+}
+const Hold = () => {
+  const setFrameloop = useThree((s) => s.setFrameloop)
+  useEffect(() => {
+    const f = (e: Event) => setFrameloop((e as CustomEvent<boolean>).detail ? 'never' : 'always')
+    addEventListener(HOLD, f)
+    return () => removeEventListener(HOLD, f)
+  }, [setFrameloop])
+  return null
+}
+const shots: ((gl: THREE.WebGLRenderer) => void)[] = []
+
 const Scene = () => (
   <Canvas dpr={[1, innerWidth < 700 ? 1.75 : 1.25]} camera={{ fov: 40, near: 0.1, far: 700, position: [0.9, 0.25, 9.6] }} gl={{ antialias: innerWidth < 900, powerPreference: 'high-performance' }}>
     <Rig />
     <AutoQuality />
+    <Warm />
+    <Hold />
     <Env />
     <Monitor />
     <Road />

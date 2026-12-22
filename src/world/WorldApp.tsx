@@ -3,7 +3,7 @@ import '@fontsource-variable/schibsted-grotesk'
 import './world.css'
 import { CLIENT_WORK, CONTACT, OWN_WORK, type Project } from './data'
 import { go } from '../route'
-import { GANTRY_STEP, GANTRY_Z0, nightAt, prog, sstep } from './state'
+import { GANTRY_STEP, GANTRY_Z0, nightAt, paced, prog, sstep } from './state'
 
 const Scene = lazy(() => import('./Scene'))
 
@@ -60,7 +60,7 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
     document.documentElement.classList.add('wd-root')
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
     scrollTo(0, 0)
-    prog.p = prog.target = 0
+    prog.p = prog.target = 0; prog.ready = false
     let raf = 0
     // scroll length is measured against a fixed unit, so the address bar hiding on a phone does not move the camera
     const probe = document.createElement('div')
@@ -69,7 +69,7 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
     const space = document.querySelector('.wd-space') as HTMLElement | null
     const tick = () => {
       const max = (space?.offsetHeight ?? 0) - probe.offsetHeight
-      prog.target = max > 0 ? Math.min(1, scrollY / max) : 0
+      prog.target = max > 0 ? paced(Math.min(1, scrollY / max)) : 0
       paintSky(nightAt(Math.min(Math.max(prog.p, 0), 1)))
       setZ((q) => (Math.abs(q - prog.z) > 0.2 ? prog.z : q))
       setP((q) => (Math.abs(q - prog.p) > 0.002 ? prog.p : q))

@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { SEAT, buildCar } from './car'
-import { type Figure } from './driver'
+import { type Figure, type PoseName } from './driver'
 import { loadFigure } from './figure'
 
-/* He waves beside the parked car, hops in, drives off, overtakes you on the road, pulls over at the end, waves and leaves. */
+/* He waves beside the parked car, opens the door, gets in, drives off, overtakes you on the road, pulls over at the end, waves and leaves. */
 
 const ROAD_Y = -2.15
 const ss = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t) }
@@ -32,7 +32,7 @@ const place = (el: HTMLElement, k: number, at: THREE.Vector3, camera: THREE.Came
   el.style.transform = `translate(${((V0.x + 1) / 2) * w}px, ${((1 - V0.y) / 2) * h}px) translate(-${tail}%, -100%) scale(${s.toFixed(3)})`
 }
 
-type Props = { prog: { p: number }; sky: { n: number }; boardZ: number; boardStep: number; boards: number }
+type Props = { prog: { p: number; ready: boolean }; sky: { n: number }; boardZ: number; boardStep: number; boards: number }
 
 const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Props) => {
   const size = useThree((s) => s.size)
@@ -43,8 +43,9 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
   const spot = useMemo(() => new THREE.Vector3(), [])
   const world = useMemo(() => new THREE.Group(), [])
   const fig = useRef<Figure | null>(null)
+  const told = useRef(false)
   const shade = useMemo(() => softShadow(), [])
-  const st = useRef({ go: 0, look: 0, nod: 0, t: 0, end: 0, z: 0, x: 0, hi: 0, bye: 0 })
+  const st = useRef({ enter: 0, gone: 0, go: 0, look: 0, nod: 0, t: 0, end: 0, z: 0, x: 0, hi: 0, bye: 0 })
 
   useEffect(() => {
     let live = true
@@ -58,57 +59,65 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
   useFrame(({ camera }, delta) => {
     const f = fig.current
     const dt = Math.min(delta, 0.1), s = st.current, p = Math.min(Math.max(prog.p, 0), 1)
-    const wave = Math.sin(s.t * 7.5) > 0
+    const swing = 0.5 + 0.5 * Math.sin(s.t * 8.2)
     const ease = 1 - Math.exp(-dt * 9)
     const home = camera.position.z > 1.4 && p < 0.235
     const riding = p > 0.255 && camera.position.z < 1
     let look = 0, nod = 0
 
-    // parked beside the screen, nose towards you; scrolling sends him over the door and off down the road
+    // parked beside the screen, nose towards you; scrolling sends him round to the door, in, and off down the road
     if (home) {
-      const go = ss(0.105, 0.225, p) * 17, d = go - s.go; s.go = go
-      const hop = Math.min(Math.max((p - 0.042) / 0.056, 0), 1)
-      car.root.visible = true
+      // follows the scroll but never faster than a person could move
+      const want = Math.min(Math.max((p - 0.04) / 0.064, 0), 1)
+      s.enter += Math.min(Math.max(want - s.enter, -dt / 1.5), dt / 2.6)
+      const e = s.enter
+      s.gone += Math.min(Math.max((e > 0.985 ? ss(0.104, 0.215, p) : 0) - s.gone, -dt / 0.7), dt / 0.9)
+      const go = s.gone * s.gone * 18, d = go - s.go; s.go = go
+      car.show(true)
       car.root.rotation.set(0, PARK, 0)
-      car.root.position.set(portrait ? 0.75 : 1.62, ROAD_Y, portrait ? 1.6 : 3.1)
-      // a small dip as he lands in the seat
-      car.root.position.y -= 0.045 * Math.exp(-(((hop - 0.93) / 0.07) ** 2))
+      car.root.position.set(portrait ? 0.95 : 1.6, ROAD_Y, portrait ? 1.6 : 3.1)
+      // the car settles a little when he sits, and again when the door shuts
+      car.root.position.y -= 0.03 * Math.exp(-(((e - 0.7) / 0.05) ** 2)) + 0.012 * Math.exp(-(((e - 0.985) / 0.012) ** 2))
       car.root.position.addScaledVector(AHEAD, go)
       if (Math.abs(d) < 3) car.roll(d)
       car.steer.rotation.z += ((go > 0.2 && go < 6 ? -0.2 : 0) - car.steer.rotation.z) * ease
-      car.lights(0)
-      shade.visible = !!f && hop < 0.4
+      car.lights(0); car.door(ss(0.24, 0.42, e) * (1 - ss(0.9, 0.99, e)))
+      shade.visible = !!f && e < 0.62
       if (f) {
         s.t += dt
-        seatAt(f, car.root, A, QA)
-        // stands by the driver's door
-        const w = portrait ? 1.28 : 1.62
-        B.copy(car.root.position).addScaledVector(SIDE, w).addScaledVector(AHEAD, portrait ? 0.7 : 0.75).setY(ROAD_Y)
-        if (go > 0) B.addScaledVector(AHEAD, -go)
-        QB.setFromAxisAngle(UP, portrait ? 0.02 : -0.12)
-        shade.position.set(B.x, ROAD_Y + 0.012, B.z)
-        const k = ss(0.12, 1, hop)
-        f.root.position.lerpVectors(B, A, k); f.root.position.y += Math.sin(Math.min(1, Math.max(0, hop - 0.1) / 0.9) * Math.PI) * 0.82
-        f.root.quaternion.slerpQuaternions(QB, QA, ss(0.2, 0.9, hop))
-        const greet = s.t % 9 < 5
-        f.pose(hop > 0.42 ? 'drive' : hop > 0.06 ? 'stand' : greet ? (wave ? 'hiA' : 'hiB') : 'stand', ease)
-        // breathing, and a glance at whoever is watching
-        if (hop < 0.05) f.root.position.y += Math.sin(s.t * 1.8) * 0.004
-        look = hop > 0.3 ? 0 : Math.sin(s.t * 0.6) * 0.1; nod = Math.sin(s.t * 1.9) * 0.02
+        // one key per move, in the car's own space: x is out from the door, z is towards the tail
+        let i = 0
+        while (i < WAY.length - 2 && e > WAY[i + 1].e) i++
+        const a = WAY[i], b = WAY[i + 1], k = ss(a.e, b.e, e), sit = SEAT.y + 0.11 - f.hipY
+        A.set(mix(a.x, b.x, k), mix(a.y, b.y, k) * sit, mix(a.z, b.z, k))
+        car.root.updateMatrixWorld(); f.root.position.copy(A).applyMatrix4(car.root.matrixWorld)
+        f.root.rotation.set(0, PARK + mix(a.yaw, b.yaw, k), 0)
+        shade.position.set(f.root.position.x, ROAD_Y + 0.012, f.root.position.z)
+        // steps while he is walking, otherwise eases from one pose to the next
+        const near = k < 0.5 ? a : b
+        if (e < 0.004) {
+          const greet = s.t % 9 < 5.5, sw = 0.5 + 0.5 * Math.sin(s.t * 8.2)
+          if (greet) f.pose('hiA', ease, 'hiB', sw); else f.pose('stand', ease * 0.6)
+          f.root.position.y += Math.sin(s.t * 1.8) * 0.004
+          look = Math.sin(s.t * 0.6) * 0.1
+        } else if (b.walk && k > 0.04 && k < 0.96) f.pose('walkA', ease, 'walkB', 0.5 - 0.5 * Math.cos(k * Math.PI * b.walk))
+        else f.pose(near.pose, ease)
+        nod = Math.sin(s.t * 1.9) * 0.02
       }
     }
-    if (!f) { if (!home) car.root.visible = false; return }
-    if (!home) { s.t += dt; shade.visible = false }
+    if (!f) { if (!home) car.show(false); return }
+    if (!home) { s.t += dt; shade.visible = false; s.enter = p > 0.104 ? 1 : 0; s.gone = p > 0.2 ? 1 : 0; car.door(0) }
 
     // blinks every few seconds, and glances around
     const bl = s.t % 3.7
     f.blink?.(bl < 0.16 ? Math.sin((bl / 0.16) * Math.PI) : 0)
     f.night?.(ss(0.4, 0.8, sky.n))
     f.root.visible = home || riding
-    if (!home) car.root.visible = riding
+    if (!home) car.show(riding)
     s.hi += ((home && p < 0.035 && s.t > 0.9 ? 1 : 0) - s.hi) * ease
     if (home) spot.copy(f.root.position).setY(f.root.position.y + 1.98)
     place(hi, s.hi, spot, camera, size.width, size.height, 80)
+    if (!told.current && prog.ready) { told.current = true; document.querySelector('.wd-canvas')?.setAttribute('data-ready', '') }
 
     if (!riding) { s.bye = 0; place(bye, 0, spot, camera, 1, 1, 26); if (f.face) f.face.rotation.set(nod, look, 0); return }
 
@@ -128,11 +137,11 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
     if (Math.abs(dz) < 6) car.roll(dz)
     car.steer.rotation.z += (THREE.MathUtils.clamp(-dx / dt * 0.5, -0.5, 0.5) - car.steer.rotation.z) * ease
     car.lights(ss(0.3, 0.75, sky.n) * (1 - ss(0.75, 1, u)))
-    if (u >= 1) { car.root.visible = f.root.visible = false }
+    if (u >= 1) { car.show(false); f.root.visible = false }
 
     seatAt(f, car.root, f.root.position, f.root.quaternion)
     const waving = park > 0.55 && u < 0.12
-    f.pose(waving ? (wave ? 'byeA' : 'byeB') : 'drive', ease)
+    if (waving) f.pose('byeA', ease, 'byeB', swing); else f.pose('drive', ease)
     s.bye += ((park > 0.9 && u < 0.1 ? 1 : 0) - s.bye) * ease
     spot.set(SEAT.x, 1.72, SEAT.z).applyQuaternion(car.root.quaternion).add(car.root.position)
     place(bye, s.bye, spot, camera, size.width, size.height, portrait ? 58 : 26)
@@ -147,10 +156,22 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
   })
   return <primitive object={world} />
 }
-const UP = new THREE.Vector3(0, 1, 0)
 const PARK = Math.PI + 0.62
-const AHEAD = new THREE.Vector3(-Math.sin(PARK), 0, -Math.cos(PARK)), SIDE = new THREE.Vector3(Math.cos(PARK), 0, -Math.sin(PARK))
-const A = new THREE.Vector3(), B = new THREE.Vector3(), QA = new THREE.Quaternion(), QB = new THREE.Quaternion()
+const AHEAD = new THREE.Vector3(-Math.sin(PARK), 0, -Math.cos(PARK))
+const A = new THREE.Vector3()
+// yaw is measured from the car: PI looks at the nose, PI / 2 looks out of the door
+type Key = { e: number; x: number; y: number; z: number; yaw: number; pose: PoseName; walk?: number }
+const WAY: Key[] = [
+  { e: 0,    x: 1.72, y: 0, z: 0.98, yaw: 2.42, pose: 'stand' },
+  { e: 0.14, x: 1.36, y: 0, z: 0.78, yaw: 4.12, pose: 'stand', walk: 2 },
+  { e: 0.23, x: 1.33, y: 0, z: 0.76, yaw: 4.12, pose: 'reach' },
+  { e: 0.42, x: 1.5,  y: 0, z: 0.98, yaw: 3.9,  pose: 'pull' },
+  { e: 0.56, x: 1.16, y: 0, z: 0.38, yaw: 2.2,  pose: 'stand', walk: 2 },
+  { e: 0.7,  x: 0.6,  y: 1, z: 0.3,  yaw: 1.72, pose: 'sitOut' },
+  { e: 0.79, x: 0.48, y: 0.92, z: 0.31, yaw: 2.4, pose: 'tuck' },
+  { e: 0.89, x: 0.37, y: 1, z: 0.3,  yaw: Math.PI, pose: 'drive' },
+  { e: 1,    x: 0.37, y: 1, z: 0.3,  yaw: Math.PI, pose: 'drive' },
+]
 // where he sits in the car, whichever way it is facing
 const seatAt = (f: Figure, car: THREE.Object3D, pos: THREE.Vector3, q: THREE.Quaternion) => {
   q.copy(car.quaternion).multiply(TURN)

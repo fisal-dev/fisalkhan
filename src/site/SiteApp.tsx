@@ -32,6 +32,9 @@ const Board = ({ p, n, eager }: { p: Project; n: number; eager?: boolean }) => (
   </li>
 )
 
+// lane marks on the way to the horizon: start and end of each, from the top of the drawing
+const MARKS = [[26, 34], [46, 58], [76, 95], [122, 152], [192, 238], [296, 362]]
+
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(' ')
 
 const SiteApp = ({ work }: { work?: boolean }) => {
@@ -96,8 +99,10 @@ const SiteApp = ({ work }: { work?: boolean }) => {
         <section className="rd-hero">
           <div className="rd-view" aria-hidden="true"><img src="/assets/world/morning.webp" alt="" width="2200" height="1151" fetchPriority="high" /></div>
           <svg className="rd-bend" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
-            <path className="tar" d="M496 0C488 120 400 200 400 400H600C600 200 512 120 504 0Z" />
-            <path className="edge" d="M496 0C488 120 400 200 400 400M504 0C512 120 600 200 600 400" />
+            <defs><linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c3d3dc" /><stop offset=".3" stopColor="#8b96a3" /><stop offset="1" stopColor="#6f7a88" /></linearGradient></defs>
+            <path fill="url(#haze)" d="M496.5 0H503.5L588 330Q600 372 600 400H400Q400 372 412 330Z" />
+            <path className="edge" d="M496.5 0 411.6 332Q401.5 372 401.5 400H407Q407 374 416.4 335L497.2 0ZM503.5 0 588.4 332Q598.5 372 598.5 400H593Q593 374 583.6 335L502.8 0Z" />
+            {MARKS.map(([a, b]) => <path key={a} className="edge" d={`M${500 - a * 0.0091} ${a}H${500 + a * 0.0091}L${500 + b * 0.0091} ${b}H${500 - b * 0.0091}Z`} />)}
           </svg>
           <div className="rd-hero-text">
             <h1>{work ? "Websites and apps I've built" : 'Landing pages that load fast and track every click.'}</h1>

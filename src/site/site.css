@@ -33,8 +33,7 @@ html.rd-root #root{overflow:visible}
 .rd-view{-webkit-mask:linear-gradient(#000 66%,transparent 97%);mask:linear-gradient(#000 66%,transparent 97%)}
 @keyframes rd-in{from{transform:scale(1.09)}}
 .rd-bend{position:absolute;left:50%;bottom:0;width:calc(var(--road)*5);height:35.5%;transform:translateX(-50%)}
-.rd-bend .tar{fill:var(--tar)}
-.rd-bend .edge{fill:none;stroke:var(--edge);stroke-width:4;vector-effect:non-scaling-stroke}
+.rd-bend .edge{fill:#f3f5f7}
 .rd-hero-text{position:absolute;z-index:2;left:var(--pad);top:clamp(96px,17vh,170px);max-width:min(760px,calc(100vw - 2*var(--pad)))}
 .rd-hero-text h1{margin:0 0 14px;font-size:clamp(38px,6vw,92px);line-height:.98;letter-spacing:-.035em;font-weight:700;text-wrap:balance;animation:rd-up .8s var(--out) .1s backwards}
 .rd-hero-text p{margin:0;max-width:32em;font-size:clamp(17px,1.5vw,21px);color:var(--fg2);animation:rd-up .7s var(--out) .24s backwards}

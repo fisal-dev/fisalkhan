@@ -4,8 +4,8 @@ import { SEAT, WHEEL } from './car'
 /* Poses are worked out once from the bones' own positions, then blended. Any figure with these bone names works. */
 
 type Bones = Record<string, THREE.Object3D>
-export type PoseName = 'stand' | 'hiA' | 'hiB' | 'drive' | 'byeA' | 'byeB'
-export type Figure = { root: THREE.Object3D; hipY: number; pose: (name: PoseName, k: number) => void; face?: THREE.Object3D; blink?: (closed: number) => void; gaze?: (x: number, y: number) => void; night?: (n: number) => void }
+export type PoseName = 'stand' | 'hiA' | 'hiB' | 'drive' | 'byeA' | 'byeB' | 'waveA' | 'waveB' | 'walkA' | 'walkB' | 'reach' | 'pull' | 'sitOut' | 'tuck'
+export type Figure = { root: THREE.Object3D; hipY: number; pose: (name: PoseName, k: number, to?: PoseName, t?: number) => void; face?: THREE.Object3D; blink?: (closed: number) => void; gaze?: (x: number, y: number) => void; night?: (n: number) => void }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1)
@@ -40,28 +40,79 @@ export const rig = (root: THREE.Object3D): Figure => {
   }
   const down = (S: string, x: number) => { aim(S + 'Arm', S + 'ForeArm', V(0.17 * x, -1, 0.02)); aim(S + 'ForeArm', S + 'Hand', V(0.06 * x, -1, 0.16)) }
 
-  // turns the palm round the forearm, shared between wrist and elbow like a real arm
-  const twist = (S: string, a: number) => { for (const k of [0.45, 0.55]) { const d = at(S + 'Hand').sub(at(S + 'ForeArm')).normalize(); spin(S + (k < 0.5 ? 'ForeArm' : 'Hand'), d, a * k) } }
+  // how each hand points and where its palm looks at rest: arms hang out to the side, palms down
+  const hands = Object.fromEntries((['Left', 'Right'] as const).map((S) => {
+    const inv = b[S + 'Hand'].getWorldQuaternion(new THREE.Quaternion()).invert()
+    const f = at(S + 'HandMiddle1').sub(at(S + 'Hand')).normalize(), n = V(S === 'Left' ? f.y : -f.y, S === 'Left' ? -f.x : f.x, 0)
+    return [S, { f: f.applyQuaternion(inv), n: n.applyQuaternion(inv) }]
+  }))
+  const basis = (f: THREE.Vector3, n: THREE.Vector3) => { const F = f.clone().normalize(), N2 = n.clone().addScaledVector(F, -n.dot(F)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(F, N2, F.clone().cross(N2))) }
+  // points the fingers one way and the palm another; the forearm takes part of the turn, like a real one
+  const palm = (S: 'Left' | 'Right', f: THREE.Vector3, n: THREE.Vector3) => {
+    const h = hands[S], want = basis(f, n).multiply(basis(h.f, h.n).invert())
+    const now = b[S + 'Hand'].getWorldQuaternion(new THREE.Quaternion()), ax = at(S + 'Hand').sub(at(S + 'ForeArm')).normalize()
+    const flat = (q: THREE.Quaternion) => { const v = h.n.clone().applyQuaternion(q); return v.addScaledVector(ax, -v.dot(ax)).normalize() }
+    const a = flat(now), c = flat(want), ang = Math.atan2(a.clone().cross(c).dot(ax), a.dot(c))
+    spin(S + 'ForeArm', ax, ang * 0.6)
+    b[S + 'Hand'].quaternion.copy(b[S + 'Hand'].parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(want)); b[S + 'Hand'].updateMatrixWorld(true)
+    // relaxed, open fingers
+    const N2 = h.n.clone().applyQuaternion(want), s = S === 'Left' ? 1 : -1
+    ;([['Index', 0.06], ['Middle', 0.02], ['Ring', -0.03], ['Pinky', -0.09]] as const).forEach(([k, v]) => spin(`${S}Hand${k}1`, N2, s * v))
+  }
+
   const hipY = at('Hips').y
-  const seat = (lookBack: boolean) => {
-    fingers('Left', 1); if (!lookBack) fingers('Right', 1)
+  const seat = (lookBack: boolean, free = lookBack) => {
+    fingers('Left', 1); if (!free) fingers('Right', 1)
     spin('Spine', X, -0.1)
     if (lookBack) { spin('Spine1', Y, -0.3); spin('Spine2', Y, -0.32); spin('Neck', Y, -0.4); spin('Head', Y, -0.55) }
     for (const [S, x] of [['Left', 1], ['Right', -1]] as const) { aim(S + 'UpLeg', S + 'Leg', V(0.16 * x, 0.12, 1)); aim(S + 'Leg', S + 'Foot', V(0, -0.62, 1)); }
     // the wheel, seen from the figure: it faces +z here and is turned round when it sits in the car
     const w = WHEEL.pos.clone().sub(SEAT), c = V(0, hipY + w.y, -w.z)
     for (const [S, x] of [['Left', 1], ['Right', -1]] as const) {
-      if (lookBack && S === 'Right') continue
+      if (free && S === 'Right') continue
       reach(S, c.clone().add(V(x * (WHEEL.r + 0.01), 0.03, -0.07)), V(0.55 * x, -1, 0))
+    }
+  }
+  // open hand, palm to you, swinging from the elbow with the wrist following
+  const wave = (s: 1 | -1) => {
+    fingers('Left', 0.25); down('Left', 1)
+    aim('RightArm', 'RightForeArm', V(-0.82, -0.32, 0.3)); aim('RightForeArm', 'RightHand', V(-0.24 + 0.24 * s, 1, 0.16))
+    palm('Right', V(-0.1 + 0.32 * s, 1, 0.02), V(0.06, 0.04, 1)); spin('Head', Z, -0.05 - 0.02 * s)
+  }
+  const step = (s: 1 | -1) => {
+    fingers('Left', 0.3); fingers('Right', 0.3)
+    for (const [S, x] of [['Left', 1], ['Right', -1]] as const) {
+      const k = s * x
+      aim(S + 'UpLeg', S + 'Leg', V(0.02 * x, -1, 0.36 * k)); aim(S + 'Leg', S + 'Foot', V(0, -1, k > 0 ? 0.12 : -0.62))
+      aim(S + 'Arm', S + 'ForeArm', V(0.2 * x, -1, -0.32 * k)); aim(S + 'ForeArm', S + 'Hand', V(0.05 * x, -1, 0.28 - 0.2 * k))
     }
   }
   const poses: Record<PoseName, () => void> = {
     stand: () => { fingers('Left', 0.25); fingers('Right', 0.25); down('Left', 1); down('Right', -1) },
-    hiA: () => { fingers('Left', 0.25); down('Left', 1); aim('RightArm', 'RightForeArm', V(-0.9, -0.1, 0.3)); aim('RightForeArm', 'RightHand', V(-0.5, 1, 0.22)); twist('Right', 1.35); spin('Head', Z, -0.05) },
-    hiB: () => { fingers('Left', 0.25); down('Left', 1); aim('RightArm', 'RightForeArm', V(-0.9, -0.04, 0.3)); aim('RightForeArm', 'RightHand', V(0.12, 1, 0.22)); twist('Right', 1.35); spin('Head', Z, -0.09) },
+    hiA: () => wave(-1),
+    hiB: () => wave(1),
     drive: () => seat(false),
-    byeA: () => { seat(true); aim('RightArm', 'RightForeArm', V(-0.5, 0.55, 0.55)); aim('RightForeArm', 'RightHand', V(-0.1, 1, -0.05)); twist('Right', 0.5) },
-    byeB: () => { seat(true); aim('RightArm', 'RightForeArm', V(-0.5, 0.6, 0.55)); aim('RightForeArm', 'RightHand', V(-0.1, 1, 0.75)); twist('Right', 0.5) },
+    // looking back over his shoulder at you
+    byeA: () => { seat(true); aim('RightArm', 'RightForeArm', V(-0.72, 0.18, 0.05)); aim('RightForeArm', 'RightHand', V(-0.5, 1, 0.1)); palm('Right', V(-0.42, 1, 0.3), V(-0.62, 0.1, -0.76)) },
+    byeB: () => { seat(true); aim('RightArm', 'RightForeArm', V(-0.72, 0.22, 0.05)); aim('RightForeArm', 'RightHand', V(-0.16, 1, 0.0)); palm('Right', V(0.24, 1, -0.2), V(-0.62, 0.1, -0.76)) },
+    // seated, seen from the front
+    waveA: () => { seat(false, true); aim('RightArm', 'RightForeArm', V(-0.85, 0.12, 0.3)); aim('RightForeArm', 'RightHand', V(-0.3, 1, 0.1)); palm('Right', V(-0.34, 1, 0), V(0.3, 0.06, 1)) },
+    waveB: () => { seat(false, true); aim('RightArm', 'RightForeArm', V(-0.85, 0.16, 0.3)); aim('RightForeArm', 'RightHand', V(0.05, 1, 0.1)); palm('Right', V(0.25, 1, 0), V(0.3, 0.06, 1)) },
+    walkA: () => step(1),
+    walkB: () => step(-1),
+    // hand on the door handle, then drawing it open
+    reach: () => { fingers('Left', 0.3); down('Left', 1); spin('Spine', X, 0.16); spin('Spine1', X, 0.1); reach('Right', V(-0.1, 0.8, 0.44), V(-0.7, -1, -0.3)); fingers('Right', 0.7); spin('Neck', X, 0.18) },
+    pull: () => { fingers('Left', 0.3); down('Left', 1); spin('Spine', X, 0.06); reach('Right', V(-0.3, 0.9, 0.36), V(-0.7, -1, -0.5)); fingers('Right', 0.7); spin('Neck', X, 0.1) },
+    // on the edge of the seat, feet still outside
+    sitOut: () => {
+      fingers('Left', 0.4); fingers('Right', 0.4); spin('Spine', X, 0.16)
+      for (const [S, x] of [['Left', 1], ['Right', -1]] as const) { aim(S + 'UpLeg', S + 'Leg', V(0.14 * x, -0.3, 1)); aim(S + 'Leg', S + 'Foot', V(0.02 * x, -1, 0.16)); reach(S, V(0.15 * x, hipY + 0.06, 0.3), V(0.9 * x, -0.6, -0.3)) }
+    },
+    // knees up, bringing the legs in
+    tuck: () => {
+      fingers('Left', 0.6); fingers('Right', 0.6); spin('Spine', X, 0.05)
+      for (const [S, x] of [['Left', 1], ['Right', -1]] as const) { aim(S + 'UpLeg', S + 'Leg', V(0.1 * x, 0.5, 1)); aim(S + 'Leg', S + 'Foot', V(0, -1, 0.35)); reach(S, V(0.2 * x, hipY + 0.24, 0.34), V(0.9 * x, -0.6, -0.2)) }
+    },
   }
   const saved = {} as Record<PoseName, Map<string, THREE.Quaternion>>
   for (const p of Object.keys(poses) as PoseName[]) {
@@ -73,5 +124,8 @@ export const rig = (root: THREE.Object3D): Figure => {
   // bones that never move between poses are skipped every frame
   const live = names.filter((n) => Object.values(saved).some((s) => s.get(n)!.angleTo(saved.stand.get(n)!) > 0.002))
   for (const [n, q] of saved.stand) b[n].quaternion.copy(q)
-  return { root, hipY, pose: (name, k) => { for (const n of live) b[n].quaternion.slerp(saved[name].get(n)!, k) } }
+  const mid = new THREE.Quaternion()
+  return { root, hipY, pose: (name, k, to, t = 0) => {
+    for (const n of live) b[n].quaternion.slerp(to ? mid.slerpQuaternions(saved[name].get(n)!, saved[to].get(n)!, t) : saved[name].get(n)!, k)
+  } }
 }

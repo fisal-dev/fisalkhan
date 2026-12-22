@@ -80,7 +80,38 @@ const boot = () => {
   return s
 }
 
-export type Car = { root: THREE.Group; steer: THREE.Group; roll: (metres: number) => void; lights: (night: number) => void }
+// cuts a box-shaped piece out of a mesh and returns [the piece, what is left]
+const cut = (g: THREE.BufferGeometry, planes: [axis: 0 | 1 | 2, at: number, keep: 1 | -1][]) => {
+  const src = g.index ? g.toNonIndexed() : g, P = src.attributes.position, N = src.attributes.normal
+  type Pt = number[]
+  const inn: Pt[] = [], out: Pt[] = []
+  const fan = (poly: Pt[], to: Pt[]) => { for (let i = 1; i < poly.length - 1; i++) to.push(poly[0], poly[i], poly[i + 1]) }
+  for (let i = 0; i < P.count; i += 3) {
+    let poly: Pt[] = [0, 1, 2].map((k) => [P.getX(i + k), P.getY(i + k), P.getZ(i + k), N.getX(i + k), N.getY(i + k), N.getZ(i + k)])
+    for (const [ax, at, keep] of planes) {
+      const a: Pt[] = [], b: Pt[] = []
+      poly.forEach((p, k) => {
+        const q = poly[(k + 1) % poly.length], dp = (p[ax] - at) * keep, dq = (q[ax] - at) * keep
+        ;(dp >= 0 ? a : b).push(p)
+        if (dp >= 0 !== dq >= 0) { const t = dp / (dp - dq), m = p.map((v, j) => v + (q[j] - v) * t); a.push(m); b.push(m) }
+      })
+      if (b.length > 2) fan(b, out)
+      poly = a
+      if (poly.length < 3) break
+    }
+    if (poly.length > 2) fan(poly, inn)
+  }
+  return [inn, out].map((l) => {
+    const o = new THREE.BufferGeometry()
+    o.setAttribute('position', new THREE.Float32BufferAttribute(l.flatMap((p) => p.slice(0, 3)), 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(l.flatMap((p) => p.slice(3)), 3))
+    o.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(l.length * 2), 2))
+    return o
+  })
+}
+// the driver's door: hinge line, and how far back and down it runs
+const HINGE = new THREE.Vector3(0.85, 0, -0.42), DOOR_END = 0.62, DOOR_LOW = 0.34
+
+export type Car = { show: (on: boolean) => void; door: (open: number) => void; root: THREE.Group; steer: THREE.Group; roll: (metres: number) => void; lights: (night: number) => void }
 
 export const buildCar = (paint = '#ffbe3a'): Car => {
   const root = new THREE.Group()
@@ -102,16 +133,20 @@ export const buildCar = (paint = '#ffbe3a'): Car => {
   const tube = (pts: [number, number, number][], r: number) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.08), 40, r, 8)
 
   // shell
-  for (const x of [-0.77, 0.77]) add('paint', slab(bodySide(), 0.18, 0.045), x)
+  add('paint', slab(bodySide(), 0.18, 0.045), -0.77)
+  const right = slab(bodySide(), 0.18, 0.045); right.translate(0.77, 0, 0)
+  const [doorSkin, sideRest] = cut(right, [[2, HINGE.z, 1], [2, DOOR_END, -1], [1, DOOR_LOW, 1]])
+  add('paint', sideRest); add('door:paint', doorSkin)
   add('paint', slab(hood(), 1.4, 0.04)); add('paint', slab(boot(), 1.4, 0.04))
   add('dark', rb(1.5, 0.16, 3.7, 0.04), 0, 0.3, 0)
   for (const x of [-1, 1]) for (const z of [-AXLE, AXLE]) add('dark', cyl(0.4, 0.42, 28), x * 0.6, 0.36, z, 0, 0, Math.PI / 2)
   // shut lines and handles
   for (const x of [-0.862, 0.862]) {
-    add('dark', new THREE.BoxGeometry(0.006, 0.42, 0.012), x, 0.55, -0.42)
-    add('dark', new THREE.BoxGeometry(0.006, 0.42, 0.012), x, 0.55, 0.62)
-    add('dark', new THREE.BoxGeometry(0.006, 0.012, 1.05), x, 0.34, 0.1)
-    add('chrome', rb(0.03, 0.03, 0.17, 0.012), x * 1.01, 0.7, 0.45)
+    const d = x > 0 ? 'door:' : ''
+    add(d + 'dark', new THREE.BoxGeometry(0.006, 0.42, 0.012), x, 0.55, -0.414)
+    add(d + 'dark', new THREE.BoxGeometry(0.006, 0.42, 0.012), x, 0.55, 0.614)
+    add(d + 'dark', new THREE.BoxGeometry(0.006, 0.012, 1.04), x, 0.346, 0.1)
+    add(d + 'chrome', rb(0.03, 0.03, 0.17, 0.012), x * 1.01, 0.7, 0.45)
     add('chrome', new THREE.BoxGeometry(0.012, 0.025, 1.55), x, 0.27, 0)
   }
   add('dark', new THREE.BoxGeometry(1.42, 0.008, 0.012), 0, 0.915, -0.72)
@@ -127,7 +162,14 @@ export const buildCar = (paint = '#ffbe3a'): Car => {
     for (const k of [-0.12, 0, 0.12]) add('stitch', new THREE.BoxGeometry(0.008, 0.46, 0.008), x + k, 0.77, 0.512, 0.2)
   }
   add('leather', rb(1.4, 0.09, 0.32, 0.045), 0, 0.9, 0.86)
-  for (const x of [-0.715, 0.715]) add('leather', rb(0.05, 0.3, 1.35, 0.02), x, 0.66, 0.15)
+  add('leather', rb(0.05, 0.3, 1.35, 0.02), -0.715, 0.66, 0.15)
+  add('leather', rb(0.05, 0.3, 0.1, 0.02), 0.715, 0.66, -0.475); add('leather', rb(0.05, 0.3, 0.2, 0.02), 0.715, 0.66, 0.725)
+  // inside of the door, its edges, and the frame it shuts into
+  add('door:leather', rb(0.05, 0.4, 1.02, 0.02), 0.69, 0.57, 0.1); add('door:stitch', rb(0.05, 0.05, 0.46, 0.02), 0.655, 0.6, 0.12); add('door:chrome', rb(0.03, 0.02, 0.12, 0.008), 0.655, 0.7, -0.2)
+  for (const z of [-0.417, 0.617]) add('door:dark', new THREE.BoxGeometry(0.16, 0.42, 0.004), 0.77, 0.56, z)
+  add('door:dark', new THREE.BoxGeometry(0.16, 0.004, 1.03), 0.77, 0.343, 0.1)
+  for (const z of [-0.424, 0.624]) add('dark', new THREE.BoxGeometry(0.17, 0.44, 0.004), 0.77, 0.56, z)
+  add('dark', new THREE.BoxGeometry(0.18, 0.004, 1.04), 0.77, 0.337, 0.1)
   // windscreen
   add('chrome', tube([[-0.72, 0.86, -0.62], [-0.66, 1.27, -0.36], [0.66, 1.27, -0.36], [0.72, 0.86, -0.62]], 0.018))
   add('chrome', rb(0.2, 0.06, 0.03, 0.015), 0, 1.2, -0.35)
@@ -150,7 +192,11 @@ export const buildCar = (paint = '#ffbe3a'): Car => {
     stitch: new THREE.MeshStandardMaterial({ color: '#5f3319', roughness: 0.9 }),
   }
   // one mesh per material keeps the whole car to a handful of draw calls
-  for (const k of Object.keys(parts)) root.add(new THREE.Mesh(mergeGeometries(parts[k]), mats[k]))
+  const door = new THREE.Group(); door.position.copy(HINGE); root.add(door)
+  for (const k of Object.keys(parts)) {
+    const g = mergeGeometries(parts[k])
+    if (k.startsWith('door:')) { g.translate(-HINGE.x, 0, -HINGE.z); door.add(new THREE.Mesh(g, mats[k.slice(5)])) } else root.add(new THREE.Mesh(g, mats[k]))
+  }
 
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.47), new THREE.MeshStandardMaterial({ color: '#bfe0f5', transparent: true, opacity: 0.16, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false }))
   glass.position.set(0, 1.065, -0.49); glass.rotation.x = 0.56; root.add(glass)
@@ -208,6 +254,9 @@ export const buildCar = (paint = '#ffbe3a'): Car => {
   const c0 = new THREE.Color('#e9eef2'), c1 = new THREE.Color('#fff6df'), t0 = new THREE.Color('#8f1a1a'), t1 = new THREE.Color('#ff4238')
   return {
     root, steer,
+    // the lamp stays on the books even when the car is out of sight: changing the number of lights rebuilds every material
+    show: (on) => { for (const o of root.children) if (o !== lamp) o.visible = on },
+    door: (k) => { door.rotation.y = 1.16 * k },
     roll: (m) => { for (const w of spin) w.rotation.y += (w.userData.side * m) / TYRE },
     lights: (n) => {
       head.color.copy(c0).lerp(c1, n); tail.color.copy(t0).lerp(t1, n)
