@@ -111,7 +111,7 @@ const cut = (g: THREE.BufferGeometry, planes: [axis: 0 | 1 | 2, at: number, keep
 // the driver's door: hinge line, and how far back and down it runs
 const HINGE = new THREE.Vector3(0.85, 0, -0.42), DOOR_END = 0.62, DOOR_LOW = 0.34
 
-export type Car = { show: (on: boolean) => void; door: (open: number) => void; root: THREE.Group; steer: THREE.Group; roll: (metres: number) => void; lights: (night: number) => void }
+export type Car = { show: (on: boolean) => void; door: (open: number) => void; grip: (out: THREE.Vector3) => THREE.Vector3; root: THREE.Group; steer: THREE.Group; roll: (metres: number) => void; lights: (night: number) => void }
 
 export const buildCar = (paint = '#ffbe3a'): Car => {
   const root = new THREE.Group()
@@ -256,7 +256,9 @@ export const buildCar = (paint = '#ffbe3a'): Car => {
     root, steer,
     // the lamp stays on the books even when the car is out of sight: changing the number of lights rebuilds every material
     show: (on) => { for (const o of root.children) if (o !== lamp) o.visible = on },
-    door: (k) => { door.rotation.y = 1.16 * k },
+    door: (k) => { door.rotation.y = 1.04 * k },
+    // where a hand takes the door from inside: on its top edge, a little behind the hinge
+    grip: (out) => { door.updateWorldMatrix(true, false); return door.localToWorld(out.set(-0.1, 0.8, 0.36)) },
     roll: (m) => { for (const w of spin) w.rotation.y += (w.userData.side * m) / TYRE },
     lights: (n) => {
       head.color.copy(c0).lerp(c1, n); tail.color.copy(t0).lerp(t1, n)

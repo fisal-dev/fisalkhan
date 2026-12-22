@@ -4,8 +4,8 @@ import { SEAT, WHEEL } from './car'
 /* Poses are worked out once from the bones' own positions, then blended. Any figure with these bone names works. */
 
 type Bones = Record<string, THREE.Object3D>
-export type PoseName = 'stand' | 'hiA' | 'hiB' | 'drive' | 'byeA' | 'byeB' | 'waveA' | 'waveB' | 'walkA' | 'walkB' | 'reach' | 'pull' | 'sitOut' | 'tuck'
-export type Figure = { root: THREE.Object3D; hipY: number; pose: (name: PoseName, k: number, to?: PoseName, t?: number) => void; face?: THREE.Object3D; blink?: (closed: number) => void; gaze?: (x: number, y: number) => void; night?: (n: number) => void }
+export type PoseName = 'stand' | 'hiA' | 'hiB' | 'drive' | 'byeA' | 'byeB' | 'waveA' | 'waveB' | 'walkA' | 'walkB' | 'reach' | 'pull' | 'sitOut' | 'tuck' | 'lean'
+export type Figure = { root: THREE.Object3D; hipY: number; pose: (name: PoseName, k: number, to?: PoseName, t?: number) => void; hold: (at: THREE.Vector3, k: number) => void; face?: THREE.Object3D; blink?: (closed: number) => void; gaze?: (x: number, y: number) => void; night?: (n: number) => void }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1)
@@ -108,6 +108,15 @@ export const rig = (root: THREE.Object3D): Figure => {
       fingers('Left', 0.4); fingers('Right', 0.4); spin('Spine', X, 0.16)
       for (const [S, x] of [['Left', 1], ['Right', -1]] as const) { aim(S + 'UpLeg', S + 'Leg', V(0.14 * x, -0.3, 1)); aim(S + 'Leg', S + 'Foot', V(0.02 * x, -1, 0.16)); reach(S, V(0.15 * x, hipY + 0.06, 0.3), V(0.9 * x, -0.6, -0.3)) }
     },
+    // in his seat, leaning out for the door with one hand still on the wheel
+    lean: () => {
+      seat(false, true); fingers('Right', 0.35)
+      spin('Spine', Z, 0.3); spin('Spine1', Z, 0.26); spin('Spine', X, 0.24); spin('Spine1', Y, -0.28); spin('Spine2', Y, -0.3); spin('Neck', Y, -0.2); spin('Neck', X, 0.12)
+      // legs stay in the footwell while the top half goes over
+      for (const [S, x] of [['Left', 0.42], ['Right', 0.2]] as const) { aim(S + 'UpLeg', S + 'Leg', V(x, 0.12, 1)); aim(S + 'Leg', S + 'Foot', V(0.12, -0.62, 1)) }
+      const w = WHEEL.pos.clone().sub(SEAT); reach('Left', V(WHEEL.r + 0.01, hipY + w.y + 0.03, -w.z - 0.07), V(0.55, -1, 0))
+      reach('Right', V(-0.5, hipY + 0.3, 0.35), V(-0.5, -1, -0.3))
+    },
     // knees up, bringing the legs in
     tuck: () => {
       fingers('Left', 0.6); fingers('Right', 0.6); spin('Spine', X, 0.05)
@@ -125,7 +134,20 @@ export const rig = (root: THREE.Object3D): Figure => {
   const live = names.filter((n) => Object.values(saved).some((s) => s.get(n)!.angleTo(saved.stand.get(n)!) > 0.002))
   for (const [n, q] of saved.stand) b[n].quaternion.copy(q)
   const mid = new THREE.Quaternion()
-  return { root, hipY, pose: (name, k, to, t = 0) => {
+  // the right hand can be put on something that moves; the pose underneath is kept, so letting go is smooth
+  const arm = ['RightArm', 'RightForeArm', 'RightHand'], under = arm.map(() => new THREE.Quaternion()), elbow = V(0, 0, 0)
+  let held = false
+  const hold = (to: THREE.Vector3, k: number) => {
+    if (k < 0.001) return
+    arm.forEach((n, i) => under[i].copy(b[n].quaternion)); held = true
+    root.updateMatrixWorld(true)
+    // the wrist stops short of it, so the fingers are what lands there
+    to.addScaledVector(at('RightArm').sub(to).normalize(), 0.09)
+    reach('Right', to, elbow.set(-0.35, -1, -0.45).applyQuaternion(root.quaternion))
+    arm.forEach((n, i) => { mid.copy(b[n].quaternion); b[n].quaternion.copy(under[i]).slerp(mid, k) })
+  }
+  return { root, hipY, hold, pose: (name, k, to, t = 0) => {
+    if (held) { arm.forEach((n, i) => b[n].quaternion.copy(under[i])); held = false }
     for (const n of live) b[n].quaternion.slerp(to ? mid.slerpQuaternions(saved[name].get(n)!, saved[to].get(n)!, t) : saved[name].get(n)!, k)
   } }
 }

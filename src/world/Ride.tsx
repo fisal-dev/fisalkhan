@@ -75,7 +75,7 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
     if (home) {
       // follows the scroll but never faster than a person could move
       const want = Math.min(Math.max((p - 0.04) / 0.064, 0), 1)
-      s.enter += Math.min(Math.max(want - s.enter, -dt / 1.5), dt / 2.6)
+      s.enter += Math.min(Math.max(want - s.enter, -dt / 1.5), dt / 2.9)
       const e = s.enter
       s.gone += Math.min(Math.max((e > 0.985 ? ss(0.104, 0.215, p) : 0) - s.gone, -dt / 0.7), dt / 0.9)
       const go = s.gone * s.gone * 18, d = go - s.go; s.go = go
@@ -83,12 +83,12 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
       car.root.rotation.set(0, PARK, 0)
       car.root.position.set(portrait ? 0.95 : 1.6, ROAD_Y, portrait ? 1.6 : 3.1)
       // the car settles a little when he sits, and again when the door shuts
-      car.root.position.y -= 0.03 * Math.exp(-(((e - 0.7) / 0.05) ** 2)) + 0.012 * Math.exp(-(((e - 0.985) / 0.012) ** 2))
+      car.root.position.y -= 0.03 * Math.exp(-(((e - 0.6) / 0.045) ** 2)) + 0.012 * Math.exp(-(((e - 0.925) / 0.012) ** 2))
       car.root.position.addScaledVector(AHEAD, go)
       if (Math.abs(d) < 3) car.roll(d)
       car.steer.rotation.z += ((go > 0.2 && go < 6 ? -0.2 : 0) - car.steer.rotation.z) * ease
-      car.lights(0); car.door(ss(0.24, 0.42, e) * (1 - ss(0.9, 0.99, e)))
-      shade.visible = !!f && e < 0.62
+      car.lights(0); car.door(ss(0.22, 0.37, e) * (1 - ss(0.81, 0.925, e)))
+      shade.visible = !!f && e < 0.54
       if (f) {
         s.t += dt
         // one key per move, in the car's own space: x is out from the door, z is towards the tail
@@ -108,6 +108,9 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
           look = Math.sin(s.t * 0.6) * 0.1
         } else if (b.walk && k > 0.04 && k < 0.96) f.pose('walkA', ease, 'walkB', 0.5 - 0.5 * Math.cos(k * Math.PI * b.walk))
         else f.pose(near.pose, ease)
+        // he shuts the door himself: his hand takes it, pulls it in, and only then goes to the wheel
+        const grab = ss(0.725, 0.8, e) * (1 - ss(0.93, 0.975, e))
+        f.hold(car.grip(spot), grab)
         nod = Math.sin(s.t * 1.9) * 0.02
       }
     }
@@ -169,13 +172,14 @@ const A = new THREE.Vector3()
 type Key = { e: number; x: number; y: number; z: number; yaw: number; pose: PoseName; walk?: number }
 const WAY: Key[] = [
   { e: 0,    x: 1.72, y: 0, z: 0.98, yaw: 2.42, pose: 'stand' },
-  { e: 0.14, x: 1.36, y: 0, z: 0.78, yaw: 4.12, pose: 'stand', walk: 2 },
-  { e: 0.23, x: 1.33, y: 0, z: 0.76, yaw: 4.12, pose: 'reach' },
-  { e: 0.42, x: 1.5,  y: 0, z: 0.98, yaw: 3.9,  pose: 'pull' },
-  { e: 0.56, x: 1.16, y: 0, z: 0.38, yaw: 2.2,  pose: 'stand', walk: 2 },
-  { e: 0.7,  x: 0.6,  y: 1, z: 0.3,  yaw: 1.72, pose: 'sitOut' },
-  { e: 0.79, x: 0.48, y: 0.92, z: 0.31, yaw: 2.4, pose: 'tuck' },
-  { e: 0.89, x: 0.37, y: 1, z: 0.3,  yaw: Math.PI, pose: 'drive' },
+  { e: 0.13, x: 1.36, y: 0, z: 0.78, yaw: 4.12, pose: 'stand', walk: 2 },
+  { e: 0.21, x: 1.33, y: 0, z: 0.76, yaw: 4.12, pose: 'reach' },
+  { e: 0.37, x: 1.5,  y: 0, z: 0.98, yaw: 3.9,  pose: 'pull' },
+  { e: 0.49, x: 1.16, y: 0, z: 0.38, yaw: 2.2,  pose: 'stand', walk: 2 },
+  { e: 0.6,  x: 0.6,  y: 1, z: 0.3,  yaw: 1.72, pose: 'sitOut' },
+  { e: 0.68, x: 0.48, y: 0.92, z: 0.31, yaw: 2.4, pose: 'tuck' },
+  { e: 0.79, x: 0.45, y: 1, z: 0.22, yaw: 3.08, pose: 'lean' },
+  { e: 0.92, x: 0.4,  y: 1, z: 0.28, yaw: 3.12, pose: 'lean' },
   { e: 1,    x: 0.37, y: 1, z: 0.3,  yaw: Math.PI, pose: 'drive' },
 ]
 // where he sits in the car, whichever way it is facing
