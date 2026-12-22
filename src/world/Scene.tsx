@@ -5,13 +5,9 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import { LOGOS } from './logos'
 import Ride from './Ride'
-import { CLIENT_WORK, OWN_WORK, type Project } from './data'
+import { type Project } from './data'
+import { ALL, GANTRY_STEP, GANTRY_Z0, nightAt, prog, sstep } from './state'
 
-export const prog = { target: 0, p: 0, z: 0 }
-
-// the journey runs from morning to night: 0 is day, 1 is full night
-export const sstep = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t) }
-export const nightAt = (p: number) => (p < 0.3 ? 0.55 * sstep(0, 0.2, p) : 0.55 + 0.45 * sstep(0.3, 0.5, p))
 const sky = { n: 0 }
 const SKY: [number, string][] = [[0, '#b7d3f0'], [0.35, '#f2b57a'], [0.65, '#2b3b6e'], [1, '#070b1c']]
 // colour strings are parsed once, not every frame
@@ -26,10 +22,6 @@ const ramp = (n: number, out: THREE.Color) => {
 }
 
 const FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif'
-const ALL = [...CLIENT_WORK, ...OWN_WORK]
-export const GANTRY_Z0 = -86
-// signs keep an even gap; the road grows with the number of projects
-export const GANTRY_STEP = 14.5
 const LAST = GANTRY_Z0 - (ALL.length - 1) * GANTRY_STEP
 
 type Key = { p: number; pos: [number, number, number]; look: [number, number, number] }

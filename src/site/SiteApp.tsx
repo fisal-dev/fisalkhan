@@ -33,7 +33,10 @@ const Cards = ({ items, eager }: { items: Project[]; eager?: boolean }) => (
 const SiteApp = ({ work }: { work?: boolean }) => {
   useEffect(() => {
     document.documentElement.classList.add('st-root')
-    if (work) document.title = 'Work | Fisal Khan'
+    if (work) {
+      document.title = 'Work | Fisal Khan'
+      document.querySelector('link[rel=canonical]')?.setAttribute('href', 'https://fisalkhan.pages.dev/work')
+    }
     return () => document.documentElement.classList.remove('st-root')
   }, [work])
 

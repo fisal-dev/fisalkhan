@@ -91,11 +91,11 @@ export const buildCar = (paint = '#ffbe3a'): Car => {
     n.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)))
     ;(parts[mat] ??= []).push(n)
   }
-  const rb = (w: number, h: number, d: number, r = 0.04) => new RoundedBoxGeometry(w, h, d, 3, r)
+  const rb = (w: number, h: number, d: number, r = 0.04) => new RoundedBoxGeometry(w, h, d, 2, r)
   const cyl = (r: number, h: number, n = 24) => new THREE.CylinderGeometry(r, r, h, n)
   // extruded along the width; u becomes -z
   const slab = (s: THREE.Shape, width: number, bevel: number) => {
-    const g = new THREE.ExtrudeGeometry(s, { depth: width - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 4, curveSegments: 18 })
+    const g = new THREE.ExtrudeGeometry(s, { depth: width - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 3, curveSegments: 12 })
     g.translate(0, 0, -(width - bevel * 2) / 2); g.rotateY(Math.PI / 2)
     return g
   }

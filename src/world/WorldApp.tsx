@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import '@fontsource-variable/schibsted-grotesk'
 import './world.css'
 import { CLIENT_WORK, CONTACT, OWN_WORK, type Project } from './data'
-import { GANTRY_STEP, GANTRY_Z0, nightAt, prog, sstep } from './Scene'
+import { GANTRY_STEP, GANTRY_Z0, nightAt, prog, sstep } from './state'
 
 const Scene = lazy(() => import('./Scene'))
 
