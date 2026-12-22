@@ -38,7 +38,7 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
   const portrait = size.width / size.height < 1
   const car = useMemo(() => buildCar(), [])
   const hi = useMemo(() => bubble("Hi! Hop in, let's go.", 80), [])
-  const bye = useMemo(() => bubble('Thanks for riding\nalong. Bye!', 26), [])
+  const bye = useMemo(() => bubble('Your website next?\nSee you soon!', 26), [])
   const spot = useMemo(() => new THREE.Vector3(), [])
   const world = useMemo(() => new THREE.Group(), [])
   const fig = useRef<Figure | null>(null)
