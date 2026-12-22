@@ -18,3 +18,6 @@ export const go = (e: MouseEvent, to: Page) => {
 // the 3D scene stands still while the car crosses the screen, so the graphics chip has one job at a time
 export const HOLD = 'fisal:hold'
 export const hold = (on: boolean) => { dispatchEvent(new CustomEvent(HOLD, { detail: on })) }
+
+// the same trip from inside the 3D scene, where there is no link to click
+export const travel = (to: Page) => { if (onGo) onGo(to); else location.href = to }

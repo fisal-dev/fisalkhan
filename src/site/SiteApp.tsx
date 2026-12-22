@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { go } from '../route'
 import '@fontsource-variable/schibsted-grotesk'
 import './site.css'
-import { CLIENT_WORK, CONTACT, COUNTS, OWN_WORK, type Project } from '../world/data'
+import { CLIENT_WORK, CONTACT, COUNTS, HOME_CLIENT, HOME_OWN, MORE, OWN_WORK, type Project } from '../world/data'
 import { sstep } from '../world/state'
 
 /* The road trip in two dimensions: morning at the top, night at the bottom, one highway board per project.
@@ -48,6 +48,7 @@ const MARKS_S = [[14, 19], [27, 35], [46, 58], [74, 91], [112, 135]]
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(' ')
 
 const SiteApp = ({ work }: { work?: boolean }) => {
+  const clients = work ? CLIENT_WORK : HOME_CLIENT, own = work ? OWN_WORK : HOME_OWN
   const root = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -125,7 +126,7 @@ const SiteApp = ({ work }: { work?: boolean }) => {
           </svg>
           <div className="rd-hero-text">
             <h1>{work ? "Websites and apps I've built" : 'Landing pages that load fast and track every click.'}</h1>
-            <p>{work ? 'Fourteen live projects. Follow the road and open any of them.' : "I'm Fisal, a React and full stack developer at ADX Media in Bengaluru. I build pages for businesses that run ads."}</p>
+            <p>{work ? 'Fifteen live projects. Follow the road and open any of them.' : "I'm Fisal, a React and full stack developer at ADX Media in Bengaluru. I build pages for businesses that run ads."}</p>
             {!work && wa}
           </div>
         </section>
@@ -136,13 +137,14 @@ const SiteApp = ({ work }: { work?: boolean }) => {
           <section aria-labelledby="adx">
             <ol className="rd-list">
               <li className="rd-head" data-in><h2 id="adx">Built at ADX Media</h2></li>
-              {CLIENT_WORK.map((p, i) => <Board key={p.name} p={p} n={i + 1} eager={i === 0} />)}
+              {clients.map((p, i) => <Board key={p.name} p={p} n={i + 1} eager={i === 0} />)}
             </ol>
           </section>
           <section aria-labelledby="own">
             <ol className="rd-list">
               <li className="rd-head" data-in><h2 id="own">Built on my own</h2></li>
-              {OWN_WORK.map((p, i) => <Board key={p.name} p={p} n={CLIENT_WORK.length + i + 1} />)}
+              {own.map((p, i) => <Board key={p.name} p={p} n={clients.length + i + 1} />)}
+              {!work && <li className="rd-item rd-more" data-in><a className="rd-board" href="/work" onClick={(e) => go(e, '/work')}><span className="rd-sign"><b>{MORE} more projects</b><em>See all my work</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M8.5 6H18v9.5" /></svg></span></a></li>}
             </ol>
           </section>
           <section aria-labelledby="how" className="rd-how">

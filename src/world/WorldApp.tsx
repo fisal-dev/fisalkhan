@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import '@fontsource-variable/schibsted-grotesk'
 import './world.css'
-import { CLIENT_WORK, CONTACT, OWN_WORK, type Project } from './data'
+import { CONTACT, HOME_CLIENT, HOME_OWN, MORE, TOTAL, type Project } from './data'
 import { go } from '../route'
-import { GANTRY_STEP, GANTRY_Z0, nightAt, paced, prog, sstep } from './state'
+import { GANTRY_STEP, GANTRY_Z0, TRAVEL, nightAt, paced, prog, sstep } from './state'
 
 const Scene = lazy(() => import('./Scene'))
 // one fixed element: the text changing must never make React walk through the 3D scene again
@@ -16,14 +16,14 @@ const BEATS: Beat[] = [
     lines: ["I'm Fisal, a React and full stack developer at ADX Media in Bengaluru. I build pages for businesses that run ads."] },
   { from: 0.15, to: 0.235, title: 'Every page starts here.', lines: ['A brief, a design, then code.'] },
   { from: 0.262, to: 0.46, title: 'The stack I build with',
-    lines: ['React, Vite, TypeScript and Tailwind on the front. Node and MongoDB behind it.', 'GTM and Meta Pixel track eight of my client pages. Razorpay takes payments on five.'] },
-  { from: 0.488, to: 0.87, title: 'Built at ADX Media', links: CLIENT_WORK, zBefore: true },
-  { from: 0.5, to: 0.87, title: 'Built on my own', links: OWN_WORK, zAfter: true },
+    lines: ['React, Vite, TypeScript and Tailwind on the front. Node and MongoDB behind it.', 'GTM and Meta Pixel track nine of my client pages. Razorpay takes payments on five.'] },
+  { from: 0.488, to: 0.87, title: 'Built at ADX Media', links: HOME_CLIENT, zBefore: true },
+  { from: 0.5, to: 0.87, title: 'Built on my own', links: HOME_OWN, zAfter: true },
   { from: 0.93, to: 2, title: 'Start a project', contact: true },
 ]
 
 // switch when the last client sign leaves the frame, 12 units before the camera reaches it
-const Z_SWITCH = GANTRY_Z0 - (CLIENT_WORK.length - 1) * GANTRY_STEP + 12
+const Z_SWITCH = GANTRY_Z0 - (HOME_CLIENT.length - 1) * GANTRY_STEP + 12
 const zFade = (z: number) => Math.min(1, Math.max(0, (z - (Z_SWITCH - 3)) / 6))
 
 const win = (p: number, a: number, b: number) => {
@@ -120,14 +120,15 @@ const WorldApp = ({ Fallback, active }: { Fallback: React.ComponentType; active:
       <div className="wd-canvas">{SCENE}</div>
       <header className="wd-nav"><a className="wd-home" href="/" aria-label="Fisal Khan, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0 }) }}><img className="wd-logo wd-logo-day" src="/assets/brand/fisal-nav-dark.svg" alt="" width="172" height="79" /><img className="wd-logo wd-logo-night" src="/assets/brand/fisal-nav.svg" alt="" width="172" height="79" /></a><nav className="wd-links" aria-label="Main"><a href="/work" onClick={(e) => go(e, '/work')}>All work</a><a href={`mailto:${CONTACT.email}`}>Email</a></nav></header>
       {BEATS.map((b, i) => {
-        const now = b.links && (b.zAfter ? OWN_WORK[Math.min(Math.max(nearest - CLIENT_WORK.length, 0), OWN_WORK.length - 1)] : CLIENT_WORK[Math.min(nearest, CLIENT_WORK.length - 1)])
+        const now = b.links && (b.zAfter ? HOME_OWN[Math.min(Math.max(nearest - HOME_CLIENT.length, 0), HOME_OWN.length - 1)] : HOME_CLIENT[Math.min(nearest, HOME_CLIENT.length - 1)])
+        const last = b.zAfter && nearest >= HOME_CLIENT.length + HOME_OWN.length
         return (
           <section key={i} ref={(el) => { cards.current[i] = el }} className={`wd-card${b.hero ? ' wd-hero' : ''}`} style={b.hero ? undefined : { opacity: 0, visibility: 'hidden' }}>
-            {b.hero ? <h1 aria-label={b.title}>{b.title.split(' ').map((w, k) => <span key={k} aria-hidden="true"><i style={{ animationDelay: `${120 + k * 55}ms` }}>{w}</i> </span>)}</h1> : <h2>{b.title}</h2>}
+            {b.hero ? <h1 aria-label={b.title}>{b.title.split(' ').map((w, k) => <span key={k} aria-hidden="true"><i style={{ animationDelay: `${120 + k * 55}ms` }}>{w}</i> </span>)}</h1> : <h2>{last ? `${MORE} more projects` : b.title}</h2>}
             {b.lines?.map((l) => <p key={l}>{l}</p>)}
-            {now && <p className="wd-now"><a href={now.href} target="_blank" rel="noreferrer">{now.name}</a> {now.line}</p>}
+            {last ? <p className="wd-now wd-last"><a href="/work" onClick={(e) => go(e, '/work')}>See all my work</a> {TOTAL} live projects on one road.</p> : now && <p className="wd-now"><a href={now.href} target="_blank" rel="noreferrer">{now.name}</a> {now.line}</p>}
             {b.hero && <div className="wd-acts"><a className="wd-cta" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Start a project on WhatsApp</a><button type="button" className="wd-drive" onClick={drive}>Scroll to drive<svg viewBox="0 0 16 20" aria-hidden="true"><path d="M8 2v15M2.5 11.5 8 17l5.5-5.5" /></svg></button></div>}
-            {b.links && <ul className="wd-list">{b.links.map((l) => <li key={l.href}><a href={l.href} target="_blank" rel="noreferrer">{l.name}</a></li>)}</ul>}
+            {b.links && !last && <ul className="wd-list">{b.links.map((l) => <li key={l.href}><a href={l.href} target="_blank" rel="noreferrer">{l.name}</a></li>)}</ul>}
             {b.contact && (
               <>
                 <a className="wd-cta" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Message me on WhatsApp</a>
@@ -138,7 +139,7 @@ const WorldApp = ({ Fallback, active }: { Fallback: React.ComponentType; active:
           </section>
         )
       })}
-      <div className="wd-space" />
+      <div className="wd-space" style={{ height: `${TRAVEL + 100}svh` }} />
     </div>
   )
 }

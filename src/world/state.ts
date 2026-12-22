@@ -1,4 +1,4 @@
-import { CLIENT_WORK, OWN_WORK } from './data'
+import { HOME_CLIENT, HOME_OWN } from './data'
 
 /* Shared by the page text and the 3D scene. Kept free of three.js, so the text can show before the 3D has loaded. */
 
@@ -10,13 +10,15 @@ export const sstep = (a: number, b: number, x: number) => { const t = Math.min(M
 export const nightAt = (p: number) => (p < 0.3 ? 0.55 * sstep(0, 0.2, p) : 0.55 + 0.45 * sstep(0.3, 0.5, p))
 
 // one highway sign per project, an even gap apart; the road grows with the list
-export const ALL = [...CLIENT_WORK, ...OWN_WORK]
+export const ALL = [...HOME_CLIENT, ...HOME_OWN]
+// and one more after them, across the whole road, pointing to the rest of the work; it gets a longer gap so it stands alone
+export const SIGNS = ALL.length + 1.7
 export const GANTRY_Z0 = -86
 export const GANTRY_STEP = 14.5
 
 // getting into the car needs more scrolling than its share of the road, so that stretch is wound out
-const PACE: [scroll: number, p: number][] = [[0, 0], [45, 0.04], [275, 0.115], [1054, 1]]
-export const TRAVEL = 1054
+const PACE: [scroll: number, p: number][] = [[0, 0], [45, 0.04], [275, 0.115], [667, 0.56], [667 + SIGNS * 21, 0.88], [773 + SIGNS * 21, 1]]
+export const TRAVEL = PACE[PACE.length - 1][0]
 export const paced = (s: number) => {
   const v = s * TRAVEL
   let i = 0

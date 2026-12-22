@@ -3,11 +3,11 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { LOGOS } from './logos'
-import { HOLD } from '../route'
+import { HOLD, travel } from '../route'
 import Morning from './Morning'
 import Ride from './Ride'
-import { type Project } from './data'
-import { ALL, GANTRY_STEP, GANTRY_Z0, nightAt, prog, sstep } from './state'
+import { MORE, type Project } from './data'
+import { ALL, GANTRY_STEP, GANTRY_Z0, SIGNS, nightAt, prog, sstep } from './state'
 
 const sky = { n: 0 }
 const SKY: [number, string][] = [[0, '#b7d3f0'], [0.35, '#f2b57a'], [0.65, '#2b3b6e'], [1, '#070b1c']]
@@ -23,7 +23,7 @@ const ramp = (n: number, out: THREE.Color) => {
 }
 
 const FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif'
-const LAST = GANTRY_Z0 - (ALL.length - 1) * GANTRY_STEP
+const LAST = GANTRY_Z0 - (SIGNS - 1) * GANTRY_STEP
 
 type Key = { p: number; pos: [number, number, number]; look: [number, number, number] }
 const KEYS: Key[] = [
@@ -421,6 +421,41 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
   )
 }
 
+// the last sign spans the road from verge to verge and leads to the rest of the work
+const MoreSign = ({ z }: { z: number }) => {
+  const sign = useMemo(() => canvasTex(1536, 320, (c) => { c.clearRect(0, 0, 1536, 320) }), [])
+  const draw = () => {
+    const c = sign.ctx
+    c.clearRect(0, 0, 1536, 320)
+    const g = c.createLinearGradient(0, 0, 0, 320); g.addColorStop(0, '#0f7a45'); g.addColorStop(1, '#0a5c34')
+    c.fillStyle = '#f4f6f2'; c.beginPath(); c.roundRect(2, 2, 1532, 316, 30); c.fill()
+    c.fillStyle = g; c.beginPath(); c.roundRect(15, 15, 1506, 290, 20); c.fill()
+    c.fillStyle = '#f4f6f2'; c.textAlign = 'left'; c.font = `700 136px ${FONT}`; c.fillText(`${MORE} more projects`, 76, 168)
+    c.font = `500 66px ${FONT}`; c.fillStyle = '#cfeedd'; c.fillText('See all my work', 80, 254)
+    c.strokeStyle = '#f4f6f2'; c.lineWidth = 20; c.lineCap = 'round'; c.lineJoin = 'round'
+    c.beginPath(); c.moveTo(1318, 214); c.lineTo(1430, 102); c.moveTo(1338, 102); c.lineTo(1430, 102); c.lineTo(1430, 194); c.stroke()
+    sign.tex.needsUpdate = true
+  }
+  useEffect(() => { draw(); document.fonts.load(`700 136px ${FONT}`).then(draw) }, []) // eslint-disable-line
+  const portrait = useThree((st) => st.size.width < st.size.height)
+  const ref = useRef<THREE.Group>(null), face = useRef<THREE.MeshBasicMaterial>(null)
+  const steel = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a929e', emissive: '#3f4a5e', roughness: 0.5, metalness: 0.4, transparent: true }), [])
+  useFrame(({ camera }) => {
+    const d = camera.position.z - z, o = Math.min(1, Math.max(0, (46 - d) / 16)) * Math.min(1, Math.max(0, (d - (portrait ? 13 : 9)) / 5))
+    ref.current!.visible = o > 0.02; face.current!.opacity = o; steel.opacity = o
+  })
+  const k = portrait ? 0.5 : 0.9, y = portrait ? 7 : 6.4
+  return (
+    <group ref={ref} position={[0, y, z]}>
+      <mesh scale={k} onClick={() => travel('/work')} onPointerOver={() => { document.body.style.cursor = 'pointer' }} onPointerOut={() => { document.body.style.cursor = '' }}>
+        <planeGeometry args={[14.4, 3]} /><meshBasicMaterial ref={face} map={sign.tex} toneMapped={false} transparent fog={false} />
+      </mesh>
+      {[0.5, -0.5].map((a) => <mesh key={a} position={[0, a, -0.2]} material={steel}><boxGeometry args={[19.8, 0.13, 0.13]} /></mesh>)}
+      {[-9.9, 9.9].map((x) => <mesh key={x} position={[x, -(y + 2.2) / 2 + 0.4, -0.2]} material={steel}><cylinderGeometry args={[0.15, 0.15, y + 3, 10]} /></mesh>)}
+    </group>
+  )
+}
+
 // broken centre line, one draw call
 const DASH = 54
 const Dashes = () => {
@@ -715,6 +750,7 @@ const Scene = () => (
       <Tunnel />
       <City />
       {ALL.map((p, i) => <Gantry key={p.name} project={p} z={GANTRY_Z0 - i * GANTRY_STEP} i={i} />)}
+      <MoreSign z={LAST} />
       <NameSign />
     </Gate>
     <Ride prog={prog} sky={sky} boardZ={GANTRY_Z0} boardStep={GANTRY_STEP} boards={ALL.length} />
