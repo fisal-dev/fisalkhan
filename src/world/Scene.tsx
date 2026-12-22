@@ -609,7 +609,7 @@ const Scene = () => (
       {ALL.map((p, i) => <Gantry key={p.name} project={p} z={GANTRY_Z0 - i * GANTRY_STEP} i={i} />)}
       <NameSign />
     </Gate>
-    <Ride prog={prog} sky={sky} />
+    <Ride prog={prog} sky={sky} boardZ={GANTRY_Z0} boardStep={GANTRY_STEP} boards={ALL.length} />
     {innerWidth >= 900 && (
       <EffectComposer multisampling={2}>
         <BloomFx />

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { SEAT, buildCar } from './car'
-import { buildFigure, rig, type Figure } from './driver'
+import { buildFigure, type Figure } from './driver'
 
 /* He waves on the home screen, drives ahead of you down the road, pulls over at the end, waves bye and leaves. */
 
@@ -12,45 +12,45 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const BYE = 4.4   // seconds of waving before he sets off
 const LEAVE = 5.5 // seconds until he is out of sight
 
-const bubble = (text: string) => {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 176
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace
-  const draw = () => {
-    const g = c.getContext('2d')!
-    g.clearRect(0, 0, 512, 176); g.font = '700 48px "Schibsted Grotesk Variable", system-ui, sans-serif'
-    const w = g.measureText(text).width + 84, x = (512 - w) / 2
-    g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(x, 8, w, 118, 34); g.fill()
-    g.beginPath(); g.moveTo(226, 120); g.lineTo(250, 168); g.lineTo(284, 120); g.fill()
-    g.fillStyle = '#0b1230'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 70)
-    tex.needsUpdate = true
-  }
-  draw(); void document.fonts.load('700 48px "Schibsted Grotesk Variable"').then(draw)
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, toneMapped: false, fog: false }))
-  s.center.set(0.5, 0.05); s.renderOrder = 10
-  return s
+// speech bubbles are real page text placed over the scene, so they stay sharp on every screen
+const bubble = (line: string, tail: number) => {
+  const el = document.createElement('div')
+  el.className = 'wd-say'; el.setAttribute('aria-hidden', 'true'); el.style.setProperty('--tail', `${tail}%`)
+  const p = document.createElement('p'); p.textContent = line; el.append(p)
+  return el
+}
+const V0 = new THREE.Vector3()
+const place = (el: HTMLElement, k: number, at: THREE.Vector3, camera: THREE.Camera, w: number, h: number, tail: number) => {
+  if (k < 0.02) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return }
+  V0.copy(at).project(camera)
+  // a small overshoot on the way in
+  const s = k < 1 ? k * (1 + 0.35 * Math.sin(k * Math.PI)) : 1
+  el.style.visibility = 'visible'
+  el.style.setProperty('--tail', `${tail}%`)
+  el.style.opacity = String(Math.min(1, k * 1.6))
+  el.style.transform = `translate(${((V0.x + 1) / 2) * w}px, ${((1 - V0.y) / 2) * h}px) translate(-${tail}%, -100%) scale(${s.toFixed(3)})`
 }
 
-const Ride = ({ prog, sky }: { prog: { p: number }; sky: { n: number } }) => {
+type Props = { prog: { p: number }; sky: { n: number }; boardZ: number; boardStep: number; boards: number }
+
+const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Props) => {
   const size = useThree((s) => s.size)
   const portrait = size.width / size.height < 1
   const car = useMemo(() => buildCar(), [])
-  const hi = useMemo(() => bubble("Hi, let's go!"), [])
-  const bye = useMemo(() => bubble('Bye, see you soon'), [])
+  const hi = useMemo(() => bubble("Hi! Hop in, let's go.", 80), [])
+  const bye = useMemo(() => bubble('Thanks for riding\nalong. Bye!', 26), [])
+  const spot = useMemo(() => new THREE.Vector3(), [])
   const world = useMemo(() => new THREE.Group(), [])
   const fig = useRef<Figure | null>(null)
-  const st = useRef({ t: 0, end: 0, z: 0, x: 0, hi: 0, bye: 0 })
+  const st = useRef({ look: 0, nod: 0, t: 0, end: 0, z: 0, x: 0, hi: 0, bye: 0 })
 
   useEffect(() => {
-    const use = (f: Figure) => { if (fig.current) world.remove(fig.current.root); fig.current = f; world.add(f.root) }
-    world.add(car.root, hi, bye)
-    use(buildFigure())
-    // local test only: localhost/?me loads the avatar from the git-ignored incoming folder; it is not part of the build
-    if (import.meta.env.DEV && new URLSearchParams(location.search).has('me')) {
-      void Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')])
-        .then(([l, m]) => new l.GLTFLoader().setMeshoptDecoder(m.MeshoptDecoder).loadAsync('/incoming/avatar.glb'))
-        .then((g) => { g.scene.traverse((o) => { o.frustumCulled = false }); use(rig(g.scene)) })
-    }
-    return () => { world.clear(); fig.current = null }
+    const f = buildFigure()
+    fig.current = f
+    world.add(car.root, f.root)
+    const page = document.querySelector('.wd')
+    page?.append(hi, bye)
+    return () => { world.clear(); hi.remove(); bye.remove(); fig.current = null }
   }, [world, car, hi, bye])
 
   useFrame(({ camera }, delta) => {
@@ -63,6 +63,10 @@ const Ride = ({ prog, sky }: { prog: { p: number }; sky: { n: number } }) => {
     const home = camera.position.z > 1.4
     const riding = p > 0.255 && camera.position.z < 1
 
+    // blinks every few seconds, and glances around
+    const bl = s.t % 3.7
+    f.blink?.(bl < 0.16 ? Math.sin((bl / 0.16) * Math.PI) : 0)
+    let look = 0, nod = 0
     f.root.visible = home || riding
     car.root.visible = riding
     if (home) {
@@ -70,11 +74,12 @@ const Ride = ({ prog, sky }: { prog: { p: number }; sky: { n: number } }) => {
       const greet = s.t % 9 < 4
       f.pose(greet ? (wave ? 'hiA' : 'hiB') : 'stand', ease)
     }
-    s.hi += ((home && p < 0.06 && s.t > 0.7 ? 1 : 0) - s.hi) * ease
-    hi.visible = s.hi > 0.02
-    if (hi.visible) { hi.position.copy(f.root.position); hi.position.y += 1.9; const k = (portrait ? 0.34 : 0.3) * s.hi; hi.scale.set(k * 2.91, k, 1) }
+    s.hi += ((home && p < 0.05 && s.t > 0.7 ? 1 : 0) - s.hi) * ease
+    if (home) spot.copy(f.root.position).setY(ROAD_Y + 1.9)
+    place(hi, s.hi, spot, camera, size.width, size.height, 80)
+    if (home) { look = Math.sin(s.t * 0.6) * 0.12 - 0.05; nod = Math.sin(s.t * 1.9) * 0.02 }
 
-    if (!riding) { s.bye = 0; bye.visible = false; return }
+    if (!riding) { s.bye = 0; place(bye, 0, spot, camera, 1, 1, 26); if (f.face) f.face.rotation.set(nod, look, 0); return }
 
     // comes from behind, passes on the right, then keeps his distance until the last stretch
     const pass = ss(0.262, 0.345, p), open = ss(0.5, 0.58, p), park = ss(0.895, 0.965, p)
@@ -99,8 +104,16 @@ const Ride = ({ prog, sky }: { prog: { p: number }; sky: { n: number } }) => {
     const waving = park > 0.55 && u < 0.12
     f.pose(waving ? (wave ? 'byeA' : 'byeB') : 'drive', ease)
     s.bye += ((park > 0.9 && u < 0.1 ? 1 : 0) - s.bye) * ease
-    bye.visible = s.bye > 0.02
-    if (bye.visible) { bye.position.set(SEAT.x, 1.62, SEAT.z).applyQuaternion(car.root.quaternion).add(car.root.position); const k = (portrait ? 1.35 : 1.05) * s.bye; bye.scale.set(k * 2.91, k, 1) }
+    spot.set(SEAT.x, 1.68, SEAT.z).applyQuaternion(car.root.quaternion).add(car.root.position)
+    place(bye, s.bye, spot, camera, size.width, size.height, portrait ? 58 : 26)
+    // turns to look at each project board as he comes up to it, left then right
+    if (!waving) {
+      const k = (BOARD_Z0 - z) / BOARD_STEP, i = Math.round(k + 0.35)
+      if (i >= 0 && i < boards) look = (i % 2 ? -1 : 1) * 0.62 * (1 - ss(0.28, 0.5, Math.abs(k + 0.35 - i)))
+      nod = -0.12 * Math.abs(look)
+    }
+    s.look += (look - s.look) * ease * 0.6; s.nod += (nod - s.nod) * ease * 0.6
+    f.face?.rotation.set(s.nod, s.look, 0)
   })
   return <primitive object={world} />
 }

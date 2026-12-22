@@ -82,7 +82,7 @@ const boot = () => {
 
 export type Car = { root: THREE.Group; steer: THREE.Group; roll: (metres: number) => void; lights: (night: number) => void }
 
-export const buildCar = (paint = '#f2b233'): Car => {
+export const buildCar = (paint = '#ffbe3a'): Car => {
   const root = new THREE.Group()
   const parts: Record<string, THREE.BufferGeometry[]> = {}
   const add = (mat: string, g: THREE.BufferGeometry, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {

@@ -13,6 +13,9 @@ html.wd-root,html.wd-root body{background:#b7d3f0;margin:0}
 .wd-nav a{text-shadow:0 0 10px rgb(var(--wd-scrim,7 11 28)/.7);color:var(--wd-fg,#fff);text-decoration:none;font-weight:600;border-bottom:2px solid var(--wd-link,#ffc857);padding-bottom:2px}
 .wd-card{position:fixed;z-index:4;left:clamp(20px,5vw,64px);bottom:clamp(28px,8vh,80px);max-width:min(560px,calc(100vw - 40px))}
 .wd-card::before{content:'';position:absolute;inset:-90px -110px -70px -90px;z-index:-1;background:radial-gradient(closest-side at 46% 56%,rgb(var(--wd-scrim,7 11 28)/var(--wd-scrim-a,.86)) 0%,rgb(var(--wd-scrim,7 11 28)/calc(var(--wd-scrim-a,.86)*.9)) 55%,rgb(var(--wd-scrim,7 11 28)/0) 100%);pointer-events:none}
+.wd-say{position:fixed;left:0;top:0;z-index:3;visibility:hidden;pointer-events:none;transform-origin:var(--tail,50%) 100%;padding-bottom:15px;will-change:transform}
+.wd-say p{position:relative;margin:0;width:max-content;white-space:pre-line;padding:13px 20px 14px;border-radius:18px;background:#fff;color:#0b1230;font-size:clamp(17px,1.5vw,21px);font-weight:650;line-height:1.25;letter-spacing:-.015em;box-shadow:0 14px 34px rgb(7 11 28/.26)}
+.wd-say p::after{content:'';position:absolute;left:var(--tail,50%);top:calc(100% - 1px);width:24px;height:15px;margin-left:-12px;background:#fff;clip-path:path('M0 0H24C17 1 14 7 12.5 14C12.3 15 11.7 15 11.5 14C10 7 7 1 0 0Z')}
 .wd-card h2{margin:0 0 12px;font-size:clamp(30px,4.4vw,60px);line-height:1;letter-spacing:-.03em;font-weight:700;text-wrap:balance}
 .wd-card h1{margin:0 0 16px;font-size:clamp(34px,5.2vw,76px);line-height:.98;letter-spacing:-.035em;font-weight:700;text-wrap:balance}
 .wd-card p{margin:0 0 8px;font-size:clamp(16px,1.5vw,20px);line-height:1.5;color:var(--wd-fg2,#c9d3f5)}
