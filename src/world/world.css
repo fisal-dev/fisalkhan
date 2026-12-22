@@ -66,3 +66,22 @@ html.wd-root,html.wd-root body{background:#b7d3f0;margin:0}
 /* short phones: smaller words, so the car and the screen above them stay clear */
 @media (max-width:700px) and (max-height:699px){.wd-hero h1{font-size:clamp(27px,8.4vw,32px);margin-bottom:10px}.wd-hero p{font-size:15px;line-height:1.4}.wd-hero.wd-card .wd-acts .wd-cta{margin-top:10px;padding:12px 16px}.wd-hero .wd-drive{margin-top:12px;font-size:16px}.wd-hero.wd-card{bottom:16px}}
 @media (max-width:700px) and (max-height:599px){.wd-hero .wd-drive{display:none}}
+/* a phone held sideways: small words down the left, the scene to the right of them */
+@media (max-height:500px) and (orientation:landscape){
+  .wd-nav{padding-block:12px}
+  .wd-card,.wd-hero.wd-card{bottom:16px;max-width:42vw}
+  .wd-hero h1{font-size:clamp(22px,3.5vw,32px);margin-bottom:8px}
+  .wd-card h2{font-size:clamp(22px,3.2vw,30px);margin-bottom:6px}
+  .wd-card p,.wd-hero p{font-size:clamp(13px,1.7vw,15px);line-height:1.4;margin-bottom:4px}
+  .wd-hero p{max-width:35vw}
+  .wd-hero::before{left:calc(-1*clamp(20px,5vw,64px));bottom:-16px;width:66vw;height:104vh;background:radial-gradient(ellipse 100% 100% at 0% 100%,rgb(var(--wd-scrim,236 242 250)/.8) 0%,rgb(var(--wd-scrim,236 242 250)/.62) 40%,rgb(var(--wd-scrim,236 242 250)/0) 84%)}
+  .wd-card .wd-cta,.wd-hero.wd-card .wd-acts .wd-cta{margin-top:8px;padding:12px 14px;font-size:14px}
+  .wd-acts{gap:0 16px}
+  .wd-drive,.wd-hero .wd-drive{margin-top:8px;font-size:14px}
+  .wd-card .wd-list{display:none}
+  .wd-now a{position:relative;border-bottom:2px solid var(--wd-link,#ffc857)}
+  .wd-cta+.wd-mail{margin-top:10px}
+  .wd-mail{font-size:clamp(17px,2.5vw,22px)}
+  .wd-card ul{margin-top:10px;font-size:15px}
+  .wd-say p{font-size:14px;padding:9px 14px 10px;border-radius:14px}
+}

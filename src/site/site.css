@@ -166,4 +166,22 @@ html.rd-root #root{overflow:visible}
   .rd-bye{width:104vw;right:-16vw;bottom:4%}
 }
 @media (max-width:360px){.rd-cta{padding:14px 18px;font-size:16px}}
+/* a phone held sideways */
+@media (max-height:500px) and (orientation:landscape){
+  .rd-nav,.rd-nav.is-on{padding-block:12px}
+  .rd-hero{--h:max(100svh,560px)}
+  .rd-hero-text{top:76px}
+  .rd-hero-text h1{font-size:clamp(30px,5vw,44px)}
+  .rd-contact::after{background:linear-gradient(90deg,rgb(7 11 28/.86),rgb(7 11 28/.6) 38%,transparent 64%)}
+  .rd-contact{align-items:center;padding-top:44px}
+  .rd-contact h2{font-size:clamp(26px,4.2vw,38px);margin-bottom:14px}
+  .rd-mail{font-size:clamp(18px,2.7vw,24px);margin-top:18px}
+  .rd-contact p{margin-top:16px}
+  .rd-bye{width:47vw;right:1vw;bottom:6%}
+}
+/* and on the narrow ones, where the road runs down the left: less sky, words above the horizon */
+@media (max-width:820px) and (max-height:500px) and (orientation:landscape){
+  .rd-hero{--h:112vw;margin-top:-37vw;height:calc(74.3vw + 171px);padding:0}
+  .rd-hero-text{position:absolute;top:calc(37vw + 66px);left:var(--gut);padding:0}
+}
 @media (prefers-reduced-motion:reduce){.rd *{animation:none!important;transition:none!important}}
