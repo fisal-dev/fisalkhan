@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import { LOGOS } from './logos'
+import Ride from './Ride'
 import { CLIENT_WORK, OWN_WORK, type Project } from './data'
 
 export const prog = { target: 0, p: 0, z: 0 }
@@ -36,9 +37,9 @@ const KEYS: Key[] = [
   { p: 0.25, pos: [0, 0, 0.4],       look: [0, 0, -6] },
   { p: 0.30, pos: [0, 0, -6],        look: [0, 0, -20] },
   { p: 0.50, pos: [0, 0, -52],       look: [0, 0, -70] },
-  { p: 0.56, pos: [0, 2.4, -76],     look: [0, 5.5, -100] },
-  { p: 0.88, pos: [0, 3.2, -262],    look: [0, 6.5, -290] },
-  { p: 1,    pos: [0, 8, -266],      look: [0, 10, -330] },
+  { p: 0.56, pos: [0, 1.7, -76],     look: [0, 2.2, -100] },
+  { p: 0.88, pos: [0, 1.7, -262],    look: [0, 2.3, -290] },
+  { p: 1,    pos: [0, 3.2, -266],    look: [0, 4.4, -330] },
 ]
 const posCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k.pos)), false, 'catmullrom', 0.5)
 const lookCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k.look)), false, 'catmullrom', 0.5)
@@ -326,7 +327,7 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
     const d = camera.position.z - z
     let o = Math.min(1, Math.max(0, (46 - d) / 16))
     // on a narrow screen a close sign is wider than the view, so let it fade out before it gets cropped
-    if (portrait) o *= Math.min(1, Math.max(0, (d - 10) / 4))
+    if (portrait) o *= Math.min(1, Math.max(0, (d - 13) / 5))
     // on a wide one, fade it just before it would fill the side of the view
     else o *= Math.min(1, Math.max(0, (d - 9) / 5))
     // the screenshot is fetched and decoded well before the sign fades in, one at a time as the road goes by
@@ -345,13 +346,15 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
   const frame = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3a4250', roughness: 0.7, transparent: true }), [])
   const pole = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a929e', roughness: 0.5, metalness: 0.4, transparent: true }), [])
   const k = portrait ? 0.46 : 1
+  // posts stand off the road, so the lane under the sign stays clear
+  const outer = x > 0 ? 1 : -1
   const poleLen = (y + 2.2) / k - 0.7
   return (
     <group position={[x, y, z]} scale={k}>
       <group ref={solid}>
         <mesh position={[0, 0, -0.1]} material={frame}><boxGeometry args={[12.3, 3.3, 0.16]} /></mesh>
-        {[-3.6, 3.6].map((px) => (
-          <mesh key={px} position={[px, -0.7 - poleLen / 2, -0.2]} material={pole}><cylinderGeometry args={[0.13, 0.13, poleLen, 10]} /></mesh>
+        {[4.0, 4.7].map((px) => (
+          <mesh key={px} position={[outer * px, -0.7 - poleLen / 2, -0.2]} material={pole}><cylinderGeometry args={[0.13, 0.13, poleLen, 10]} /></mesh>
         ))}
       </group>
       <mesh
@@ -378,6 +381,18 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
   )
 }
 
+// broken centre line, one draw call
+const DASH = 44
+const Dashes = () => {
+  const ref = useRef<THREE.InstancedMesh>(null)
+  useEffect(() => {
+    const m = new THREE.Matrix4()
+    for (let i = 0; i < DASH; i++) ref.current!.setMatrixAt(i, m.makeRotationX(-Math.PI / 2).setPosition(0, -2.14, 9 - i * 9))
+    ref.current!.instanceMatrix.needsUpdate = true
+  }, [])
+  return <instancedMesh ref={ref} args={[undefined, undefined, DASH]} frustumCulled={false}><planeGeometry args={[0.16, 3.4]} /><meshBasicMaterial color="#e9edf2" toneMapped={false} /></instancedMesh>
+}
+
 const Road = () => {
   const ground = useRef<THREE.MeshStandardMaterial>(null)
   const lane = useRef<THREE.MeshStandardMaterial>(null)
@@ -389,7 +404,7 @@ const Road = () => {
   <group>
     <mesh position={[0, -2.2, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[900, 900]} /><meshStandardMaterial ref={ground} color="#b4c4a4" roughness={0.6} /></mesh>
     <mesh position={[0, -2.19, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[18, 700]} /><meshStandardMaterial ref={lane} color="#7c8796" roughness={0.5} /></mesh>
-    {[-0.4, 0.4].map((x) => <mesh key={x} position={[x, -2.18, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.1, 700]} /><meshBasicMaterial color="#ffc857" toneMapped={false} /></mesh>)}
+    <Dashes />
     {[-9, 9].map((x) => <mesh key={x} position={[x, -2.18, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.12, 700]} /><meshBasicMaterial color="#7fd0ff" toneMapped={false} /></mesh>)}
   </group>
   )
@@ -405,6 +420,7 @@ const NameSign = () => {
     s.tex.needsUpdate = true
   }
   useEffect(() => { draw(); document.fonts.load(`700 250px ${FONT}`).then(draw) }, []) // eslint-disable-line
+  const narrow = useThree((st) => st.size.width < st.size.height)
   const mesh = useRef<THREE.Mesh>(null)
   // revealed only near the end of the road
   useFrame(({ camera }) => {
@@ -415,7 +431,7 @@ const NameSign = () => {
     m.visible = o > 0.02
   })
   return (
-    <mesh ref={mesh} position={[0, 11, -312]}><planeGeometry args={[40, 10]} /><meshBasicMaterial map={s.tex} toneMapped={false} transparent fog={false} /></mesh>
+    <mesh ref={mesh} position={[0, 8.2, -312]} scale={narrow ? 0.86 : 1}><planeGeometry args={[40, 10]} /><meshBasicMaterial map={s.tex} toneMapped={false} transparent fog={false} /></mesh>
   )
 }
 
@@ -521,7 +537,7 @@ const SkyBodies = () => {
     sun.current!.visible = sunGlow.current!.visible = n < 0.68
     // moon: comes up on the other side as the light goes
     const tm = sstep(0.5, 1, n)
-    moon.current!.position.set(34 - 14 * (1 - tm), -50 + 160 * tm, -430)
+    moon.current!.position.set(34 - 14 * (1 - tm), -50 + 172 * tm, -430)
     moonGlow.current!.position.copy(moon.current!.position)
     moonGlow.current!.position.z -= 1
     ;(moonGlow.current!.material as THREE.MeshBasicMaterial).opacity = 0.55 * sstep(0.7, 1, n)
@@ -593,6 +609,7 @@ const Scene = () => (
       {ALL.map((p, i) => <Gantry key={p.name} project={p} z={GANTRY_Z0 - i * GANTRY_STEP} i={i} />)}
       <NameSign />
     </Gate>
+    <Ride prog={prog} sky={sky} />
     {innerWidth >= 900 && (
       <EffectComposer multisampling={2}>
         <BloomFx />
