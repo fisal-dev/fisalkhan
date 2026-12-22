@@ -497,7 +497,7 @@ const Rig = () => {
     posCurve.getPoint(t, lp); lookCurve.getPoint(t, ll)
     if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * sstep(0.115, 0.2, p); ll.x *= k; lp.x *= k; ll.y -= 1.15 * (1 - p / 0.2) }
     // opening move: comes down out of the sky and settles on the road
-    if (p < 0.12) { const k = Math.pow(1 - Math.min(1, (t0.current += prog.ready ? Math.min(dt, 0.05) : 0) / 2.4), 3); lp.y += 3.4 * k; lp.z += 7 * k; lp.x -= 1.2 * k; ll.y += 1.2 * k }
+    if (p < 0.12) { const t = Math.min(1, (t0.current += prog.ready ? Math.min(dt, 0.034) : 0) / 2.5), k = 1 - t * t * t * (t * (6 * t - 15) + 10); lp.y += 3.4 * k; lp.z += 7 * k; lp.x -= 1.2 * k; ll.y += 1.2 * k }
     camera.position.copy(lp); camera.lookAt(ll); prog.z = lp.z
     sky.n = nightAt(p)
     if (scene.background instanceof THREE.Color && scene.fog instanceof THREE.FogExp2) {
@@ -622,7 +622,7 @@ const AutoQuality = () => {
   const acc = useRef({ t: 0, n: 0, level: 0, wait: 0 })
   useFrame((_, dt) => {
     const a = acc.current
-    if (!prog.ready || (a.wait += dt) < 1.5 || a.level >= 3 || dt > 0.25) return
+    if (!prog.ready || (a.wait += dt) < 3.5 || a.level >= 3 || dt > 0.25) return
     a.t += dt; a.n++
     if (a.n < 45) return
     const avg = a.t / a.n
@@ -643,9 +643,12 @@ const Warm = () => {
   useEffect(() => {
     let live = true
     const go = () => { if (live) prog.ready = true }
-    const cap = setTimeout(go, 2600)
+    const cap = setTimeout(go, 5000)
     const run = async () => {
       await Promise.race([document.fonts.load(`700 104px ${FONT}`), new Promise((r) => setTimeout(r, 500))])
+      // the character has to be on stage first, or he would be prepared in the middle of the camera move
+      for (let i = 0; i < 60 && !prog.cast && live; i++) await new Promise((r) => setTimeout(r, 40))
+      if (!live) return
       await gl.compileAsync(scene, camera)
       if (!live) return
       const road = scene.getObjectByName('road')
@@ -659,9 +662,10 @@ const Warm = () => {
         gl.getSize(size); gl.setViewport(0, 0, 8, 8); gl.render(scene, camera); gl.setViewport(0, 0, size.x, size.y)
         undo.reverse().forEach((f) => f())
       })
-      jobs.current.push(() => { clearTimeout(cap); go() })
+      // two quiet frames, then the opening can start
+      jobs.current.push(() => {}, () => {}, () => { clearTimeout(cap); go() })
       // screenshots for the road ahead, one by one
-      await new Promise((r) => setTimeout(r, 3200))
+      await new Promise((r) => setTimeout(r, 4200))
       for (const f of shots) { if (!live) break; f(gl); await new Promise((r) => setTimeout(r, 160)) }
     }
     void run()

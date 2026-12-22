@@ -10,8 +10,8 @@ import { loadFigure } from './figure'
 const ROAD_Y = -2.15
 const ss = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t) }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
-const BYE = 4.4   // seconds of waving before he sets off
-const LEAVE = 5.5 // seconds until he is out of sight
+const BYE = 2.1   // seconds of waving before he sets off
+const LEAVE = 2.7 // seconds until he is out of sight
 
 // speech bubbles are real page text placed over the scene, so they stay sharp on every screen
 const bubble = (line: string, tail: number) => {
@@ -36,7 +36,7 @@ const place = (el: HTMLElement, k: number, at: THREE.Vector3, camera: THREE.Came
   el.style.transform = `translate(${x}px, ${((1 - V0.y) / 2) * h}px) translate(-${tail}%, -100%) scale(${s.toFixed(3)})`
 }
 
-type Props = { prog: { p: number; ready: boolean; visit: number }; sky: { n: number }; boardZ: number; boardStep: number; boards: number }
+type Props = { prog: { p: number; ready: boolean; cast: boolean; visit: number }; sky: { n: number }; boardZ: number; boardStep: number; boards: number }
 
 const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Props) => {
   const size = useThree((s) => s.size)
@@ -54,11 +54,11 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
   useEffect(() => {
     let live = true
     world.add(car.root, shade)
-    loadFigure().then((f) => { if (!live) return; fig.current = f; world.add(f.root) })
+    loadFigure().then((f) => { if (!live) return; fig.current = f; world.add(f.root); prog.cast = true }).catch(() => { prog.cast = true })
     const page = document.querySelector('.wd')
     page?.append(hi, bye)
-    return () => { live = false; world.clear(); hi.remove(); bye.remove(); fig.current = null }
-  }, [world, car, hi, bye, shade])
+    return () => { live = false; prog.cast = false; world.clear(); hi.remove(); bye.remove(); fig.current = null }
+  }, [world, car, hi, bye, shade, prog])
 
   useFrame(({ camera }, delta) => {
     const f = fig.current
