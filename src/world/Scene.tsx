@@ -433,6 +433,11 @@ const Dashes = () => {
   return <instancedMesh ref={ref} args={[undefined, undefined, DASH]} frustumCulled={false}><planeGeometry args={[0.16, 3.4]} /><meshBasicMaterial color="#e9edf2" toneMapped={false} /></instancedMesh>
 }
 
+// the lamp that keeps him and the car visible at night should not leave a puddle of light on the road behind them
+const noLamp = (sh: { fragmentShader: string }) => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('( NUM_POINT_LIGHTS > 0 )', '( 0 > 1 )'))
+}
+
 const Road = () => {
   const ground = useRef<THREE.MeshStandardMaterial>(null)
   const lane = useRef<THREE.MeshStandardMaterial>(null)
@@ -444,8 +449,8 @@ const Road = () => {
   })
   return (
   <group>
-    <mesh position={[0, -2.2, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[900, 900]} /><meshStandardMaterial ref={ground} color="#b4c4a4" roughness={0.6} /></mesh>
-    <mesh position={[0, -2.19, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[18, 700]} /><meshStandardMaterial ref={lane} color="#7c8796" roughness={0.5} /></mesh>
+    <mesh position={[0, -2.2, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[900, 900]} /><meshStandardMaterial ref={ground} onBeforeCompile={noLamp} color="#b4c4a4" roughness={0.6} /></mesh>
+    <mesh position={[0, -2.19, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[18, 700]} /><meshStandardMaterial ref={lane} onBeforeCompile={noLamp} color="#7c8796" roughness={0.5} /></mesh>
     <Dashes />
     {[-9, 9].map((x) => <mesh key={x} position={[x, -2.18, -200]} rotation={[-Math.PI / 2, 0, 0]} material={edge}><planeGeometry args={[0.12, 700]} /></mesh>)}
   </group>

@@ -27,7 +27,7 @@ const beamTex = () => {
     const u = Math.abs(x / 63.5 - 1) / half
     const a = Math.max(0, 1 - u * u) ** 2 * Math.min(1, v * 9) * (1 - v) ** 1.4
     const i = (y * 128 + x) * 4
-    im.data[i] = 255; im.data[i + 1] = 240; im.data[i + 2] = 205; im.data[i + 3] = 255 * a
+    im.data[i] = 255; im.data[i + 1] = 226; im.data[i + 2] = 176; im.data[i + 3] = 255 * a
   }
   g.putImageData(im, 0, 0)
   return new THREE.CanvasTexture(c)
@@ -240,7 +240,7 @@ export const buildCar = (paint = '#ffbe3a'): Car => {
     const s = new THREE.Sprite(tg); s.scale.setScalar(0.85); s.position.set(x, 0.65, 2.14); root.add(s)
   }
   const beamMat = new THREE.MeshBasicMaterial({ map: beamTex(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })
-  for (const x of [-0.64, 0.64]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 13), beamMat); b.rotation.x = -Math.PI / 2; b.position.set(x * 1.1, 0.045, -8.4); root.add(b) }
+  for (const x of [-0.64, 0.64]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 20), beamMat); b.rotation.x = -Math.PI / 2; b.position.set(x * 1.1, 0.045, -11.9); root.add(b) }
 
   // soft shadow that keeps it on the road
   const sc = document.createElement('canvas'); sc.width = 64; sc.height = 128
@@ -260,7 +260,7 @@ export const buildCar = (paint = '#ffbe3a'): Car => {
     roll: (m) => { for (const w of spin) w.rotation.y += (w.userData.side * m) / TYRE },
     lights: (n) => {
       head.color.copy(c0).lerp(c1, n); tail.color.copy(t0).lerp(t1, n)
-      hg.opacity = 0.75 * n; tg.opacity = 0.6 * n; beamMat.opacity = 0.5 * n; lamp.intensity = 9 * n
+      hg.opacity = 0.75 * n; tg.opacity = 0.6 * n; beamMat.opacity = 0.55 * n; lamp.intensity = 9 * n
     },
   }
 }
