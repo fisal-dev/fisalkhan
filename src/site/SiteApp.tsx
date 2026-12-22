@@ -1,9 +1,12 @@
-import { CLIENT_WORK, CONTACT, OWN_WORK, type Project } from '../world/data'
-import { lazy, Suspense, useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { go } from '../route'
 import '@fontsource-variable/schibsted-grotesk'
 import './site.css'
+import { CLIENT_WORK, CONTACT, OWN_WORK, type Project } from '../world/data'
+import { sstep } from '../world/state'
 
-const Hero3D = lazy(() => import('./Hero3D'))
+/* The road trip in two dimensions: morning at the top, night at the bottom, one highway board per project.
+   It is the /work page, and also the home page for anyone who has reduced motion on or no WebGL. */
 
 const STEPS = [
   ['Brief', 'What the page must get a visitor to do.'],
@@ -14,92 +17,126 @@ const STEPS = [
   ['Deploy', 'Live on Cloudflare Pages.'],
 ]
 
-const Cards = ({ items, eager }: { items: Project[]; eager?: boolean }) => (
-  <ul className="st-cards">
-    {items.map((p, i) => (
-      <li key={p.name}>
-        <a href={p.href} target="_blank" rel="noreferrer">
-          <span className="st-shot"><img src={p.shot} alt={`${p.name} website`} width="896" height="560" loading={eager && i < 3 ? 'eager' : 'lazy'} decoding="async" /></span>
-          <span className="st-name">{p.name}</span>
-          <span className="st-line">{p.line}</span>
-          <span className="st-host">{p.host}</span>
-        </a>
-      </li>
-    ))}
-  </ul>
+const Board = ({ p, n, eager }: { p: Project; n: number; eager?: boolean }) => (
+  <li className="rd-item" data-in>
+    <a className="rd-board" href={p.href} target="_blank" rel="noreferrer">
+      <span className="rd-sign">
+        <small>Exit {String(n).padStart(2, '0')}</small>
+        <b>{p.name}</b>
+        <em>{p.host}</em>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M8.5 6H18v9.5" /></svg>
+      </span>
+      <span className="rd-shot"><img src={p.shot} alt={`${p.name} website`} width="896" height="560" loading={eager ? 'eager' : 'lazy'} decoding="async" /></span>
+      <span className="rd-line">{p.line}</span>
+    </a>
+  </li>
 )
 
-// `work` is the light /work page: no 3D, straight to the projects
+const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(' ')
+
 const SiteApp = ({ work }: { work?: boolean }) => {
+  const root = useRef<HTMLDivElement>(null)
+
   useEffect(() => {
-    document.documentElement.classList.add('st-root')
-    if (work) {
-      document.title = 'Work | Fisal Khan'
-      document.querySelector('link[rel=canonical]')?.setAttribute('href', 'https://fisalkhan.pages.dev/work')
+    const el = root.current!
+    document.documentElement.classList.add('rd-root')
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const q = <T extends HTMLElement>(s: string) => el.querySelector(s) as T
+    const road = q('.rd-road'), car = q('.rd-car'), dusk = q('.rd-dusk'), night = q('.rd-night'), beam = q('.rd-beam'), hero = q('.rd-view img'), end = q('.rd-contact'), nav = q('.rd-nav')
+
+    // boards swing into place once, as you reach them
+    const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target) } }, { rootMargin: '0px 0px -14% 0px' })
+    el.querySelectorAll('[data-in]').forEach((n) => (still ? n.classList.add('is-in') : io.observe(n)))
+
+    let raf = 0, last = -1, x = 0, lean = 0, vel = 0, y0 = scrollY, ink = -1
+    const paint = () => {
+      const y = scrollY, h = innerHeight, max = Math.max(1, end.offsetTop - h * 0.4), n = Math.min(1, y / max)
+      dusk.style.opacity = String(sstep(0.24, 0.46, n)); night.style.opacity = String(sstep(0.46, 0.57, n)); beam.style.opacity = String(sstep(0.5, 0.6, n))
+      nav.classList.toggle('is-on', y > h * 0.35)
+      // words follow the light: dark by day, white after sunset
+      const t = Math.round(sstep(0.497, 0.522, n) * 40) / 40
+      if (t !== ink) {
+        ink = t
+        const st = el.style
+        st.setProperty('--fg', `rgb(${mix([11, 18, 48], [255, 255, 255], t)})`); st.setProperty('--fg2', `rgb(${mix([38, 50, 82], [205, 214, 245], t)})`)
+        st.setProperty('--ln', `rgb(${mix([176, 112, 0], [255, 200, 87], t)})`); st.setProperty('--edge', `rgb(${mix([243, 245, 247], [127, 208, 255], t)})`)
+        st.setProperty('--tar', `rgb(${mix([111, 122, 136], [18, 25, 56], t)})`); st.setProperty('--lit', String(t)); st.setProperty('--glass', mix([226, 234, 222], [10, 15, 36], t))
+      }
+      if (still) return
+      if (y < h * 1.1) hero.style.translate = `0 ${(y * 0.22).toFixed(1)}px`
+      // the car keeps to its lane, drifts through gentle bends and leans into them
+      const d = Math.max(-80, Math.min(80, y - y0)); y0 = y; vel += (d - vel) * 0.2
+      const w = road.offsetWidth * 0.13, tx = Math.sin(y / 460) * w, tl = Math.max(-9, Math.min(9, -Math.cos(y / 460) * vel * 0.55))
+      x += (tx - x) * 0.14; lean += (tl - lean) * 0.14
+      car.style.transform = `translate3d(${x.toFixed(2)}px,${Math.max(-10, Math.min(10, vel * 0.25)).toFixed(2)}px,0) rotate(${lean.toFixed(2)}deg)`
     }
-    return () => document.documentElement.classList.remove('st-root')
-  }, [work])
+    const tick = () => {
+      paint()
+      // rests as soon as the car has settled
+      if (scrollY !== last || Math.abs(vel) > 0.05 || Math.abs(lean) > 0.05) { last = scrollY; raf = requestAnimationFrame(tick) } else raf = 0
+    }
+    const wake = () => { if (!raf) raf = requestAnimationFrame(tick) }
+    paint(); wake()
+    addEventListener('scroll', wake, { passive: true }); addEventListener('resize', wake)
+    return () => { removeEventListener('scroll', wake); removeEventListener('resize', wake); cancelAnimationFrame(raf); io.disconnect(); document.documentElement.classList.remove('rd-root') }
+  }, [])
+
+  const wa = <a className="rd-cta" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">{work ? 'Message me on WhatsApp' : 'Start a project on WhatsApp'}</a>
 
   return (
-    <div className="st">
-      <header className="st-nav">
-        <a className="st-home" href="/" aria-label={work ? 'Fisal Khan, home' : 'Fisal Khan, back to top'} onClick={(e) => { if (work) return; e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><img className="st-logo" src="/assets/brand/fisal-nav-dark.svg" alt="" width="172" height="79" /></a>
-        <nav aria-label="Sections">
-          <a href="#work">Work</a>
-          <a href="#how">How I work</a>
-          <a href="#contact">Contact</a>
-        </nav>
+    <div className="rd" ref={root}>
+      <div className="rd-bg" aria-hidden="true"><i /><i className="rd-dusk" /><i className="rd-night" /></div>
+
+      <header className="rd-nav">
+        <a className="rd-home" href="/" aria-label="Fisal Khan, home" onClick={(e) => (work ? go(e, '/') : undefined)}><img src="/assets/brand/fisal-nav-dark.svg" alt="" width="172" height="79" /><img src="/assets/brand/fisal-nav.svg" alt="" width="172" height="79" /></a>
+        <nav aria-label="Main">{work ? <a href="/" onClick={(e) => go(e, '/')}>Home</a> : <a href="#work">Work</a>}<a href={`mailto:${CONTACT.email}`}>Email</a></nav>
       </header>
 
       <main>
-        {work ? (
-          <section className="st-top">
-            <h1>Websites and apps I've built</h1>
-            <p>Fourteen live projects. Open any of them.</p>
+        <section className="rd-hero">
+          <div className="rd-view" aria-hidden="true"><img src="/assets/world/morning.webp" alt="" width="2200" height="1151" fetchPriority="high" /></div>
+          <svg className="rd-bend" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+            <path className="tar" d="M496 0C488 120 400 200 400 400H600C600 200 512 120 504 0Z" />
+            <path className="edge" d="M496 0C488 120 400 200 400 400M504 0C512 120 600 200 600 400" />
+          </svg>
+          <div className="rd-hero-text">
+            <h1>{work ? "Websites and apps I've built" : 'Landing pages that load fast and track every click.'}</h1>
+            <p>{work ? 'Fourteen live projects. Follow the road and open any of them.' : "I'm Fisal, a React and full stack developer at ADX Media in Bengaluru. I build pages for businesses that run ads."}</p>
+            {!work && wa}
+          </div>
+        </section>
+
+        <div className="rd-trip" id="work">
+          <div className="rd-road" aria-hidden="true"><div className="rd-stick"><div className="rd-car"><i className="rd-beam" /><img src="/assets/world/car-top.webp" alt="" width="260" height="536" /></div></div></div>
+          <section aria-labelledby="adx">
+            <ol className="rd-list">
+              <li className="rd-head" data-in><h2 id="adx">Built at ADX Media</h2></li>
+              {CLIENT_WORK.map((p, i) => <Board key={p.name} p={p} n={i + 1} eager={i === 0} />)}
+            </ol>
           </section>
-        ) : (
-        <section className="st-hero">
-          <div className="st-hero-text">
-            <h1>Landing pages that load fast and track every click.</h1>
-            <p>
-              I'm Fisal, a React and full stack developer at ADX Media in Bengaluru. I build pages for
-              businesses that run ads, wired to Razorpay, Meta Pixel and Google Tag Manager.
-            </p>
-            <div className="st-cta">
-              <a className="st-btn" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Start a project on WhatsApp</a>
-              <a className="st-link" href="#work">See live work</a>
-            </div>
+          <section aria-labelledby="own">
+            <ol className="rd-list">
+              <li className="rd-head" data-in><h2 id="own">Built on my own</h2></li>
+              {OWN_WORK.map((p, i) => <Board key={p.name} p={p} n={CLIENT_WORK.length + i + 1} />)}
+            </ol>
+          </section>
+          <section aria-labelledby="how" className="rd-how">
+            <ol className="rd-list">
+              <li className="rd-head" data-in><h2 id="how">How I work</h2></li>
+              {STEPS.map(([t, d], i) => <li key={t} className="rd-step" data-in><span aria-hidden="true">{i + 1}</span><div><h3>{t}</h3><p>{d}</p></div></li>)}
+            </ol>
+          </section>
+        </div>
+
+        <section className="rd-contact" id="contact">
+          <img className="rd-city" src="/assets/world/night.webp" alt="" width="2000" height="1050" loading="lazy" decoding="async" />
+          <img className="rd-bye" src="/assets/world/car-bye.webp" alt="Fisal waving from his car" width="1200" height="658" loading="lazy" decoding="async" data-in />
+          <div className="rd-contact-text">
+            <h2>Have a page to build?</h2>
+            {wa}
+            <a className="rd-mail" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
+            <p><a href={CONTACT.linkedin} target="_blank" rel="noreferrer">LinkedIn</a><a href={CONTACT.github} target="_blank" rel="noreferrer">GitHub</a></p>
           </div>
-          <div className="st-hero-3d" aria-hidden="true">
-            <Suspense fallback={null}><Hero3D /></Suspense>
-          </div>
-        </section>
-        )}
-
-        <section id="work" className={work ? 'st-section st-first' : 'st-section'}>
-          <h2>Built at ADX Media</h2>
-          <Cards items={CLIENT_WORK} eager={work} />
-          <h2 className="st-gap">Built on my own</h2>
-          <Cards items={OWN_WORK} />
-        </section>
-
-        <section id="how" className="st-section st-how">
-          <h2>How I work</h2>
-          <ol>
-            {STEPS.map(([t, d]) => (
-              <li key={t}><strong>{t}</strong><span>{d}</span></li>
-            ))}
-          </ol>
-        </section>
-
-        <section id="contact" className="st-section st-contact">
-          <h2>Have a page to build?</h2>
-          <a className="st-btn st-wa" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Message me on WhatsApp</a>
-          <a className="st-mail" href="mailto:fisaldev@gmail.com">fisaldev@gmail.com</a>
-          <p>
-            <a href="https://www.linkedin.com/in/fisalkhan" target="_blank" rel="noreferrer">LinkedIn</a>
-            <a href="https://github.com/fisal-dev" target="_blank" rel="noreferrer">GitHub</a>
-          </p>
         </section>
       </main>
     </div>

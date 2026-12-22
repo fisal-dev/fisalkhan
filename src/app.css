@@ -1,0 +1,6 @@
+/* page change: he drives across and the night road he pulls behind him covers the switch */
+.wipe{position:fixed;z-index:100;inset:0;transform:translate3d(-135%,0,0);will-change:transform;background:#070b1c;color:#fff}
+.wipe[hidden]{display:none}
+.wipe i{position:absolute;left:0;right:0;bottom:16vh;height:118px;background:repeating-linear-gradient(90deg,#f3f5f7 0 64px,transparent 64px 150px) 0 50%/100% 6px no-repeat,#151d3f;border:solid #7fd0ff;border-width:3px 0}
+.wipe img{position:absolute;bottom:calc(16vh + 34px);left:100%;width:clamp(230px,32vw,480px);max-width:none;height:auto;margin-left:calc(clamp(230px,32vw,480px)*-.55);transform:scaleX(var(--dir,1));filter:drop-shadow(0 12px 10px rgb(4 8 22/.4))}
+.wipe[style*="--dir: -1"] img,.wipe[style*="--dir:-1"] img{left:auto;right:100%;margin:0 calc(clamp(230px,32vw,480px)*-.55) 0 0}

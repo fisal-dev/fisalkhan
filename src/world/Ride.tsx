@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { SEAT, buildCar } from './car'
-import { buildFigure, type Figure } from './driver'
+import { type Figure } from './driver'
+import { loadFigure } from './figure'
 
-/* He waves on the home screen, drives ahead of you down the road, pulls over at the end, waves bye and leaves. */
+/* He waves beside the parked car, hops in, drives off, overtakes you on the road, pulls over at the end, waves and leaves. */
 
 const ROAD_Y = -2.15
 const ss = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t) }
@@ -42,42 +43,72 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
   const spot = useMemo(() => new THREE.Vector3(), [])
   const world = useMemo(() => new THREE.Group(), [])
   const fig = useRef<Figure | null>(null)
-  const st = useRef({ look: 0, nod: 0, t: 0, end: 0, z: 0, x: 0, hi: 0, bye: 0 })
+  const shade = useMemo(() => softShadow(), [])
+  const st = useRef({ go: 0, look: 0, nod: 0, t: 0, end: 0, z: 0, x: 0, hi: 0, bye: 0 })
 
   useEffect(() => {
-    const f = buildFigure()
-    fig.current = f
-    world.add(car.root, f.root)
+    let live = true
+    world.add(car.root, shade)
+    loadFigure().then((f) => { if (!live) return; fig.current = f; world.add(f.root) })
     const page = document.querySelector('.wd')
     page?.append(hi, bye)
-    return () => { world.clear(); hi.remove(); bye.remove(); fig.current = null }
-  }, [world, car, hi, bye])
+    return () => { live = false; world.clear(); hi.remove(); bye.remove(); fig.current = null }
+  }, [world, car, hi, bye, shade])
 
   useFrame(({ camera }, delta) => {
     const f = fig.current
-    if (!f) return
     const dt = Math.min(delta, 0.1), s = st.current, p = Math.min(Math.max(prog.p, 0), 1)
-    s.t += dt
     const wave = Math.sin(s.t * 7.5) > 0
     const ease = 1 - Math.exp(-dt * 9)
-    const home = camera.position.z > 1.4
+    const home = camera.position.z > 1.4 && p < 0.235
     const riding = p > 0.255 && camera.position.z < 1
+    let look = 0, nod = 0
+
+    // parked beside the screen, nose towards you; scrolling sends him over the door and off down the road
+    if (home) {
+      const go = ss(0.105, 0.225, p) * 17, d = go - s.go; s.go = go
+      const hop = Math.min(Math.max((p - 0.042) / 0.056, 0), 1)
+      car.root.visible = true
+      car.root.rotation.set(0, PARK, 0)
+      car.root.position.set(portrait ? 0.75 : 1.62, ROAD_Y, portrait ? 1.6 : 3.1)
+      // a small dip as he lands in the seat
+      car.root.position.y -= 0.045 * Math.exp(-(((hop - 0.93) / 0.07) ** 2))
+      car.root.position.addScaledVector(AHEAD, go)
+      if (Math.abs(d) < 3) car.roll(d)
+      car.steer.rotation.z += ((go > 0.2 && go < 6 ? -0.2 : 0) - car.steer.rotation.z) * ease
+      car.lights(0)
+      shade.visible = !!f && hop < 0.4
+      if (f) {
+        s.t += dt
+        seatAt(f, car.root, A, QA)
+        // stands by the driver's door
+        const w = portrait ? 1.28 : 1.62
+        B.copy(car.root.position).addScaledVector(SIDE, w).addScaledVector(AHEAD, portrait ? 0.7 : 0.75).setY(ROAD_Y)
+        if (go > 0) B.addScaledVector(AHEAD, -go)
+        QB.setFromAxisAngle(UP, portrait ? 0.02 : -0.12)
+        shade.position.set(B.x, ROAD_Y + 0.012, B.z)
+        const k = ss(0.12, 1, hop)
+        f.root.position.lerpVectors(B, A, k); f.root.position.y += Math.sin(Math.min(1, Math.max(0, hop - 0.1) / 0.9) * Math.PI) * 0.82
+        f.root.quaternion.slerpQuaternions(QB, QA, ss(0.2, 0.9, hop))
+        const greet = s.t % 9 < 5
+        f.pose(hop > 0.42 ? 'drive' : hop > 0.06 ? 'stand' : greet ? (wave ? 'hiA' : 'hiB') : 'stand', ease)
+        // breathing, and a glance at whoever is watching
+        if (hop < 0.05) f.root.position.y += Math.sin(s.t * 1.8) * 0.004
+        look = hop > 0.3 ? 0 : Math.sin(s.t * 0.6) * 0.1; nod = Math.sin(s.t * 1.9) * 0.02
+      }
+    }
+    if (!f) { if (!home) car.root.visible = false; return }
+    if (!home) { s.t += dt; shade.visible = false }
 
     // blinks every few seconds, and glances around
     const bl = s.t % 3.7
     f.blink?.(bl < 0.16 ? Math.sin((bl / 0.16) * Math.PI) : 0)
-    let look = 0, nod = 0
+    f.night?.(ss(0.4, 0.8, sky.n))
     f.root.visible = home || riding
-    car.root.visible = riding
-    if (home) {
-      f.root.position.set(portrait ? 0.92 : Math.min(1.9, (size.width / size.height) * 1.07), ROAD_Y, portrait ? 1.0 : 0.45); f.root.rotation.set(0, portrait ? -0.12 : -0.3, 0)
-      const greet = s.t % 9 < 4
-      f.pose(greet ? (wave ? 'hiA' : 'hiB') : 'stand', ease)
-    }
-    s.hi += ((home && p < 0.05 && s.t > 0.7 ? 1 : 0) - s.hi) * ease
-    if (home) spot.copy(f.root.position).setY(ROAD_Y + 1.9)
+    if (!home) car.root.visible = riding
+    s.hi += ((home && p < 0.035 && s.t > 0.9 ? 1 : 0) - s.hi) * ease
+    if (home) spot.copy(f.root.position).setY(f.root.position.y + 1.98)
     place(hi, s.hi, spot, camera, size.width, size.height, 80)
-    if (home) { look = Math.sin(s.t * 0.6) * 0.12 - 0.05; nod = Math.sin(s.t * 1.9) * 0.02 }
 
     if (!riding) { s.bye = 0; place(bye, 0, spot, camera, 1, 1, 26); if (f.face) f.face.rotation.set(nod, look, 0); return }
 
@@ -99,12 +130,11 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
     car.lights(ss(0.3, 0.75, sky.n) * (1 - ss(0.75, 1, u)))
     if (u >= 1) { car.root.visible = f.root.visible = false }
 
-    f.root.quaternion.copy(car.root.quaternion).multiply(TURN)
-    f.root.position.set(SEAT.x, SEAT.y + 0.11 - f.hipY, SEAT.z).applyQuaternion(car.root.quaternion).add(car.root.position)
+    seatAt(f, car.root, f.root.position, f.root.quaternion)
     const waving = park > 0.55 && u < 0.12
     f.pose(waving ? (wave ? 'byeA' : 'byeB') : 'drive', ease)
     s.bye += ((park > 0.9 && u < 0.1 ? 1 : 0) - s.bye) * ease
-    spot.set(SEAT.x, 1.68, SEAT.z).applyQuaternion(car.root.quaternion).add(car.root.position)
+    spot.set(SEAT.x, 1.72, SEAT.z).applyQuaternion(car.root.quaternion).add(car.root.position)
     place(bye, s.bye, spot, camera, size.width, size.height, portrait ? 58 : 26)
     // turns to look at each project board as he comes up to it, left then right
     if (!waving) {
@@ -116,6 +146,24 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
     f.face?.rotation.set(s.nod, s.look, 0)
   })
   return <primitive object={world} />
+}
+const UP = new THREE.Vector3(0, 1, 0)
+const PARK = Math.PI + 0.62
+const AHEAD = new THREE.Vector3(-Math.sin(PARK), 0, -Math.cos(PARK)), SIDE = new THREE.Vector3(Math.cos(PARK), 0, -Math.sin(PARK))
+const A = new THREE.Vector3(), B = new THREE.Vector3(), QA = new THREE.Quaternion(), QB = new THREE.Quaternion()
+// where he sits in the car, whichever way it is facing
+const seatAt = (f: Figure, car: THREE.Object3D, pos: THREE.Vector3, q: THREE.Quaternion) => {
+  q.copy(car.quaternion).multiply(TURN)
+  pos.set(SEAT.x, SEAT.y + 0.11 - f.hipY, SEAT.z).applyQuaternion(car.quaternion).add(car.position)
+}
+const softShadow = () => {
+  const c = document.createElement('canvas'); c.width = c.height = 64
+  const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  r.addColorStop(0, 'rgba(10,18,34,.5)'); r.addColorStop(0.5, 'rgba(10,18,34,.22)'); r.addColorStop(1, 'rgba(10,18,34,0)')
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64)
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.62), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false }))
+  m.rotation.x = -Math.PI / 2
+  return m
 }
 const TURN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)
 

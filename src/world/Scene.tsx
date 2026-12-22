@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import { LOGOS } from './logos'
+import Morning from './Morning'
 import Ride from './Ride'
 import { type Project } from './data'
 import { ALL, GANTRY_STEP, GANTRY_Z0, nightAt, prog, sstep } from './state'
@@ -26,9 +27,11 @@ const LAST = GANTRY_Z0 - (ALL.length - 1) * GANTRY_STEP
 
 type Key = { p: number; pos: [number, number, number]; look: [number, number, number] }
 const KEYS: Key[] = [
-  { p: 0,    pos: [0.5, 0.2, 6.6],   look: [-1.5, -0.4, 0] },
-  { p: 0.17, pos: [0.2, 0.05, 3.4],  look: [0, 0, 0] },
-  { p: 0.25, pos: [0, 0, 0.4],       look: [0, 0, -6] },
+  { p: 0,    pos: [1.0, -0.7, 12.4], look: [-2.45, 1.0, 0] },
+  // holds here while he hops in and pulls away
+  { p: 0.115, pos: [0.85, -0.45, 11.4], look: [-1.5, 1.0, 0] },
+  { p: 0.185, pos: [0.3, 0.9, 6.4],  look: [0, 1.55, 0] },
+  { p: 0.25, pos: [0, 1.5, 0.4],     look: [0, 1.0, -6] },
   { p: 0.30, pos: [0, 0, -6],        look: [0, 0, -20] },
   { p: 0.50, pos: [0, 0, -52],       look: [0, 0, -70] },
   { p: 0.56, pos: [0, 1.7, -76],     look: [0, 2.2, -100] },
@@ -87,6 +90,8 @@ const drawScreen = (ctx: CanvasRenderingContext2D, w: number, h: number, t: numb
   }
 }
 
+// the screen stands on the road like a giant outdoor display
+const BIG = 1.75
 const Monitor = () => {
   const group = useRef<THREE.Group>(null)
   const pointer = useRef({ x: 0, y: 0 })
@@ -123,14 +128,14 @@ const Monitor = () => {
     const t = reduced ? 1 : Math.min(0.62 + (performance.now() - t0.current) / 5200, 1)
     if (t !== lastT.current) { drawScreen(scr.ctx, W, H, t); scr.tex.needsUpdate = true; lastT.current = t }
     const hero = prog.p < 0.12
-    const tx = reduced || !hero ? 0 : pointer.current.x * 0.2
-    const ty = reduced || !hero ? 0 : pointer.current.y * 0.09
+    const tx = reduced || !hero ? 0 : pointer.current.x * 0.07
+    const ty = reduced || !hero ? 0 : pointer.current.y * 0.03
     g.rotation.y += (tx - g.rotation.y) * Math.min(1, dt * 3)
     g.rotation.x += (ty - g.rotation.x) * Math.min(1, dt * 3)
   })
 
   return (
-    <group ref={group}>
+    <group ref={group} position={[0, -2.17 + 2.17 * BIG, 0]} scale={BIG}>
       <mesh position={[0, 0, -0.06]} geometry={bezel}><meshStandardMaterial color="#0f1317" roughness={0.45} metalness={0.3} /></mesh>
       <mesh position={[0, 0, 0.02]}><planeGeometry args={[3.2, 1.95]} /><meshBasicMaterial map={scr.tex} toneMapped={false} /></mesh>
       <mesh position={[0, -1.62, -0.1]} geometry={neck}><meshStandardMaterial color="#222a32" roughness={0.45} metalness={0.4} /></mesh>
@@ -390,16 +395,18 @@ const Dashes = () => {
 const Road = () => {
   const ground = useRef<THREE.MeshStandardMaterial>(null)
   const lane = useRef<THREE.MeshStandardMaterial>(null)
+  const edge = useMemo(() => new THREE.MeshBasicMaterial({ color: '#f3f5f7', toneMapped: false }), [])
   useFrame(() => {
-    if (ground.current) mixC(ground.current.color, '#b4c4a4', '#070a18', sky.n)
-    if (lane.current) mixC(lane.current.color, '#7c8796', '#0c1126', sky.n)
+    if (ground.current) mixC(ground.current.color, '#9dbb86', '#070a18', sky.n)
+    if (lane.current) mixC(lane.current.color, '#6f7a88', '#0c1126', sky.n)
+    mixC(edge.color, '#f3f5f7', '#7fd0ff', sstep(0.3, 0.7, sky.n))
   })
   return (
   <group>
     <mesh position={[0, -2.2, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[900, 900]} /><meshStandardMaterial ref={ground} color="#b4c4a4" roughness={0.6} /></mesh>
     <mesh position={[0, -2.19, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[18, 700]} /><meshStandardMaterial ref={lane} color="#7c8796" roughness={0.5} /></mesh>
     <Dashes />
-    {[-9, 9].map((x) => <mesh key={x} position={[x, -2.18, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.12, 700]} /><meshBasicMaterial color="#7fd0ff" toneMapped={false} /></mesh>)}
+    {[-9, 9].map((x) => <mesh key={x} position={[x, -2.18, -200]} rotation={[-Math.PI / 2, 0, 0]} material={edge}><planeGeometry args={[0.12, 700]} /></mesh>)}
   </group>
   )
 }
@@ -440,6 +447,8 @@ const Rig = () => {
   const { camera, scene, size } = useThree()
   useEffect(() => { scene.background = new THREE.Color(SKY[0][1]); scene.fog = new THREE.FogExp2(SKY[0][1], 0.006) }, [scene])
   const lp = useMemo(() => new THREE.Vector3(), [])
+  const t0 = useRef(0)
+  const shown = useRef(false)
   const ll = useMemo(() => new THREE.Vector3(), [])
   useFrame((_, dt) => {
     prog.p += (prog.target - prog.p) * Math.min(1, dt * 4)
@@ -450,6 +459,10 @@ const Rig = () => {
     const t = (i + f) / (KEYS.length - 1)
     posCurve.getPoint(t, lp); lookCurve.getPoint(t, ll)
     if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * (p / 0.2); ll.x *= k; lp.x *= k; ll.y -= 1.15 * (1 - p / 0.2) }
+    // opening move: comes down out of the sky and settles on the road
+    if (p < 0.12) { const k = Math.pow(1 - Math.min(1, (t0.current += Math.min(dt, 0.05)) / 2.4), 3); lp.y += 3.4 * k; lp.z += 7 * k; lp.x -= 1.2 * k; ll.y += 1.2 * k }
+    // tells the page change that there is something to show
+    if (!shown.current) { shown.current = true; document.querySelector('.wd-canvas')?.setAttribute('data-ready', '') }
     camera.position.copy(lp); camera.lookAt(ll); prog.z = lp.z
     sky.n = nightAt(p)
     if (scene.background instanceof THREE.Color && scene.fog instanceof THREE.FogExp2) {
@@ -468,7 +481,7 @@ const makeGlow = () => {
   const c = document.createElement('canvas'); c.width = c.height = 128
   const g = c.getContext('2d')!
   const r = g.createRadialGradient(64, 64, 0, 64, 64, 64)
-  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,0.35)'); r.addColorStop(1, 'rgba(255,255,255,0)')
+  for (let i = 0; i <= 16; i++) { const t = i / 16; r.addColorStop(t, `rgba(255,255,255,${(Math.exp(-4.6 * t * t) * (1 - t * t)).toFixed(3)})`) }
   g.fillStyle = r; g.fillRect(0, 0, 128, 128)
   return new THREE.CanvasTexture(c)
 }
@@ -518,8 +531,8 @@ const SkyBodies = () => {
     // sun: sits in the open sky beside the monitor, then slides down to the horizon over the first stretch of road
     const ts = sstep(0, 0.52, n)
     const portrait = size.width / size.height < 1
-    const sx = portrait ? -18 : -235
-    sun.current!.position.set(sx + 40 * ts, (portrait ? 92 : 50) - (portrait ? 130 : 88) * ts, -430)
+    const sx = portrait ? -34 : -222
+    sun.current!.position.set(sx + 40 * ts, (portrait ? 112 : 104) - (portrait ? 150 : 142) * ts, -430)
     const sc = 1 + 0.55 * sstep(0.15, 0.5, n)
     sun.current!.scale.setScalar(sc)
     mixC((sun.current!.material as THREE.MeshBasicMaterial).color, '#ffffff', '#ff8a3c', sstep(0.12, 0.5, n))
@@ -558,13 +571,14 @@ const Env = () => {
     const n = sky.n
     amb.current!.intensity = 1.15 - 0.25 * n; mixC(amb.current!.color, '#ffffff', '#6f86d6', n)
     dir.current!.intensity = 1.5 - 0.9 * n; mixC(dir.current!.color, '#fff0d4', '#9db4ff', n)
-    const g = grid.current!.material as THREE.LineBasicMaterial; g.opacity = 0.2 + 0.8 * n
+    const g = grid.current!.material as THREE.LineBasicMaterial; g.opacity = 0.05 + 0.95 * sstep(0.3, 0.8, n)
   })
   return (
     <>
       <ambientLight ref={amb} intensity={1.15} color="#ffffff" />
       <directionalLight ref={dir} position={[20, 40, 10]} intensity={1.5} color="#fff0d4" />
       <gridHelper ref={grid} args={[500, 250, '#1d2d63', '#111b42']} position={[0, -2.19, -120]} onUpdate={(g) => { (g.material as THREE.LineBasicMaterial).transparent = true }} />
+      <Morning sky={sky} />
       <SkyBodies />
     </>
   )

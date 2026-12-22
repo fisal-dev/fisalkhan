@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import '@fontsource-variable/schibsted-grotesk'
 import './world.css'
 import { CLIENT_WORK, CONTACT, OWN_WORK, type Project } from './data'
+import { go } from '../route'
 import { GANTRY_STEP, GANTRY_Z0, nightAt, prog, sstep } from './state'
 
 const Scene = lazy(() => import('./Scene'))
@@ -59,6 +60,7 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
     document.documentElement.classList.add('wd-root')
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
     scrollTo(0, 0)
+    prog.p = prog.target = 0
     let raf = 0
     // scroll length is measured against a fixed unit, so the address bar hiding on a phone does not move the camera
     const probe = document.createElement('div')
@@ -85,7 +87,7 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
   return (
     <div className="wd">
       <div className="wd-canvas"><Suspense fallback={null}><Scene /></Suspense></div>
-      <header className="wd-nav"><a className="wd-home" href="/" aria-label="Fisal Khan, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0 }) }}><img className="wd-logo wd-logo-day" src="/assets/brand/fisal-nav-dark.svg" alt="" width="172" height="79" /><img className="wd-logo wd-logo-night" src="/assets/brand/fisal-nav.svg" alt="" width="172" height="79" /></a><nav className="wd-links" aria-label="Main"><a href="/work">All work</a><a href={`mailto:${CONTACT.email}`}>Email</a></nav></header>
+      <header className="wd-nav"><a className="wd-home" href="/" aria-label="Fisal Khan, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0 }) }}><img className="wd-logo wd-logo-day" src="/assets/brand/fisal-nav-dark.svg" alt="" width="172" height="79" /><img className="wd-logo wd-logo-night" src="/assets/brand/fisal-nav.svg" alt="" width="172" height="79" /></a><nav className="wd-links" aria-label="Main"><a href="/work" onClick={(e) => go(e, '/work')}>All work</a><a href={`mailto:${CONTACT.email}`}>Email</a></nav></header>
       {BEATS.map((b, i) => {
         let o = b.hero ? Math.min(1, win(p, -1, b.to)) : win(p, b.from, b.to)
         // one heading leaves before the next arrives, so they never sit on top of each other
@@ -94,10 +96,10 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
         const now = b.links && (b.zAfter ? OWN_WORK[Math.min(Math.max(nearest - CLIENT_WORK.length, 0), OWN_WORK.length - 1)] : CLIENT_WORK[Math.min(nearest, CLIENT_WORK.length - 1)])
         return (
           <section key={i} className={`wd-card${b.hero ? ' wd-hero' : ''}`} style={{ opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: `translateY(${(1 - o) * 14}px)` }} aria-hidden={o < 0.5}>
-            {b.hero ? <h1>{b.title}</h1> : <h2>{b.title}</h2>}
+            {b.hero ? <h1 aria-label={b.title}>{b.title.split(' ').map((w, k) => <span key={k} aria-hidden="true"><i style={{ animationDelay: `${120 + k * 55}ms` }}>{w}</i> </span>)}</h1> : <h2>{b.title}</h2>}
             {b.lines?.map((l) => <p key={l}>{l}</p>)}
             {now && <p className="wd-now"><a href={now.href} target="_blank" rel="noreferrer">{now.name}</a> {now.line}</p>}
-            {b.hero && <div className="wd-acts"><a className="wd-cta" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Start a project on WhatsApp</a><a className="wd-all" href="/work">See all work</a></div>}
+            {b.hero && <div className="wd-acts"><a className="wd-cta" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Start a project on WhatsApp</a><a className="wd-all" href="/work" onClick={(e) => go(e, '/work')}>See all work</a></div>}
             {b.links && <ul className="wd-list">{b.links.map((l) => <li key={l.href}><a href={l.href} target="_blank" rel="noreferrer">{l.name}</a></li>)}</ul>}
             {b.contact && (
               <>
