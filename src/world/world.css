@@ -27,4 +27,10 @@ html.wd-root,html.wd-root body{background:#b7d3f0;margin:0}
 .wd-mail{display:inline-block;font-size:clamp(24px,4.2vw,56px);letter-spacing:-.03em;font-weight:700;overflow-wrap:anywhere;line-height:1.05}
 .wd-card li a{position:relative}
 .wd-card li a::after{content:'';position:absolute;inset:-9px -6px}
-@media (max-width:700px){.wd-card{bottom:24px}.wd-card ul{gap:16px 18px}}
+.wd-links{display:flex;gap:26px}
+.wd-now{min-height:1.5em}
+@media (min-width:1000px){.wd-now{white-space:nowrap}}
+.wd-now strong{color:var(--wd-fg,#fff);font-weight:650;margin-right:6px}
+.wd-acts{display:flex;flex-wrap:wrap;align-items:center;gap:0 26px}
+.wd-card .wd-all{margin-top:18px;color:var(--wd-fg,#fff);font-weight:600;font-size:17px;text-decoration:none;border-bottom:2px solid var(--wd-link,#ffc857);padding-bottom:1px}
+@media (max-width:700px){.wd-card .wd-now{min-height:3em}.wd-acts{gap:0 18px}.wd-card .wd-acts .wd-cta{padding:14px 18px;font-size:16px}.wd-card .wd-all{display:none}.wd-card{bottom:24px}.wd-card ul{gap:16px 18px}}

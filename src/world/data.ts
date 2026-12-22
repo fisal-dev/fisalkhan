@@ -1,20 +1,20 @@
-export type Project = { name: string; host: string; href: string; shot: string }
+export type Project = { name: string; line: string; host: string; href: string; shot: string }
 
 export const CLIENT_WORK: Project[] = [
-  { name: 'ADX Media site', host: 'adxai.in', href: 'https://adxai.in', shot: '/assets/work/adx.webp' },
-  { name: 'Pride Astro Hub', host: 'skypass.prideastro.com', href: 'https://skypass.prideastro.com', shot: '/assets/work/pride.webp' },
-  { name: 'MenoVidhya', host: 'ads.wellnesswithsandhya.com', href: 'https://ads.wellnesswithsandhya.com', shot: '/assets/work/menovidhya.webp' },
-  { name: 'Lumos CoWork', host: 'ads.lumoscowork.com', href: 'https://ads.lumoscowork.com', shot: '/assets/work/lumos.webp' },
-  { name: 'Success Path', host: 'ads.occultyogi.com', href: 'https://ads.occultyogi.com', shot: '/assets/work/successpath.webp' },
-  { name: 'YogBirth', host: 'yogbirth.pages.dev', href: 'https://yogbirth.pages.dev', shot: '/assets/work/yogbirth.webp' },
+  { name: 'ADX Media site', line: 'Company website for the agency I work at.', host: 'adxai.in', href: 'https://adxai.in', shot: '/assets/work/adx.webp' },
+  { name: 'Pride Astro Hub', line: 'Landing page for a free three-month Full Sky Pass.', host: 'skypass.prideastro.com', href: 'https://skypass.prideastro.com', shot: '/assets/work/pride.webp' },
+  { name: 'MenoVidhya', line: 'Workshop signup page for Sandhya Manian.', host: 'ads.wellnesswithsandhya.com', href: 'https://ads.wellnesswithsandhya.com', shot: '/assets/work/menovidhya.webp' },
+  { name: 'Lumos CoWork', line: 'Lead capture page for a coworking space.', host: 'ads.lumoscowork.com', href: 'https://ads.lumoscowork.com', shot: '/assets/work/lumos.webp' },
+  { name: 'Success Path', line: 'Product site, tuned for PageSpeed.', host: 'ads.occultyogi.com', href: 'https://ads.occultyogi.com', shot: '/assets/work/successpath.webp' },
+  { name: 'YogBirth', line: 'Consultation signup page for a fertility program.', host: 'yogbirth.pages.dev', href: 'https://yogbirth.pages.dev', shot: '/assets/work/yogbirth.webp' },
 ]
 
 export const OWN_WORK: Project[] = [
-  { name: 'AutoFlow', host: 'auto-flow-810.pages.dev', href: 'https://auto-flow-810.pages.dev', shot: '/assets/work/autoflow.webp' },
-  { name: 'Paisa', host: 'mypaisa.pages.dev', href: 'https://mypaisa.pages.dev', shot: '/assets/work/paisa.webp' },
-  { name: 'Shop billing', host: 'shop-billing-demo.pages.dev', href: 'https://shop-billing-demo.pages.dev', shot: '/assets/work/billing.webp' },
-  { name: 'Sheeba Tyres', host: 'sheeba-tyre-portfolio.pages.dev', href: 'https://sheeba-tyre-portfolio.pages.dev', shot: '/assets/work/sheeba.webp' },
-  { name: 'Midhula Farm Hut', host: 'midhula-farm-hut-3nb.pages.dev', href: 'https://midhula-farm-hut-3nb.pages.dev', shot: '/assets/work/midhula.webp' },
+  { name: 'AutoFlow', line: 'Fleet management platform on the MERN stack.', host: 'auto-flow-810.pages.dev', href: 'https://auto-flow-810.pages.dev', shot: '/assets/work/autoflow.webp' },
+  { name: 'Paisa', line: 'Salary and expense tracker that installs as an app.', host: 'mypaisa.pages.dev', href: 'https://mypaisa.pages.dev', shot: '/assets/work/paisa.webp' },
+  { name: 'Shop billing', line: 'Bill generator with OTP check and WhatsApp delivery. Demo data.', host: 'shop-billing-demo.pages.dev', href: 'https://shop-billing-demo.pages.dev', shot: '/assets/work/billing.webp' },
+  { name: 'Sheeba Tyres', line: 'A website I built for a tyre shop.', host: 'sheeba-tyre-portfolio.pages.dev', href: 'https://sheeba-tyre-portfolio.pages.dev', shot: '/assets/work/sheeba.webp' },
+  { name: 'Midhula Farm Hut', line: 'Homepage built for a website competition.', host: 'midhula-farm-hut-3nb.pages.dev', href: 'https://midhula-farm-hut-3nb.pages.dev', shot: '/assets/work/midhula.webp' },
 ]
 
 export const CONTACT = {

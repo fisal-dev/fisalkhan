@@ -26,8 +26,8 @@ const ramp = (n: number, out: THREE.Color) => {
 
 const FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif'
 const ALL = [...CLIENT_WORK, ...OWN_WORK]
-const GANTRY_Z0 = -86
-const GANTRY_STEP = 16
+export const GANTRY_Z0 = -86
+export const GANTRY_STEP = 16
 
 type Key = { p: number; pos: [number, number, number]; look: [number, number, number] }
 const KEYS: Key[] = [

@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import '@fontsource-variable/schibsted-grotesk'
 import './world.css'
 import { CLIENT_WORK, CONTACT, OWN_WORK, type Project } from './data'
-import { nightAt, prog, sstep } from './Scene'
+import { GANTRY_STEP, GANTRY_Z0, nightAt, prog, sstep } from './Scene'
 
 const Scene = lazy(() => import('./Scene'))
 
@@ -79,20 +79,25 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
 
   if (fallback) return <Fallback />
 
+  // the next sign the camera is still facing
+  const nearest = Math.max(0, Math.ceil((GANTRY_Z0 - z + 11) / GANTRY_STEP))
+
   return (
     <div className="wd">
       <div className="wd-canvas"><Suspense fallback={null}><Scene /></Suspense></div>
-      <header className="wd-nav"><a className="wd-home" href="/" aria-label="Fisal Khan, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0 }) }}><img className="wd-logo wd-logo-day" src="/assets/brand/fisal-nav-dark.svg" alt="" width="172" height="79" /><img className="wd-logo wd-logo-night" src="/assets/brand/fisal-nav.svg" alt="" width="172" height="79" /></a><a href={`mailto:${CONTACT.email}`}>Email</a></header>
+      <header className="wd-nav"><a className="wd-home" href="/" aria-label="Fisal Khan, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0 }) }}><img className="wd-logo wd-logo-day" src="/assets/brand/fisal-nav-dark.svg" alt="" width="172" height="79" /><img className="wd-logo wd-logo-night" src="/assets/brand/fisal-nav.svg" alt="" width="172" height="79" /></a><nav className="wd-links" aria-label="Main"><a href="/work">All work</a><a href={`mailto:${CONTACT.email}`}>Email</a></nav></header>
       {BEATS.map((b, i) => {
         let o = b.hero ? Math.min(1, win(p, -1, b.to)) : win(p, b.from, b.to)
         // one heading leaves before the next arrives, so they never sit on top of each other
         if (b.zBefore) o *= Math.max(0, zFade(z) * 2 - 1)
         if (b.zAfter) o *= Math.max(0, 1 - zFade(z) * 2)
+        const now = b.links && (b.zAfter ? OWN_WORK[Math.min(Math.max(nearest - CLIENT_WORK.length, 0), OWN_WORK.length - 1)] : CLIENT_WORK[Math.min(nearest, CLIENT_WORK.length - 1)])
         return (
           <section key={i} className={`wd-card${b.hero ? ' wd-hero' : ''}`} style={{ opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: `translateY(${(1 - o) * 14}px)` }} aria-hidden={o < 0.5}>
             {b.hero ? <h1>{b.title}</h1> : <h2>{b.title}</h2>}
             {b.lines?.map((l) => <p key={l}>{l}</p>)}
-            {b.hero && <a className="wd-cta" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Start a project on WhatsApp</a>}
+            {now && <p className="wd-now"><strong>{now.name}</strong> {now.line}</p>}
+            {b.hero && <div className="wd-acts"><a className="wd-cta" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Start a project on WhatsApp</a><a className="wd-all" href="/work">See all work</a></div>}
             {b.links && <ul>{b.links.map((l) => <li key={l.href}><a href={l.href} target="_blank" rel="noreferrer">{l.name}</a></li>)}</ul>}
             {b.contact && (
               <>
