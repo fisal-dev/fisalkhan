@@ -28,8 +28,9 @@ const ramp = (n: number, out: THREE.Color) => {
 const FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif'
 const ALL = [...CLIENT_WORK, ...OWN_WORK]
 export const GANTRY_Z0 = -86
-// the last sign always stands at z -246, however many projects there are
-export const GANTRY_STEP = 160 / (ALL.length - 1)
+// signs keep an even gap; the road grows with the number of projects
+export const GANTRY_STEP = 14.5
+const LAST = GANTRY_Z0 - (ALL.length - 1) * GANTRY_STEP
 
 type Key = { p: number; pos: [number, number, number]; look: [number, number, number] }
 const KEYS: Key[] = [
@@ -39,8 +40,8 @@ const KEYS: Key[] = [
   { p: 0.30, pos: [0, 0, -6],        look: [0, 0, -20] },
   { p: 0.50, pos: [0, 0, -52],       look: [0, 0, -70] },
   { p: 0.56, pos: [0, 1.7, -76],     look: [0, 2.2, -100] },
-  { p: 0.88, pos: [0, 1.7, -262],    look: [0, 2.3, -290] },
-  { p: 1,    pos: [0, 3.2, -266],    look: [0, 4.4, -330] },
+  { p: 0.88, pos: [0, 1.7, LAST - 16],  look: [0, 2.3, LAST - 44] },
+  { p: 1,    pos: [0, 3.2, LAST - 20],  look: [0, 4.4, LAST - 84] },
 ]
 const posCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k.pos)), false, 'catmullrom', 0.5)
 const lookCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k.look)), false, 'catmullrom', 0.5)
@@ -251,9 +252,9 @@ const City = () => {
       const side = rnd() < 0.5 ? -1 : 1
       const w = 5 + rnd() * 9, d = 5 + rnd() * 9
       const x = side * (11 + w / 2 + rnd() * 60)
-      const z = -(66 + rnd() * 290)
+      const z = -(66 + rnd() * (44 - LAST))
       const h = 12 + rnd() * rnd() * 70 + Math.min(Math.abs(x) * 0.25, 18)
-      const hide = z < -280 && Math.abs(x) < 34
+      const hide = z < LAST - 34 && Math.abs(x) < 34
       const r1 = rnd(), r2 = rnd()
       o.position.set(x, hide ? -500 : -2 + h / 2, z); o.scale.set(w, h, d); o.updateMatrix(); tower.current!.setMatrixAt(i, o.matrix)
       if (hide) continue
@@ -383,7 +384,7 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
 }
 
 // broken centre line, one draw call
-const DASH = 44
+const DASH = 54
 const Dashes = () => {
   const ref = useRef<THREE.InstancedMesh>(null)
   useEffect(() => {
@@ -427,12 +428,12 @@ const NameSign = () => {
   useFrame(({ camera }) => {
     const m = mesh.current
     if (!m) return
-    const o = Math.min(1, Math.max(0, (82 - (camera.position.z + 312)) / 30))
+    const o = Math.min(1, Math.max(0, (82 - (camera.position.z - LAST + 66)) / 30))
     ;(m.material as THREE.MeshBasicMaterial).opacity = o
     m.visible = o > 0.02
   })
   return (
-    <mesh ref={mesh} position={[0, 8.2, -312]} scale={narrow ? 0.86 : 1}><planeGeometry args={[40, 10]} /><meshBasicMaterial map={s.tex} toneMapped={false} transparent fog={false} /></mesh>
+    <mesh ref={mesh} position={[0, 8.2, LAST - 66]} scale={narrow ? 0.86 : 1}><planeGeometry args={[40, 10]} /><meshBasicMaterial map={s.tex} toneMapped={false} transparent fog={false} /></mesh>
   )
 }
 

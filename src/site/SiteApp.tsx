@@ -52,7 +52,7 @@ const SiteApp = ({ work }: { work?: boolean }) => {
         {work ? (
           <section className="st-top">
             <h1>Websites and apps I've built</h1>
-            <p>Twelve live projects. Open any of them.</p>
+            <p>Fourteen live projects. Open any of them.</p>
           </section>
         ) : (
         <section className="st-hero">

@@ -2,6 +2,8 @@ export type Project = { name: string; line: string; host: string; href: string; 
 
 export const CLIENT_WORK: Project[] = [
   { name: 'Gowtham Balaji', line: 'Signup page for a leadership masterclass.', host: 'gowthambalaji.com', href: 'https://www.gowthambalaji.com', shot: '/assets/work/gowtham.webp' },
+  { name: 'Smitaa Nair', line: 'Signup page for a 3-day sales bootcamp.', host: 'bootcamp.rapidsalessprint.com', href: 'https://bootcamp.rapidsalessprint.com', shot: '/assets/work/smitaa.webp' },
+  { name: 'Akshat Dani', line: 'Signup page for an AI workforce workshop.', host: 'aiworkforce.co.in', href: 'https://aiworkforce.co.in', shot: '/assets/work/akshat.webp' },
   { name: 'ADX Media site', line: 'Company website for the agency I work at.', host: 'adxai.in', href: 'https://adxai.in', shot: '/assets/work/adx.webp' },
   { name: 'Pride Astro Hub', line: 'Landing page for a free three-month Full Sky Pass.', host: 'skypass.prideastro.com', href: 'https://skypass.prideastro.com', shot: '/assets/work/pride.webp' },
   { name: 'MenoVidhya', line: 'Workshop signup page for Sandhya Manian.', host: 'ads.wellnesswithsandhya.com', href: 'https://ads.wellnesswithsandhya.com', shot: '/assets/work/menovidhya.webp' },

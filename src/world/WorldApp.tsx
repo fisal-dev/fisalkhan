@@ -96,9 +96,9 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
           <section key={i} className={`wd-card${b.hero ? ' wd-hero' : ''}`} style={{ opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: `translateY(${(1 - o) * 14}px)` }} aria-hidden={o < 0.5}>
             {b.hero ? <h1>{b.title}</h1> : <h2>{b.title}</h2>}
             {b.lines?.map((l) => <p key={l}>{l}</p>)}
-            {now && <p className="wd-now"><strong>{now.name}</strong> {now.line}</p>}
+            {now && <p className="wd-now"><a href={now.href} target="_blank" rel="noreferrer">{now.name}</a> {now.line}</p>}
             {b.hero && <div className="wd-acts"><a className="wd-cta" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Start a project on WhatsApp</a><a className="wd-all" href="/work">See all work</a></div>}
-            {b.links && <ul>{b.links.map((l) => <li key={l.href}><a href={l.href} target="_blank" rel="noreferrer">{l.name}</a></li>)}</ul>}
+            {b.links && <ul className="wd-list">{b.links.map((l) => <li key={l.href}><a href={l.href} target="_blank" rel="noreferrer">{l.name}</a></li>)}</ul>}
             {b.contact && (
               <>
                 <a className="wd-cta" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Message me on WhatsApp</a>
