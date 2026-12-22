@@ -22,7 +22,7 @@ export default defineConfig([
   {
     // three.js objects are changed in place every frame, which is how react-three-fiber works.
     // These React Compiler rules assume the opposite, and this project does not use the compiler.
-    files: ['src/world/**/*.{ts,tsx}', 'src/site/Hero3D.tsx'],
+    files: ['src/world/**/*.{ts,tsx}'],
     rules: {
       'react-hooks/immutability': 'off',
       'react-hooks/purity': 'off',
