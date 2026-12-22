@@ -24,12 +24,16 @@ const V0 = new THREE.Vector3()
 const place = (el: HTMLElement, k: number, at: THREE.Vector3, camera: THREE.Camera, w: number, h: number, tail: number) => {
   if (k < 0.02) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return }
   V0.copy(at).project(camera)
+  // stays on the screen: near an edge the bubble slides along and the tail keeps pointing at him
+  const x = ((V0.x + 1) / 2) * w, bw = el.offsetWidth || 1
+  const left = Math.min(Math.max(x - (tail / 100) * bw, 10), w - bw - 10)
+  tail = Math.min(Math.max(((x - left) / bw) * 100, 14), 86)
   // a small overshoot on the way in
   const s = k < 1 ? k * (1 + 0.35 * Math.sin(k * Math.PI)) : 1
   el.style.visibility = 'visible'
   el.style.setProperty('--tail', `${tail}%`)
   el.style.opacity = String(Math.min(1, k * 1.6))
-  el.style.transform = `translate(${((V0.x + 1) / 2) * w}px, ${((1 - V0.y) / 2) * h}px) translate(-${tail}%, -100%) scale(${s.toFixed(3)})`
+  el.style.transform = `translate(${x}px, ${((1 - V0.y) / 2) * h}px) translate(-${tail}%, -100%) scale(${s.toFixed(3)})`
 }
 
 type Props = { prog: { p: number; ready: boolean }; sky: { n: number }; boardZ: number; boardStep: number; boards: number }

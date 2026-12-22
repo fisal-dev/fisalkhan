@@ -472,7 +472,7 @@ const Rig = () => {
     const f = Math.min(Math.max((p - KEYS[i].p) / (KEYS[i + 1].p - KEYS[i].p), 0), 1)
     const t = (i + f) / (KEYS.length - 1)
     posCurve.getPoint(t, lp); lookCurve.getPoint(t, ll)
-    if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * (p / 0.2); ll.x *= k; lp.x *= k; ll.y -= 1.15 * (1 - p / 0.2) }
+    if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * sstep(0.115, 0.2, p); ll.x *= k; lp.x *= k; ll.y -= 1.15 * (1 - p / 0.2) }
     // opening move: comes down out of the sky and settles on the road
     if (p < 0.12) { const k = Math.pow(1 - Math.min(1, (t0.current += prog.ready ? Math.min(dt, 0.05) : 0) / 2.4), 3); lp.y += 3.4 * k; lp.z += 7 * k; lp.x -= 1.2 * k; ll.y += 1.2 * k }
     camera.position.copy(lp); camera.lookAt(ll); prog.z = lp.z
