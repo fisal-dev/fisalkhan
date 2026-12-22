@@ -62,6 +62,17 @@ html.rd-root #root{overflow:visible}
 .rd-list>li:nth-child(1){grid-row:1/span 1}.rd-list>li:nth-child(2){grid-row:1/span 2}
 .rd-head h2{margin:0;padding-top:4vh;font-size:clamp(34px,4.9vw,76px);line-height:.98;letter-spacing:-.035em;font-weight:700;text-wrap:balance}
 
+/* distance board on two posts, standing in the grass before the first exit */
+.rd-far{position:relative;z-index:1;max-width:1500px;margin:-9vh auto 0;padding:0 var(--pad);display:grid;grid-template-columns:minmax(0,1fr) var(--road) minmax(0,1fr);column-gap:clamp(28px,4.4vw,72px)}
+.rd-far dl{position:relative;grid-column:3;margin:0 0 64px;padding:10px 24px;border-radius:14px;background:linear-gradient(#0f7a45,#0a5c34);color:#fff;border:3px solid #f4f6f2;box-shadow:0 0 0 3px #0a5c34,0 14px 30px rgb(8 14 34/.26);transform-origin:50% 130%}
+.rd-far dl::before,.rd-far dl::after{content:'';position:absolute;z-index:-1;top:calc(100% + 6px);width:12px;height:58px;background:linear-gradient(90deg,#aab2be,#767f8c);box-shadow:0 7px 5px -2px rgb(8 14 34/.3)}
+.rd-far dl::before{left:17%}.rd-far dl::after{right:17%}
+.rd-far dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:7px 0}
+.rd-far dt{font-size:clamp(18px,1.6vw,24px);font-weight:600;letter-spacing:-.015em;line-height:1.2}
+.rd-far dd{margin:0;font-size:clamp(28px,2.5vw,38px);font-weight:700;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums}
+.rd-far dl[data-in]{transform:rotateX(-38deg) translateY(20px)}
+.rd-far{perspective:1400px}
+
 .rd-board{display:block;position:relative}
 /* the arm that carries the board out from the road */
 .rd-item::before{content:'';position:absolute;z-index:-1;top:46px;width:clamp(28px,4.4vw,72px);height:10px;border-radius:4px;background:linear-gradient(#aab2be,#767f8c);transform:scaleX(0);transition:transform .5s var(--out)}
@@ -127,6 +138,10 @@ html.rd-root #root{overflow:visible}
   /* joins the bend to the road down the page */
   .rd-hero::after{content:'';position:absolute;left:12px;width:58px;top:calc(74.3vw + 171px);bottom:-1px;border:solid #f3f5f7;border-width:0 3px;background:repeating-linear-gradient(#f3f5f7 0 26px,transparent 26px 64px) 50% 0/4px 100% no-repeat,#6f7a88}
   .rd-list{display:block;padding:0 var(--pad) 0 var(--gut)}
+  .rd-far{display:block;margin-top:0;padding:0 var(--pad) 0 var(--gut)}
+  .rd-far dl{padding:7px 16px;margin-bottom:56px;border-width:2px;border-radius:12px;box-shadow:0 0 0 2px #0a5c34,0 10px 22px rgb(8 14 34/.24)}
+  .rd-far dl::before,.rd-far dl::after{width:8px;height:46px}
+  .rd-far dt{font-size:17px}.rd-far dd{font-size:26px}
   .rd-list>li{margin-top:46px}
   .rd-item::before,.rd-item:nth-child(odd)::before{left:auto;right:100%;top:36px;width:20px;height:7px;transform-origin:0 50%}
   .rd-item[data-in],.rd-item[data-in]:nth-child(odd){transform:translate3d(-26px,26px,0) rotateY(-14deg);transform-origin:0 40%}

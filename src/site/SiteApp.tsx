@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { go } from '../route'
 import '@fontsource-variable/schibsted-grotesk'
 import './site.css'
-import { CLIENT_WORK, CONTACT, OWN_WORK, type Project } from '../world/data'
+import { CLIENT_WORK, CONTACT, COUNTS, OWN_WORK, type Project } from '../world/data'
 import { sstep } from '../world/state'
 
 /* The road trip in two dimensions: morning at the top, night at the bottom, one highway board per project.
@@ -15,6 +15,14 @@ const STEPS = [
   ['Track and pay', 'GTM and Meta Pixel events on each click and signup. Razorpay for payments.'],
   ['Polish', 'Images sized small, animation checked on every screen, PageSpeed run.'],
   ['Deploy', 'Live on Cloudflare Pages.'],
+]
+
+// the distance board at the start of the road, with projects where the kilometres would be
+const DISTANCES: [string, number][] = [
+  ['Built at ADX Media', CLIENT_WORK.length],
+  ['Built on my own', OWN_WORK.length],
+  ['Tracked with GTM and Meta Pixel', COUNTS.tracked],
+  ['Taking Razorpay payments', COUNTS.paid],
 ]
 
 const Board = ({ p, n, eager }: { p: Project; n: number; eager?: boolean }) => (
@@ -119,6 +127,7 @@ const SiteApp = ({ work }: { work?: boolean }) => {
 
         <div className="rd-trip" id="work">
           <div className="rd-road" aria-hidden="true"><div className="rd-stick"><div className="rd-car"><i className="rd-beam" /><img src="/assets/world/car-top.webp" alt="" width="260" height="536" /></div></div></div>
+          <div className="rd-far"><dl data-in>{DISTANCES.map(([k, n]) => <div key={k}><dt>{k}</dt><dd>{n}</dd></div>)}</dl></div>
           <section aria-labelledby="adx">
             <ol className="rd-list">
               <li className="rd-head" data-in><h2 id="adx">Built at ADX Media</h2></li>

@@ -20,6 +20,10 @@ export const OWN_WORK: Project[] = [
   { name: 'Midhula Farm Hut', line: 'Homepage built for a website competition.', host: 'midhula-farm-hut-3nb.pages.dev', href: 'https://midhula-farm-hut-3nb.pages.dev', shot: '/assets/work/midhula.webp' },
 ]
 
+// counted from the live pages on 22 Dec 2026: what each one actually loads, not what it mentions.
+// recount before changing: tracked = GTM and Meta Pixel in the page, paid = opens Razorpay checkout
+export const COUNTS = { tracked: 8, paid: 5 }
+
 export const CONTACT = {
   email: 'fisaldev@gmail.com',
   whatsapp: `https://wa.me/919054344299?text=${encodeURIComponent('Hi Fisal, I saw your portfolio and want to talk about a website.')}`,
