@@ -42,7 +42,6 @@ html.rd-root #root{overflow:visible}
 .rd-bend{position:absolute;z-index:1;left:50%;bottom:-160px;width:calc(var(--road)*5);height:calc(var(--hz) + 160px);transform:translateX(-50%)}
 .rd-bend .edge,.rd-bend-s .edge{fill:#f3f5f7}
 .rd-bend-s{display:none}
-.rd-bend-s .dash{fill:none;stroke:#f3f5f7;stroke-width:2.4;stroke-dasharray:14 14}
 .rd-hero-text{position:absolute;z-index:2;left:var(--pad);top:clamp(96px,17vh,170px);max-width:min(760px,calc(100vw - 2*var(--pad)))}
 .rd-hero-text h1{margin:0 0 14px;font-size:clamp(38px,6vw,92px);line-height:.98;letter-spacing:-.035em;font-weight:700;text-wrap:balance;animation:rd-up .8s var(--out) .1s backwards}
 .rd-hero-text p{margin:0;max-width:32em;font-size:clamp(17px,1.5vw,21px);color:var(--fg2);animation:rd-up .7s var(--out) .24s backwards}
@@ -109,8 +108,8 @@ html.rd-root #root{overflow:visible}
 
 /* one entrance: the board swings out from the road and settles */
 [data-in]{opacity:0;transition:opacity .5s ease,transform .8s var(--out)}
-.rd-item[data-in]{transform:translate3d(-56px,34px,0) rotateY(-16deg) rotate(-1.5deg);transform-origin:0 40%}
-.rd-item[data-in]:nth-child(odd){transform:translate3d(56px,34px,0) rotateY(16deg) rotate(1.5deg);transform-origin:100% 40%}
+.rd-item[data-in]:not(.is-in){transform:translate3d(-56px,34px,0) rotateY(-16deg) rotate(-1.5deg);transform-origin:0 40%}
+.rd-item[data-in]:not(.is-in):nth-child(odd){transform:translate3d(56px,34px,0) rotateY(16deg) rotate(1.5deg);transform-origin:100% 40%}
 .rd-head[data-in],.rd-step[data-in]{transform:translateY(34px)}
 .rd [data-in].is-in{opacity:1;transform:none}
 
@@ -137,10 +136,11 @@ html.rd-root #root{overflow:visible}
   .rd-stick{top:42vh}
   .rd-car{width:38px;filter:drop-shadow(0 5px 5px rgb(8 14 34/.4))}
   .rd-bend{display:none}
-  .rd-bend-s{display:block;position:absolute;z-index:1;left:0;top:74.3vw;width:390px;height:172px}
+  .rd-bend-s{display:block;position:absolute;z-index:1;left:0;top:74.3vw;width:82px;height:172px}
   .rd-hero{--h:112vw;height:auto;min-height:0;padding-bottom:56px}
   .rd-view{bottom:auto;height:112vw}
-  .rd-view img{margin-left:calc(var(--box)*-.44)}
+  /* the middle of the picture, where the road ends, sits above the lane */
+  .rd-view img{margin-left:calc(41px - 50vw - var(--box)*.5)}
   .rd-hero-text{position:relative;top:auto;left:auto;padding:calc(74.3vw + 132px) var(--pad) 0 var(--gut);max-width:none}
   .rd-trip{padding-top:0;display:flow-root}
   .rd-road{top:0}
@@ -149,11 +149,12 @@ html.rd-root #root{overflow:visible}
   .rd-list{display:block;padding:0 var(--pad) 0 var(--gut)}
   .rd-far{display:block;margin-top:0;padding:0 var(--pad) 0 var(--gut)}
   .rd-far dl{padding:7px 16px;margin-bottom:56px;border-width:2px;border-radius:12px;box-shadow:0 0 0 2px #0a5c34,0 10px 22px rgb(8 14 34/.24)}
+  .rd-far dl[data-in]:not(.is-in){transform:translateY(16px)}
   .rd-far dl::before,.rd-far dl::after{width:8px;height:46px}
   .rd-far dt{font-size:17px}.rd-far dd{font-size:26px}
   .rd-list>li{margin-top:46px}
   .rd-item::before,.rd-item:nth-child(odd)::before{left:auto;right:100%;top:36px;width:20px;height:7px;transform-origin:0 50%}
-  .rd-item[data-in],.rd-item[data-in]:nth-child(odd){transform:translate3d(-26px,26px,0) rotateY(-14deg);transform-origin:0 40%}
+  .rd-item[data-in]:not(.is-in),.rd-item[data-in]:not(.is-in):nth-child(odd){transform:translate3d(-26px,26px,0) rotateY(-14deg);transform-origin:0 40%}
   .rd-sign em{font-size:14px;letter-spacing:-.01em}
   .rd-sign{padding:11px 44px 12px 14px;border-radius:12px;border-width:2px;box-shadow:0 0 0 2px #0a5c34,0 10px 22px rgb(8 14 34/.24)}
   .rd-sign svg{width:28px;height:28px;margin-top:-14px;right:11px}

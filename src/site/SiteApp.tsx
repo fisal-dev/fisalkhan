@@ -43,6 +43,8 @@ const Board = ({ p, n, eager }: { p: Project; n: number; eager?: boolean }) => (
 // lane marks on the way to the horizon: start and end of each, from the top of the drawing
 const MARKS = [[16, 21], [30, 38], [50, 63], [80, 100], [126, 156], [194, 238], [296, 356]]
 
+const MARKS_S = [[14, 19], [27, 35], [46, 58], [74, 91], [112, 135]]
+
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(' ')
 
 const SiteApp = ({ work }: { work?: boolean }) => {
@@ -115,11 +117,11 @@ const SiteApp = ({ work }: { work?: boolean }) => {
             <path className="edge" d="M497 0 417 280Q400 340 400 400H404Q404 341 421.2 281L497.6 0ZM503 0 583 280Q600 340 600 400H596Q596 341 578.8 281L502.4 0Z" />
             {MARKS.map(([a, b]) => <path key={a} className="edge" d={`M${500 - a * 0.0068} ${a}H${500 + a * 0.0068}L${500 + b * 0.0068} ${b}H${500 - b * 0.0068}Z`} />)}
           </svg>
-          <svg className="rd-bend-s" viewBox="0 0 390 172" preserveAspectRatio="none" aria-hidden="true">
-            <defs><linearGradient id="haze-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#bccbd3" /><stop offset=".2" stopColor="#929daa" /><stop offset=".6" stopColor="#6f7a88" /></linearGradient></defs>
-            <path fill="url(#haze-s)" d="M171 0H174C160 60 70 70 70 172H12C12 60 150 60 171 0Z" />
-            <path className="edge" d="M171 0C150 60 12 60 12 172H15C15 64 152 62 171.8 0ZM174 0C160 60 70 70 70 172H67C67 68 158 58 173.2 0Z" />
-            <path className="dash" d="M172.5 6C156 60 41 64 41 172" />
+          <svg className="rd-bend-s" viewBox="0 0 82 172" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="haze-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#bccbd3" /><stop offset=".16" stopColor="#929daa" /><stop offset=".6" stopColor="#6f7a88" /></linearGradient></defs>
+            <path fill="url(#haze-s)" d="M40.4 0H41.6L64 118Q70 150 70 172H12Q12 150 18 118Z" />
+            <path className="edge" d="M40.4 0 18 118Q12 150 12 172H15Q15 150 20.3 118L40.6 0ZM41.6 0 64 118Q70 150 70 172H67Q67 150 61.7 118L41.4 0Z" />
+            {MARKS_S.map(([a, b]) => <path key={a} className="edge" d={`M${41 - 0.2 - a * 0.0125} ${a}H${41 + 0.2 + a * 0.0125}L${41 + 0.2 + b * 0.0125} ${b}H${41 - 0.2 - b * 0.0125}Z`} />)}
           </svg>
           <div className="rd-hero-text">
             <h1>{work ? "Websites and apps I've built" : 'Landing pages that load fast and track every click.'}</h1>

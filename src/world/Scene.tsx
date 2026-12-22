@@ -211,8 +211,6 @@ const Badge = ({ tex, i }: { tex: THREE.Texture; i: number }) => {
 const Tunnel = () => {
   const badges = useMemo(() => LOGOS.map((l) => badge(l.name, l.color, l.d)), [])
   useEffect(() => { document.fonts.load(`700 58px ${FONT}`).then(() => LOGOS.forEach((l, i) => { void l; badges[i].needsUpdate = true })) }, [badges])
-  const floor = useRef<THREE.MeshBasicMaterial>(null)
-  useFrame(() => { if (floor.current) mixC(floor.current.color, '#3e4757', '#0b1230', sky.n) })
   const rings = Array.from({ length: 14 }, (_, i) => -4 - i * 4.5)
   return (
     <group>
@@ -223,7 +221,6 @@ const Tunnel = () => {
         </mesh>
       ))}
       {badges.map((tex, i) => <Badge key={i} tex={tex} i={i} />)}
-      <mesh position={[0, -2.15, -34]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[7, 80]} /><meshBasicMaterial ref={floor} color="#3e4757" /></mesh>
     </group>
   )
 }
@@ -381,17 +378,23 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
   // slightly dimmed, so white pages do not glare or bloom at night
   const shotMat = useMemo(() => new THREE.MeshBasicMaterial({ map: blank, color: '#d3d8e4', toneMapped: false, transparent: true, fog: false }), [])
   const frame = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3a4250', roughness: 0.7, transparent: true }), [])
-  const pole = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a929e', roughness: 0.5, metalness: 0.4, transparent: true }), [])
+  const pole = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a929e', emissive: '#3f4a5e', roughness: 0.5, metalness: 0.4, transparent: true }), [])
   const k = portrait ? 0.46 : 1
   // posts stand off the road, so the lane under the sign stays clear
   const outer = x > 0 ? 1 : -1
   const poleLen = (y + 2.2) / k - 0.7
+  // on a phone the sign hangs over the road, so an arm carries it from a post on the verge
+  const reach = (9.9 - Math.abs(x)) / k
+  const thick = portrait ? 0.3 : 0.13
   return (
     <group position={[x, y, z]} scale={k}>
       <group ref={solid}>
         <mesh position={[0, 0, -0.1]} material={frame}><boxGeometry args={[12.3, 3.3, 0.16]} /></mesh>
-        {[4.0, 4.7].map((px) => (
-          <mesh key={px} position={[outer * px, -0.7 - poleLen / 2, -0.2]} material={pole}><cylinderGeometry args={[0.13, 0.13, poleLen, 10]} /></mesh>
+        {(portrait ? [reach] : [4.0, 4.7]).map((px) => (
+          <mesh key={px} position={[outer * px, 1.3 - (poleLen + 2) / 2, -0.2]} material={pole}><cylinderGeometry args={[thick, thick, poleLen + 2, 10]} /></mesh>
+        ))}
+        {portrait && [1, -1].map((ay) => (
+          <mesh key={ay} position={[outer * reach / 2, ay, -0.3]} material={pole}><boxGeometry args={[reach, 0.22, 0.22]} /></mesh>
         ))}
       </group>
       <mesh
