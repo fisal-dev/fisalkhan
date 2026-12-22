@@ -17,7 +17,7 @@ export const CLIENT_WORK: Project[] = [
 export const OWN_WORK: Project[] = [
   { name: 'Sheeba Tyres', line: 'A website I built for a tyre shop.', host: 'sheeba-tyre-portfolio.pages.dev', href: 'https://sheeba-tyre-portfolio.pages.dev', shot: '/assets/work/sheeba.webp', home: true },
   { name: 'AutoFlow', line: 'Fleet management platform on the MERN stack.', host: 'auto-flow-810.pages.dev', href: 'https://auto-flow-810.pages.dev', shot: '/assets/work/autoflow.webp', home: true },
-  { name: 'Paisa', line: 'Salary and expense tracker that installs as an app.', host: 'mypaisa.pages.dev', href: 'https://mypaisa.pages.dev', shot: '/assets/work/paisa.webp' },
+  { name: 'Paisa', line: 'Salary and expense tracker that installs as an app.', host: 'mypaisa.pages.dev', href: 'https://mypaisa.pages.dev/?demo', shot: '/assets/work/paisa.webp' },
   { name: 'Shop billing', line: 'Billing app that sends bills on WhatsApp. Demo.', host: 'shop-billing-demo.pages.dev', href: 'https://shop-billing-demo.pages.dev', shot: '/assets/work/billing.webp' },
   { name: 'Midhula Farm Hut', line: 'Homepage built for a website competition.', host: 'midhula-farm-hut-3nb.pages.dev', href: 'https://midhula-farm-hut-3nb.pages.dev', shot: '/assets/work/midhula.webp' },
 ]
