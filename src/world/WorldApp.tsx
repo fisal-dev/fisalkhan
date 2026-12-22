@@ -9,18 +9,18 @@ const Scene = lazy(() => import('./Scene'))
 type Beat = { from: number; to: number; title: string; lines?: string[]; links?: Project[]; contact?: boolean; hero?: boolean; zBefore?: boolean; zAfter?: boolean }
 
 const BEATS: Beat[] = [
-  { from: -1, to: 0.1, hero: true, title: 'Landing pages that load fast and track every click.',
+  { from: -1, to: 0.045, hero: true, title: 'Landing pages that load fast and track every click.',
     lines: ["I'm Fisal, a React and full stack developer at ADX Media in Bengaluru. I build pages for businesses that run ads."] },
   { from: 0.15, to: 0.235, title: 'Every page starts here.', lines: ['A brief, a design, then code.'] },
-  { from: 0.262, to: 0.478, title: 'The stack I build with',
+  { from: 0.262, to: 0.46, title: 'The stack I build with',
     lines: ['React, Vite, TypeScript and Tailwind on the front. Node and MongoDB behind it.', 'GTM, Meta Pixel and Razorpay for tracking and payments.'] },
-  { from: 0.478, to: 0.87, title: 'Built at ADX Media', links: CLIENT_WORK, zBefore: true },
+  { from: 0.488, to: 0.87, title: 'Built at ADX Media', links: CLIENT_WORK, zBefore: true },
   { from: 0.5, to: 0.87, title: 'Built on my own', links: OWN_WORK, zAfter: true },
   { from: 0.93, to: 2, title: 'Start a project', contact: true },
 ]
 
 // switch when the last client sign (YogBirth, z=-166) leaves the frame, ~10 units before the camera reaches it
-const Z_SWITCH = -156
+const Z_SWITCH = -154
 const zFade = (z: number) => Math.min(1, Math.max(0, (z - (Z_SWITCH - 3)) / 6))
 
 const win = (p: number, a: number, b: number) => {
@@ -85,15 +85,18 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
       <header className="wd-nav"><a className="wd-home" href="/" aria-label="Fisal Khan, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0 }) }}><img className="wd-logo wd-logo-day" src="/assets/brand/fisal-nav-dark.svg" alt="" width="172" height="79" /><img className="wd-logo wd-logo-night" src="/assets/brand/fisal-nav.svg" alt="" width="172" height="79" /></a><a href={`mailto:${CONTACT.email}`}>Email</a></header>
       {BEATS.map((b, i) => {
         let o = b.hero ? Math.min(1, win(p, -1, b.to)) : win(p, b.from, b.to)
-        if (b.zBefore) o *= zFade(z)
-        if (b.zAfter) o *= 1 - zFade(z)
+        // one heading leaves before the next arrives, so they never sit on top of each other
+        if (b.zBefore) o *= Math.max(0, zFade(z) * 2 - 1)
+        if (b.zAfter) o *= Math.max(0, 1 - zFade(z) * 2)
         return (
           <section key={i} className={`wd-card${b.hero ? ' wd-hero' : ''}`} style={{ opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: `translateY(${(1 - o) * 14}px)` }} aria-hidden={o < 0.5}>
             {b.hero ? <h1>{b.title}</h1> : <h2>{b.title}</h2>}
             {b.lines?.map((l) => <p key={l}>{l}</p>)}
+            {b.hero && <a className="wd-cta" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Start a project on WhatsApp</a>}
             {b.links && <ul>{b.links.map((l) => <li key={l.href}><a href={l.href} target="_blank" rel="noreferrer">{l.name}</a></li>)}</ul>}
             {b.contact && (
               <>
+                <a className="wd-cta" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Message me on WhatsApp</a>
                 <a className="wd-mail" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
                 <ul><li><a href={CONTACT.linkedin} target="_blank" rel="noreferrer">LinkedIn</a></li><li><a href={CONTACT.github} target="_blank" rel="noreferrer">GitHub</a></li></ul>
               </>

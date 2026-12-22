@@ -31,7 +31,7 @@ const GANTRY_STEP = 16
 
 type Key = { p: number; pos: [number, number, number]; look: [number, number, number] }
 const KEYS: Key[] = [
-  { p: 0,    pos: [0.5, 0.2, 6.6],   look: [-0.9, -0.3, 0] },
+  { p: 0,    pos: [0.5, 0.2, 6.6],   look: [-1.5, -0.4, 0] },
   { p: 0.17, pos: [0.2, 0.05, 3.4],  look: [0, 0, 0] },
   { p: 0.25, pos: [0, 0, 0.4],       look: [0, 0, -6] },
   { p: 0.30, pos: [0, 0, -6],        look: [0, 0, -20] },
@@ -96,7 +96,7 @@ const Monitor = () => {
   const group = useRef<THREE.Group>(null)
   const pointer = useRef({ x: 0, y: 0 })
   const W = 1312, H = 800
-  const scr = useMemo(() => canvasTex(W, H, (c) => drawScreen(c, W, H, 0)), [])
+  const scr = useMemo(() => canvasTex(W, H, (c) => drawScreen(c, W, H, 0.62)), [])
   const t0 = useRef(performance.now())
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
 
@@ -124,7 +124,8 @@ const Monitor = () => {
   useFrame(({ camera }, dt) => {
     const g = group.current!
     g.visible = camera.position.z > 0.25
-    const t = reduced ? 1 : Math.min((performance.now() - t0.current) / 4200, 1)
+    // starts with the code half written and the page already opening, so the first look is never an empty screen
+    const t = reduced ? 1 : Math.min(0.62 + (performance.now() - t0.current) / 5200, 1)
     if (t !== lastT.current) { drawScreen(scr.ctx, W, H, t); scr.tex.needsUpdate = true; lastT.current = t }
     const hero = prog.p < 0.12
     const tx = reduced || !hero ? 0 : pointer.current.x * 0.2
@@ -282,6 +283,13 @@ const City = () => {
   )
 }
 
+// decoded off the main thread, so a screenshot arriving does not drop frames
+const loadShot = (src: string, done: (t: THREE.Texture) => void) => {
+  const finish = (t: THREE.Texture) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; done(t) }
+  if (typeof createImageBitmap !== 'function') { new THREE.TextureLoader().load(src, finish); return }
+  new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY' }).load(src, (bmp) => { const t = new THREE.Texture(bmp); t.flipY = false; t.needsUpdate = true; finish(t) })
+}
+
 const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) => {
   const sign = useMemo(() => canvasTex(1024, 256, (c) => { c.clearRect(0, 0, 1024, 256) }), [])
   const draw = () => {
@@ -295,21 +303,21 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
     c.fillStyle = '#f4f6f2'; c.textAlign = 'center'
     let fs = 104
     c.font = `700 ${fs}px ${FONT}`
-    const maxW = 780
+    const maxW = 760
     const w = c.measureText(project.name).width
     if (w > maxW) { fs = Math.floor(fs * maxW / w); c.font = `700 ${fs}px ${FONT}` }
-    c.fillText(project.name, 500, 160)
-    c.font = `500 42px ${FONT}`; c.fillStyle = '#cfeedd'; c.fillText(project.host, 500, 218)
+    c.fillText(project.name, 446, 160)
+    c.font = `500 42px ${FONT}`; c.fillStyle = '#cfeedd'; c.fillText(project.host, 446, 218)
     // arrow, pointing off to the exit
     c.strokeStyle = '#f4f6f2'; c.lineWidth = 14; c.lineCap = 'round'; c.lineJoin = 'round'
-    c.beginPath(); c.moveTo(900, 170); c.lineTo(960, 110); c.moveTo(912, 106); c.lineTo(960, 110); c.lineTo(956, 158); c.stroke()
+    c.beginPath(); c.moveTo(892, 166); c.lineTo(954, 104); c.moveTo(904, 104); c.lineTo(954, 104); c.lineTo(954, 154); c.stroke()
     sign.tex.needsUpdate = true
   }
   useEffect(() => { draw(); document.fonts.load(`700 104px ${FONT}`).then(draw) }, []) // eslint-disable-line
   const size = useThree((st) => st.size)
   const portrait = size.width / size.height < 1
-  const x = (i % 2 ? 1 : -1) * (portrait ? 3 : 4.6)
-  const y = 7.5 + (i % 3) * 1.6
+  const x = (i % 2 ? 1 : -1) * (portrait ? 1.1 : 5.2)
+  const y = 8.4 + (i % 3) * 0.7
   const mesh = useRef<THREE.Mesh>(null)
   // a sign only appears once it is close, so the next group never shows behind the current one
   useFrame(({ camera }) => {
@@ -318,22 +326,32 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
     const d = camera.position.z - z
     let o = Math.min(1, Math.max(0, (46 - d) / 16))
     // on a narrow screen a close sign is wider than the view, so let it fade out before it gets cropped
-    if (portrait) o *= Math.min(1, Math.max(0, (d - 12) / 14))
+    if (portrait) o *= Math.min(1, Math.max(0, (d - 10) / 4))
+    // on a wide one, fade it just before it would fill the side of the view
+    else o *= Math.min(1, Math.max(0, (d - 9) / 5))
+    // the screenshot is fetched and decoded well before the sign fades in, one at a time as the road goes by
+    if (d < 80 && !asked.current) { asked.current = true; loadShot(project.shot, (t) => { shotMat.map = t; shotMat.needsUpdate = true; ready.current = true }) }
+    if (board.current) { board.current.visible = o > 0.02 && ready.current; shotMat.opacity = o }
     ;(m.material as THREE.MeshBasicMaterial).opacity = o
     m.visible = o > 0.02
     if (solid.current) { solid.current.visible = o > 0.02; frame.opacity = o; pole.opacity = o }
   })
   const solid = useRef<THREE.Group>(null)
+  const board = useRef<THREE.Mesh>(null)
+  const asked = useRef(false)
+  const ready = useRef(false)
+  // slightly dimmed, so white pages do not glare or bloom at night
+  const shotMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#d3d8e4', toneMapped: false, transparent: true, fog: false }), [])
   const frame = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3a4250', roughness: 0.7, transparent: true }), [])
   const pole = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a929e', roughness: 0.5, metalness: 0.4, transparent: true }), [])
-  const outer = x > 0 ? 1 : -1
-  const poleLen = y + 2.2 - 0.7
+  const k = portrait ? 0.46 : 1
+  const poleLen = (y + 2.2) / k - 0.7
   return (
-    <group position={[x, y, z]} scale={portrait ? 0.46 : 1}>
+    <group position={[x, y, z]} scale={k}>
       <group ref={solid}>
         <mesh position={[0, 0, -0.1]} material={frame}><boxGeometry args={[12.3, 3.3, 0.16]} /></mesh>
-        {[1.6, 4.4].map((px) => (
-          <mesh key={px} position={[outer * px, -0.7 - poleLen / 2, -0.2]} material={pole}><cylinderGeometry args={[0.13, 0.13, poleLen, 10]} /></mesh>
+        {[-3.6, 3.6].map((px) => (
+          <mesh key={px} position={[px, -0.7 - poleLen / 2, -0.2]} material={pole}><cylinderGeometry args={[0.13, 0.13, poleLen, 10]} /></mesh>
         ))}
       </group>
       <mesh
@@ -344,6 +362,18 @@ const Gantry = ({ project, z, i }: { project: Project; z: number; i: number }) =
       >
         <planeGeometry args={[12, 3]} /><meshBasicMaterial map={sign.tex} toneMapped={false} transparent fog={false} />
       </mesh>
+      <mesh
+        ref={board}
+        position={[0, -4.9, 0]}
+        material={shotMat}
+        visible={false}
+        onClick={() => window.open(project.href, '_blank', 'noopener')}
+        onPointerOver={() => { document.body.style.cursor = 'pointer' }}
+        onPointerOut={() => { document.body.style.cursor = '' }}
+      >
+        <planeGeometry args={[9.6, 6]} />
+        <mesh position={[0, 0, -0.1]} material={frame}><boxGeometry args={[9.9, 6.3, 0.16]} /></mesh>
+      </mesh>
     </group>
   )
 }
@@ -352,12 +382,12 @@ const Road = () => {
   const ground = useRef<THREE.MeshStandardMaterial>(null)
   const lane = useRef<THREE.MeshStandardMaterial>(null)
   useFrame(() => {
-    if (ground.current) mixC(ground.current.color, '#c9d3de', '#070a18', sky.n)
+    if (ground.current) mixC(ground.current.color, '#b4c4a4', '#070a18', sky.n)
     if (lane.current) mixC(lane.current.color, '#7c8796', '#0c1126', sky.n)
   })
   return (
   <group>
-    <mesh position={[0, -2.2, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[900, 900]} /><meshStandardMaterial ref={ground} color="#c9d3de" roughness={0.6} /></mesh>
+    <mesh position={[0, -2.2, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[900, 900]} /><meshStandardMaterial ref={ground} color="#b4c4a4" roughness={0.6} /></mesh>
     <mesh position={[0, -2.19, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[18, 700]} /><meshStandardMaterial ref={lane} color="#7c8796" roughness={0.5} /></mesh>
     {[-0.4, 0.4].map((x) => <mesh key={x} position={[x, -2.18, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.1, 700]} /><meshBasicMaterial color="#ffc857" toneMapped={false} /></mesh>)}
     {[-9, 9].map((x) => <mesh key={x} position={[x, -2.18, -200]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.12, 700]} /><meshBasicMaterial color="#7fd0ff" toneMapped={false} /></mesh>)}
@@ -409,7 +439,7 @@ const Rig = () => {
     const f = Math.min(Math.max((p - KEYS[i].p) / (KEYS[i + 1].p - KEYS[i].p), 0), 1)
     const t = (i + f) / (KEYS.length - 1)
     posCurve.getPoint(t, lp); lookCurve.getPoint(t, ll)
-    if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * (p / 0.2); ll.x *= k; lp.x *= k }
+    if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * (p / 0.2); ll.x *= k; lp.x *= k; ll.y -= 1.15 * (1 - p / 0.2) }
     camera.position.copy(lp); camera.lookAt(ll); prog.z = lp.z
     sky.n = nightAt(p)
     if (scene.background instanceof THREE.Color && scene.fog instanceof THREE.FogExp2) {
@@ -478,7 +508,7 @@ const SkyBodies = () => {
     // sun: sits in the open sky beside the monitor, then slides down to the horizon over the first stretch of road
     const ts = sstep(0, 0.52, n)
     const portrait = size.width / size.height < 1
-    const sx = portrait ? -78 : -235
+    const sx = portrait ? -18 : -235
     sun.current!.position.set(sx + 40 * ts, (portrait ? 92 : 50) - (portrait ? 130 : 88) * ts, -430)
     const sc = 1 + 0.55 * sstep(0.15, 0.5, n)
     sun.current!.scale.setScalar(sc)
@@ -491,7 +521,7 @@ const SkyBodies = () => {
     sun.current!.visible = sunGlow.current!.visible = n < 0.68
     // moon: comes up on the other side as the light goes
     const tm = sstep(0.5, 1, n)
-    moon.current!.position.set(85 + 25 * tm - 40 * (1 - tm), -50 + 160 * tm, -430)
+    moon.current!.position.set(34 - 14 * (1 - tm), -50 + 160 * tm, -430)
     moonGlow.current!.position.copy(moon.current!.position)
     moonGlow.current!.position.z -= 1
     ;(moonGlow.current!.material as THREE.MeshBasicMaterial).opacity = 0.55 * sstep(0.7, 1, n)

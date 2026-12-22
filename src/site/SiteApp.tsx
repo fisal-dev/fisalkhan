@@ -1,3 +1,4 @@
+import { CONTACT } from '../world/data'
 import { lazy, Suspense, useEffect } from 'react'
 import '@fontsource-variable/schibsted-grotesk'
 import './site.css'
@@ -72,7 +73,7 @@ const SiteApp = () => {
               businesses that run ads, wired to Razorpay, Meta Pixel and Google Tag Manager.
             </p>
             <div className="st-cta">
-              <a className="st-btn" href="mailto:fisaldev@gmail.com">Email Fisal</a>
+              <a className="st-btn" href={CONTACT.whatsapp} target="_blank" rel="noreferrer">Start a project on WhatsApp</a>
               <a className="st-link" href="#work">See live work</a>
             </div>
           </div>
