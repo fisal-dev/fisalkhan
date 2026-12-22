@@ -510,7 +510,7 @@ const Rig = () => {
     const t = (i + f) / (KEYS.length - 1)
     posCurve.getPoint(t, lp); lookCurve.getPoint(t, ll)
     // on a phone the scene is lifted clear of the words, more so on a short screen
-    if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * sstep(0.115, 0.2, p); ll.x *= k; lp.x *= k; ll.y -= (2.25 + Math.min(1.1, Math.max(0, words.current / size.height - 0.39) * 8)) * (1 - p / 0.2) }
+    if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * sstep(0.115, 0.2, p); ll.x *= k; lp.x *= k; const side = 0.3 * (1 - sstep(0.12, 0.2, p)); ll.x += side; lp.x += side; ll.y -= (2.25 + Math.max(0, 0.6 * size.height / size.width - 1) * 2.1 + Math.min(1.1, Math.max(0, words.current / size.height - 0.39) * 8)) * (1 - p / 0.2) }
     // opening move: comes down out of the sky and settles on the road
     if (p < 0.12) { const t = Math.min(1, (t0.current += prog.ready ? Math.min(dt, 0.034) : 0) / 2.5), k = 1 - t * t * t * (t * (6 * t - 15) + 10); lp.y += 3.4 * k; lp.z += 7 * k; lp.x -= 1.2 * k; ll.y += 1.2 * k }
     camera.position.copy(lp); camera.lookAt(ll); prog.z = lp.z
@@ -519,7 +519,10 @@ const Rig = () => {
       ramp(sky.n, scene.background); scene.fog.color.copy(scene.background); scene.fog.density = 0.006 + 0.0045 * sky.n
     }
     const cam = camera as THREE.PerspectiveCamera
-    const fov = size.width / size.height < 1 ? 62 : 40
+    const a = size.width / size.height
+    // a screen that is narrow for its height sees a little wider while he gets in, so the car and the screen both have room at the sides
+    const wide = 1 + (Math.min(1.4, Math.max(1, (a < 1 ? 0.6 : 1.87) / a)) - 1) * (1 - sstep(0.13, 0.22, p))
+    const fov = a < 1 ? Math.atan(Math.tan(31 * Math.PI / 180) * wide) * 360 / Math.PI : Math.atan(Math.tan(20 * Math.PI / 180) * wide) * 360 / Math.PI
     if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix() }
   })
   return null
