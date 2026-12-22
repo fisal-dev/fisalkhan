@@ -30,13 +30,13 @@ const place = (el: HTMLElement, k: number, at: THREE.Vector3, camera: THREE.Came
   tail = Math.min(Math.max(((x - left) / bw) * 100, 14), 86)
   // a small overshoot on the way in
   const s = k < 1 ? k * (1 + 0.35 * Math.sin(k * Math.PI)) : 1
-  el.style.visibility = 'visible'
+  el.style.visibility = 'inherit'
   el.style.setProperty('--tail', `${tail}%`)
   el.style.opacity = String(Math.min(1, k * 1.6))
   el.style.transform = `translate(${x}px, ${((1 - V0.y) / 2) * h}px) translate(-${tail}%, -100%) scale(${s.toFixed(3)})`
 }
 
-type Props = { prog: { p: number; ready: boolean }; sky: { n: number }; boardZ: number; boardStep: number; boards: number }
+type Props = { prog: { p: number; ready: boolean; visit: number }; sky: { n: number }; boardZ: number; boardStep: number; boards: number }
 
 const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Props) => {
   const size = useThree((s) => s.size)
@@ -49,7 +49,7 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
   const fig = useRef<Figure | null>(null)
   const told = useRef(false)
   const shade = useMemo(() => softShadow(), [])
-  const st = useRef({ enter: 0, gone: 0, go: 0, look: 0, nod: 0, t: 0, end: 0, z: 0, x: 0, hi: 0, bye: 0 })
+  const st = useRef({ visit: 0, enter: 0, gone: 0, go: 0, look: 0, nod: 0, t: 0, end: 0, z: 0, x: 0, hi: 0, bye: 0 })
 
   useEffect(() => {
     let live = true
@@ -67,6 +67,8 @@ const Ride = ({ prog, sky, boardZ: BOARD_Z0, boardStep: BOARD_STEP, boards }: Pr
     const ease = 1 - Math.exp(-dt * 9)
     const home = camera.position.z > 1.4 && p < 0.235
     const riding = p > 0.255 && camera.position.z < 1
+    // coming back to the page: he is standing by the car again
+    if (s.visit !== prog.visit) { s.visit = prog.visit; s.enter = s.gone = s.go = s.end = s.bye = s.hi = 0; s.t = 0; if (f) f.pose('hiA', 1) }
     let look = 0, nod = 0
 
     // parked beside the screen, nose towards you; scrolling sends him round to the door, in, and off down the road

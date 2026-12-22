@@ -52,18 +52,19 @@ const paintSky = (n: number) => {
 
 const hasWebGL = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false } }
 
-const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
+// `active` is false while another page is showing: the world waits, built and still, so coming back is instant
+const WorldApp = ({ Fallback, active }: { Fallback: React.ComponentType; active: boolean }) => {
   const [fallback] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches || !hasWebGL())
   // the next sign the camera is facing; everything else that follows the scroll is written straight to the page
   const [nearest, setNearest] = useState(0)
   const cards = useRef<(HTMLElement | null)[]>([])
 
   useEffect(() => {
-    if (fallback) return
+    if (fallback || !active) return
     document.documentElement.classList.add('wd-root')
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
     scrollTo(0, 0)
-    prog.p = prog.target = 0; prog.ready = false
+    prog.p = prog.target = prog.z = 0; prog.visit++; lastT = -1
     let raf = 0
     const seen: number[] = []
     // scroll length is measured against a fixed unit, so the address bar hiding on a phone does not move the camera
@@ -86,7 +87,7 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
         if (o === seen[i]) return
         seen[i] = o
         el.style.opacity = String(o); el.style.transform = `translateY(${(1 - o) * 14}px)`
-        el.style.pointerEvents = o > 0.5 ? 'auto' : 'none'; el.style.visibility = o > 0 ? 'visible' : 'hidden'
+        el.style.pointerEvents = o > 0.5 ? 'auto' : 'none'; el.style.visibility = o > 0 ? 'inherit' : 'hidden'
         el.setAttribute('aria-hidden', String(o < 0.5))
       })
       setNearest(Math.max(0, Math.ceil((GANTRY_Z0 - z + 11) / GANTRY_STEP)))
@@ -94,12 +95,12 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
     }
     tick()
     return () => { cancelAnimationFrame(raf); probe.remove(); document.documentElement.classList.remove('wd-root') }
-  }, [fallback])
+  }, [fallback, active])
 
-  if (fallback) return <Fallback />
+  if (fallback) return active ? <Fallback /> : null
 
   return (
-    <div className="wd">
+    <div className={active ? 'wd' : 'wd is-away'} inert={!active}>
       <div className="wd-canvas">{SCENE}</div>
       <header className="wd-nav"><a className="wd-home" href="/" aria-label="Fisal Khan, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0 }) }}><img className="wd-logo wd-logo-day" src="/assets/brand/fisal-nav-dark.svg" alt="" width="172" height="79" /><img className="wd-logo wd-logo-night" src="/assets/brand/fisal-nav.svg" alt="" width="172" height="79" /></a><nav className="wd-links" aria-label="Main"><a href="/work" onClick={(e) => go(e, '/work')}>All work</a><a href={`mailto:${CONTACT.email}`}>Email</a></nav></header>
       {BEATS.map((b, i) => {

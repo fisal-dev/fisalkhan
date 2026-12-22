@@ -51,23 +51,22 @@ const canvasTex = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => 
 
 /* ---------- monitor ---------- */
 const CODE = [0.42, 0.3, 0.55, 0.22, 0.48, 0.34, 0.6, 0.26, 0.4, 0.52, 0.3, 0.45]
-const drawScreen = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number) => {
+const INDENT = [0, 0, 1, 1, 2, 2, 1, 2, 2, 1, 1, 0]
+const drawScreen = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
   ctx.fillStyle = '#0a1230'; ctx.fillRect(0, 0, w, h)
   ctx.fillStyle = '#121d44'; ctx.fillRect(0, 0, w, 64)
   ;['#ff6b6b', '#ffd166', '#5ee6a8'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(40 + i * 34, 32, 9, 0, 7); ctx.fill() })
-  // code, typed line by line
+  // code
   CODE.forEach((len, i) => {
-    const frac = Math.min(Math.max(t * (CODE.length + 2) - i, 0), 1)
     const y = 120 + i * 52
-    const indent = [0, 0, 1, 1, 2, 2, 1, 2, 2, 1, 1, 0][i] * 36
+    const indent = INDENT[i] * 36
     ctx.fillStyle = i % 5 === 1 ? '#ffc857' : i % 4 === 0 ? '#7fd0ff' : '#dfe6ff'
-    ctx.fillRect(52 + indent, y, len * 560 * frac, 14)
+    ctx.fillRect(52 + indent, y, len * 560, 14)
   })
   // the page being built on the right
-  const k = Math.min(Math.max((t - 0.55) / 0.4, 0), 1)
-  if (k > 0) {
+  {
     const x = 740, y = 112, pw = w - x - 52, ph = h - y - 56
-    ctx.save(); ctx.beginPath(); ctx.rect(x, y, pw, ph * k); ctx.clip()
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, pw, ph); ctx.clip()
     ctx.fillStyle = '#eceef0'; ctx.fillRect(x, y, pw, ph)
     const px = x + 36, iw = pw - 72
     // page nav
@@ -89,6 +88,31 @@ const drawScreen = (ctx: CanvasRenderingContext2D, w: number, h: number, t: numb
     ctx.restore()
   }
 }
+// the drawing is made once; typing and the page unrolling are a mask that moves every frame, so it glides
+const screenMat = (map: THREE.Texture, w: number, h: number) => new THREE.ShaderMaterial({
+  toneMapped: false, fog: false,
+  uniforms: { map: { value: map }, t: { value: 0.3 }, len: { value: CODE.map((l) => l * 560) }, ind: { value: INDENT.map((n) => 52 + n * 36) } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `varying vec2 vUv; uniform sampler2D map; uniform float t; uniform float len[${CODE.length}]; uniform float ind[${CODE.length}];
+    void main(){
+      vec2 px = vec2(vUv.x * ${w.toFixed(1)}, (1.0 - vUv.y) * ${h.toFixed(1)});
+      vec4 c = texture2D(map, vUv);
+      float show = 1.0;
+      if (px.y > 66.0) {
+        if (px.x < 720.0) {
+          int row = int(floor((px.y - 101.0) / 52.0));
+          float end = 0.0;
+          for (int i = 0; i < ${CODE.length}; i++) if (i == row) end = ind[i] + len[i] * clamp(t * ${(CODE.length + 2).toFixed(1)} - float(i), 0.0, 1.0);
+          show = 1.0 - smoothstep(end - 1.0, end + 1.0, px.x);
+        } else {
+          float k = clamp((t - 0.55) / 0.4, 0.0, 1.0); k = 1.0 - pow(1.0 - k, 3.0);
+          show = 1.0 - smoothstep(0.0, 2.0, px.y - (112.0 + ${(h - 112 - 56).toFixed(1)} * k));
+        }
+      }
+      gl_FragColor = vec4(mix(vec3(0.00304, 0.00604, 0.02956), c.rgb, show), 1.0);
+      #include <colorspace_fragment>
+    }`,
+})
 
 // the screen stands on the road like a giant outdoor display
 const BIG = 1.75
@@ -97,16 +121,17 @@ const Monitor = () => {
   const glow = useRef<THREE.PointLight>(null)
   const pointer = useRef({ x: 0, y: 0 })
   const W = 1312, H = 800
-  const scr = useMemo(() => canvasTex(W, H, (c) => drawScreen(c, W, H, 0.62)), [])
-  const t0 = useRef(performance.now())
+  const scr = useMemo(() => canvasTex(W, H, (c) => drawScreen(c, W, H)), [])
+  const mat = useMemo(() => screenMat(scr.tex, W, H), [scr])
+  const typed = useRef(0.3)
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
 
   useEffect(() => {
     const move = (e: PointerEvent) => { pointer.current.x = (e.clientX / innerWidth) * 2 - 1; pointer.current.y = (e.clientY / innerHeight) * 2 - 1 }
     addEventListener('pointermove', move)
-    document.fonts.load(`700 54px ${FONT}`).then(() => { t0.current = performance.now() })
+    document.fonts.load(`700 54px ${FONT}`).then(() => { drawScreen(scr.ctx, W, H); scr.tex.needsUpdate = true })
     return () => removeEventListener('pointermove', move)
-  }, [])
+  }, [scr])
 
   // softened edges: bezel, neck and base all have rounded corners, and the stand reaches the road
   const bezel = useMemo(() => new RoundedBoxGeometry(3.42, 2.17, 0.14, 5, 0.09), [])
@@ -121,15 +146,14 @@ const Monitor = () => {
     return new THREE.CanvasTexture(c)
   }, [])
 
-  const lastT = useRef(-1)
   useFrame(({ camera }, dt) => {
     const g = group.current!
     g.visible = camera.position.z > 0.25
     // dimmed, never removed: a change in the number of lights would rebuild every material
     glow.current!.intensity = g.visible ? 14 : 0
-    // starts with the code half written and the page already opening, so the first look is never an empty screen
-    const t = reduced ? 1 : Math.min(0.62 + (performance.now() - t0.current) / 5200, 1)
-    if (t !== lastT.current && (t === 1 || t - lastT.current > 0.012)) { drawScreen(scr.ctx, W, H, t); scr.tex.needsUpdate = true; lastT.current = t }
+    // starts with the first lines written, so the first look is never an empty screen
+    if (prog.ready) typed.current = Math.min(1, typed.current + Math.min(dt, 0.05) / 4.2)
+    mat.uniforms.t.value = reduced ? 1 : typed.current
     const hero = prog.p < 0.12
     const tx = reduced || !hero ? 0 : pointer.current.x * 0.07
     const ty = reduced || !hero ? 0 : pointer.current.y * 0.03
@@ -142,7 +166,7 @@ const Monitor = () => {
     <pointLight ref={glow} position={[0, 1.63, 5.25]} intensity={14} color="#5d7cff" distance={14} />
     <group ref={group} position={[0, -2.17 + 2.17 * BIG, 0]} scale={BIG}>
       <mesh position={[0, 0, -0.06]} geometry={bezel}><meshStandardMaterial color="#0f1317" roughness={0.45} metalness={0.3} /></mesh>
-      <mesh position={[0, 0, 0.02]}><planeGeometry args={[3.2, 1.95]} /><meshBasicMaterial map={scr.tex} toneMapped={false} /></mesh>
+      <mesh position={[0, 0, 0.02]} material={mat}><planeGeometry args={[3.2, 1.95]} /></mesh>
       <mesh position={[0, -1.62, -0.1]} geometry={neck}><meshStandardMaterial color="#222a32" roughness={0.45} metalness={0.4} /></mesh>
       <mesh position={[0, -2.15, -0.05]} geometry={base}><meshStandardMaterial color="#1a2026" roughness={0.5} metalness={0.4} /></mesh>
       <mesh position={[0, -2.17, -0.05]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[2.4, 1.3]} /><meshBasicMaterial map={shadowTex} transparent depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} fog={false} /></mesh>

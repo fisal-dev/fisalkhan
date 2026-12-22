@@ -3,7 +3,7 @@ import { CLIENT_WORK, OWN_WORK } from './data'
 /* Shared by the page text and the 3D scene. Kept free of three.js, so the text can show before the 3D has loaded. */
 
 // ready: everything along the road has been drawn once behind the scenes, so nothing stalls later
-export const prog = { target: 0, p: 0, z: 0, ready: false }
+export const prog = { target: 0, p: 0, z: 0, ready: false, visit: 0 }
 
 // the journey runs from morning to night: 0 is day, 1 is full night
 export const sstep = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t) }
