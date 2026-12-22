@@ -12,7 +12,7 @@ html.rd-root #root{overflow:visible}
 .rd-bg{z-index:-1}
 .rd-bg i{background:linear-gradient(90deg,#93a97a,#a3b88a 24%,#a9bd90 50%,#a3b88a 76%,#93a97a)}
 .rd-bg .rd-dusk{opacity:0;background:linear-gradient(#f7c594,#eaa887 60%,#c992a6)}
-.rd-bg .rd-night{opacity:0;background:repeating-linear-gradient(90deg,rgb(60 84 170/.13) 0 1px,transparent 1px 72px),repeating-linear-gradient(rgb(60 84 170/.13) 0 1px,transparent 1px 72px),#070b1c}
+.rd-bg .rd-night{opacity:0;background:linear-gradient(90deg,#060917,#0a1026 50%,#060917)}
 
 .rd-nav{position:fixed;z-index:20;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:20px var(--pad);font-weight:600}
 /* a pane of glass under the menu once the boards start passing behind it */
@@ -27,13 +27,14 @@ html.rd-root #root{overflow:visible}
 .rd-nav nav a{position:relative;border-bottom:2px solid var(--ln);padding-bottom:2px}
 .rd-nav nav a::after{content:'';position:absolute;inset:-12px -8px}
 
-.rd-hero{position:relative;height:100vh;height:100svh;min-height:560px;overflow:clip}
-.rd-view{position:absolute;inset:0}
-.rd-view img{will-change:translate;width:100%;height:100%;object-fit:cover;object-position:50% 62%;display:block;animation:rd-in 1.5s var(--out) backwards}
-.rd-view{-webkit-mask:linear-gradient(#000 66%,transparent 97%);mask:linear-gradient(#000 66%,transparent 97%)}
-@keyframes rd-in{from{transform:scale(1.09)}}
-.rd-bend{position:absolute;left:50%;bottom:0;width:calc(var(--road)*5);height:35.5%;transform:translateX(-50%)}
-.rd-bend .edge{fill:#f3f5f7}
+.rd-hero{--h:100svh;--box:max(100vw,calc(var(--h)*1.9114));--hz:calc(var(--box)*.1735);position:relative;height:100vh;height:var(--h);min-height:560px}
+.rd-view{position:absolute;inset:0;overflow:clip;-webkit-mask:linear-gradient(#000 74%,transparent);mask:linear-gradient(#000 74%,transparent)}
+/* the picture always covers the screen and always sits on the bottom edge, so the horizon is --hz above it */
+.rd-view img{position:absolute;left:50%;bottom:0;width:var(--box);max-width:none;height:auto;margin-left:calc(var(--box)*-.5);display:block}
+.rd-bend{position:absolute;z-index:1;left:50%;bottom:-160px;width:calc(var(--road)*5);height:calc(var(--hz) + 160px);transform:translateX(-50%)}
+.rd-bend .edge,.rd-bend-s .edge{fill:#f3f5f7}
+.rd-bend-s{display:none}
+.rd-bend-s .dash{fill:none;stroke:#f3f5f7;stroke-width:2.4;stroke-dasharray:14 14}
 .rd-hero-text{position:absolute;z-index:2;left:var(--pad);top:clamp(96px,17vh,170px);max-width:min(760px,calc(100vw - 2*var(--pad)))}
 .rd-hero-text h1{margin:0 0 14px;font-size:clamp(38px,6vw,92px);line-height:.98;letter-spacing:-.035em;font-weight:700;text-wrap:balance;animation:rd-up .8s var(--out) .1s backwards}
 .rd-hero-text p{margin:0;max-width:32em;font-size:clamp(17px,1.5vw,21px);color:var(--fg2);animation:rd-up .7s var(--out) .24s backwards}
@@ -45,7 +46,7 @@ html.rd-root #root{overflow:visible}
 @media (hover:hover) and (pointer:fine){.rd-cta:hover{background:#0a5c34}}
 
 .rd-trip{position:relative;padding:8vh 0 10vh}
-.rd-road{position:absolute;z-index:0;inset:0 auto 0 50%;width:var(--road);transform:translateX(-50%);background:var(--tar);border:solid var(--edge);border-width:0 4px;overflow:clip}
+.rd-road{position:absolute;z-index:0;inset:158px auto 0 50%;width:var(--road);transform:translateX(-50%);background:var(--tar);border:solid var(--edge);border-width:0 4px;overflow:clip}
 .rd-road::after{content:'';position:absolute;inset:auto -8px 0;height:260px;background:linear-gradient(transparent,#070b1c 82%)}
 .rd-road::before{content:'';position:absolute;inset:0;left:50%;width:7px;margin-left:-3.5px;background:repeating-linear-gradient(#f3f5f7 0 46px,transparent 46px 112px);opacity:.9}
 .rd-stick{position:sticky;top:36vh;height:calc(var(--road)*1.24);display:flex;justify-content:center}
@@ -115,13 +116,16 @@ html.rd-root #root{overflow:visible}
   .rd-road::before{width:4px;margin-left:-2px;background:repeating-linear-gradient(#f3f5f7 0 26px,transparent 26px 64px)}
   .rd-stick{top:42vh}
   .rd-car{width:38px;filter:drop-shadow(0 5px 5px rgb(8 14 34/.4))}
-  .rd-bend{left:0;width:200vw;height:35%;transform:none;display:none}
-  .rd-hero{height:auto;min-height:0;padding-bottom:56px}
-  .rd-view{bottom:auto;height:112vw;max-height:78svh}
-  .rd-view img{object-position:30% 62%}
-  .rd-hero-text{position:relative;top:auto;left:auto;padding:calc(92vw - 40px) var(--pad) 0 var(--gut);max-width:none}
-  .rd-trip{padding-top:0}
-  .rd-road{top:-240px}
+  .rd-bend{display:none}
+  .rd-bend-s{display:block;position:absolute;z-index:1;left:0;top:74.3vw;width:390px;height:172px}
+  .rd-hero{--h:112vw;height:auto;min-height:0;padding-bottom:56px}
+  .rd-view{bottom:auto;height:112vw}
+  .rd-view img{margin-left:calc(var(--box)*-.44)}
+  .rd-hero-text{position:relative;top:auto;left:auto;padding:calc(74.3vw + 132px) var(--pad) 0 var(--gut);max-width:none}
+  .rd-trip{padding-top:0;display:flow-root}
+  .rd-road{top:0}
+  /* joins the bend to the road down the page */
+  .rd-hero::after{content:'';position:absolute;left:12px;width:58px;top:calc(74.3vw + 171px);bottom:-1px;border:solid #f3f5f7;border-width:0 3px;background:repeating-linear-gradient(#f3f5f7 0 26px,transparent 26px 64px) 50% 0/4px 100% no-repeat,#6f7a88}
   .rd-list{display:block;padding:0 var(--pad) 0 var(--gut)}
   .rd-list>li{margin-top:46px}
   .rd-item::before,.rd-item:nth-child(odd)::before{left:auto;right:100%;top:36px;width:20px;height:7px;transform-origin:0 50%}

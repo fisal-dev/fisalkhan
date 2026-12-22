@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import '@fontsource-variable/schibsted-grotesk'
 import './world.css'
 import { CLIENT_WORK, CONTACT, OWN_WORK, type Project } from './data'
@@ -6,6 +6,8 @@ import { go } from '../route'
 import { GANTRY_STEP, GANTRY_Z0, nightAt, paced, prog, sstep } from './state'
 
 const Scene = lazy(() => import('./Scene'))
+// one fixed element: the text changing must never make React walk through the 3D scene again
+const SCENE = <Suspense fallback={null}><Scene /></Suspense>
 
 type Beat = { from: number; to: number; title: string; lines?: string[]; links?: Project[]; contact?: boolean; hero?: boolean; zBefore?: boolean; zAfter?: boolean }
 
@@ -52,8 +54,9 @@ const hasWebGL = () => { try { const c = document.createElement('canvas'); retur
 
 const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
   const [fallback] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches || !hasWebGL())
-  const [p, setP] = useState(0)
-  const [z, setZ] = useState(0)
+  // the next sign the camera is facing; everything else that follows the scroll is written straight to the page
+  const [nearest, setNearest] = useState(0)
+  const cards = useRef<(HTMLElement | null)[]>([])
 
   useEffect(() => {
     if (fallback) return
@@ -62,6 +65,7 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
     scrollTo(0, 0)
     prog.p = prog.target = 0; prog.ready = false
     let raf = 0
+    const seen: number[] = []
     // scroll length is measured against a fixed unit, so the address bar hiding on a phone does not move the camera
     const probe = document.createElement('div')
     probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;height:100lvh;width:0'
@@ -71,8 +75,21 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
       const max = (space?.offsetHeight ?? 0) - probe.offsetHeight
       prog.target = max > 0 ? paced(Math.min(1, scrollY / max)) : 0
       paintSky(nightAt(Math.min(Math.max(prog.p, 0), 1)))
-      setZ((q) => (Math.abs(q - prog.z) > 0.2 ? prog.z : q))
-      setP((q) => (Math.abs(q - prog.p) > 0.002 ? prog.p : q))
+      const p = prog.p, z = prog.z
+      BEATS.forEach((b, i) => {
+        const el = cards.current[i]
+        if (!el) return
+        let o = b.hero ? Math.min(1, win(p, -1, b.to)) : win(p, b.from, b.to)
+        // one heading leaves before the next arrives, so they never sit on top of each other
+        if (b.zBefore) o *= Math.max(0, zFade(z) * 2 - 1)
+        if (b.zAfter) o *= Math.max(0, 1 - zFade(z) * 2)
+        if (o === seen[i]) return
+        seen[i] = o
+        el.style.opacity = String(o); el.style.transform = `translateY(${(1 - o) * 14}px)`
+        el.style.pointerEvents = o > 0.5 ? 'auto' : 'none'; el.style.visibility = o > 0 ? 'visible' : 'hidden'
+        el.setAttribute('aria-hidden', String(o < 0.5))
+      })
+      setNearest(Math.max(0, Math.ceil((GANTRY_Z0 - z + 11) / GANTRY_STEP)))
       raf = requestAnimationFrame(tick)
     }
     tick()
@@ -81,21 +98,14 @@ const WorldApp = ({ Fallback }: { Fallback: React.ComponentType }) => {
 
   if (fallback) return <Fallback />
 
-  // the next sign the camera is still facing
-  const nearest = Math.max(0, Math.ceil((GANTRY_Z0 - z + 11) / GANTRY_STEP))
-
   return (
     <div className="wd">
-      <div className="wd-canvas"><Suspense fallback={null}><Scene /></Suspense></div>
+      <div className="wd-canvas">{SCENE}</div>
       <header className="wd-nav"><a className="wd-home" href="/" aria-label="Fisal Khan, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0 }) }}><img className="wd-logo wd-logo-day" src="/assets/brand/fisal-nav-dark.svg" alt="" width="172" height="79" /><img className="wd-logo wd-logo-night" src="/assets/brand/fisal-nav.svg" alt="" width="172" height="79" /></a><nav className="wd-links" aria-label="Main"><a href="/work" onClick={(e) => go(e, '/work')}>All work</a><a href={`mailto:${CONTACT.email}`}>Email</a></nav></header>
       {BEATS.map((b, i) => {
-        let o = b.hero ? Math.min(1, win(p, -1, b.to)) : win(p, b.from, b.to)
-        // one heading leaves before the next arrives, so they never sit on top of each other
-        if (b.zBefore) o *= Math.max(0, zFade(z) * 2 - 1)
-        if (b.zAfter) o *= Math.max(0, 1 - zFade(z) * 2)
         const now = b.links && (b.zAfter ? OWN_WORK[Math.min(Math.max(nearest - CLIENT_WORK.length, 0), OWN_WORK.length - 1)] : CLIENT_WORK[Math.min(nearest, CLIENT_WORK.length - 1)])
         return (
-          <section key={i} className={`wd-card${b.hero ? ' wd-hero' : ''}`} style={{ opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: `translateY(${(1 - o) * 14}px)` }} aria-hidden={o < 0.5}>
+          <section key={i} ref={(el) => { cards.current[i] = el }} className={`wd-card${b.hero ? ' wd-hero' : ''}`} style={b.hero ? undefined : { opacity: 0, visibility: 'hidden' }}>
             {b.hero ? <h1 aria-label={b.title}>{b.title.split(' ').map((w, k) => <span key={k} aria-hidden="true"><i style={{ animationDelay: `${120 + k * 55}ms` }}>{w}</i> </span>)}</h1> : <h2>{b.title}</h2>}
             {b.lines?.map((l) => <p key={l}>{l}</p>)}
             {now && <p className="wd-now"><a href={now.href} target="_blank" rel="noreferrer">{now.name}</a> {now.line}</p>}

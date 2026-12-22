@@ -33,7 +33,7 @@ const Board = ({ p, n, eager }: { p: Project; n: number; eager?: boolean }) => (
 )
 
 // lane marks on the way to the horizon: start and end of each, from the top of the drawing
-const MARKS = [[26, 34], [46, 58], [76, 95], [122, 152], [192, 238], [296, 362]]
+const MARKS = [[16, 21], [30, 38], [50, 63], [80, 100], [126, 156], [194, 238], [296, 356]]
 
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(' ')
 
@@ -45,7 +45,7 @@ const SiteApp = ({ work }: { work?: boolean }) => {
     document.documentElement.classList.add('rd-root')
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     const q = <T extends HTMLElement>(s: string) => el.querySelector(s) as T
-    const road = q('.rd-road'), car = q('.rd-car'), dusk = q('.rd-dusk'), night = q('.rd-night'), beam = q('.rd-beam'), hero = q('.rd-view img'), end = q('.rd-contact'), nav = q('.rd-nav')
+    const road = q('.rd-road'), car = q('.rd-car'), dusk = q('.rd-dusk'), night = q('.rd-night'), beam = q('.rd-beam'), end = q('.rd-contact'), nav = q('.rd-nav')
 
     // boards swing into place once, as you reach them
     const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target) } }, { rootMargin: '0px 0px -14% 0px' })
@@ -66,7 +66,6 @@ const SiteApp = ({ work }: { work?: boolean }) => {
         st.setProperty('--tar', `rgb(${mix([111, 122, 136], [18, 25, 56], t)})`); st.setProperty('--lit', String(t)); st.setProperty('--glass', mix([226, 234, 222], [10, 15, 36], t))
       }
       if (still) return
-      if (y < h * 1.1) hero.style.translate = `0 ${(y * 0.22).toFixed(1)}px`
       // the car keeps to its lane, drifts through gentle bends and leans into them
       const d = Math.max(-80, Math.min(80, y - y0)); y0 = y; vel += (d - vel) * 0.2
       const w = road.offsetWidth * 0.13, tx = Math.sin(y / 460) * w, tl = Math.max(-9, Math.min(9, -Math.cos(y / 460) * vel * 0.55))
@@ -98,11 +97,18 @@ const SiteApp = ({ work }: { work?: boolean }) => {
       <main>
         <section className="rd-hero">
           <div className="rd-view" aria-hidden="true"><img src="/assets/world/morning.webp" alt="" width="2200" height="1151" fetchPriority="high" /></div>
+          {/* starts on the horizon of the picture and runs into the road below it, all fixed to the ground */}
           <svg className="rd-bend" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
-            <defs><linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c3d3dc" /><stop offset=".3" stopColor="#8b96a3" /><stop offset="1" stopColor="#6f7a88" /></linearGradient></defs>
-            <path fill="url(#haze)" d="M496.5 0H503.5L588 330Q600 372 600 400H400Q400 372 412 330Z" />
-            <path className="edge" d="M496.5 0 411.6 332Q401.5 372 401.5 400H407Q407 374 416.4 335L497.2 0ZM503.5 0 588.4 332Q598.5 372 598.5 400H593Q593 374 583.6 335L502.8 0Z" />
-            {MARKS.map(([a, b]) => <path key={a} className="edge" d={`M${500 - a * 0.0091} ${a}H${500 + a * 0.0091}L${500 + b * 0.0091} ${b}H${500 - b * 0.0091}Z`} />)}
+            <defs><linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#bccbd3" /><stop offset=".16" stopColor="#929daa" /><stop offset=".5" stopColor="#6f7a88" /></linearGradient></defs>
+            <path fill="url(#haze)" d="M497 0H503L583 280Q600 340 600 400H400Q400 340 417 280Z" />
+            <path className="edge" d="M497 0 417 280Q400 340 400 400H404Q404 341 421.2 281L497.6 0ZM503 0 583 280Q600 340 600 400H596Q596 341 578.8 281L502.4 0Z" />
+            {MARKS.map(([a, b]) => <path key={a} className="edge" d={`M${500 - a * 0.0068} ${a}H${500 + a * 0.0068}L${500 + b * 0.0068} ${b}H${500 - b * 0.0068}Z`} />)}
+          </svg>
+          <svg className="rd-bend-s" viewBox="0 0 390 172" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="haze-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#bccbd3" /><stop offset=".2" stopColor="#929daa" /><stop offset=".6" stopColor="#6f7a88" /></linearGradient></defs>
+            <path fill="url(#haze-s)" d="M171 0H174C160 60 70 70 70 172H12C12 60 150 60 171 0Z" />
+            <path className="edge" d="M171 0C150 60 12 60 12 172H15C15 64 152 62 171.8 0ZM174 0C160 60 70 70 70 172H67C67 68 158 58 173.2 0Z" />
+            <path className="dash" d="M172.5 6C156 60 41 64 41 172" />
           </svg>
           <div className="rd-hero-text">
             <h1>{work ? "Websites and apps I've built" : 'Landing pages that load fast and track every click.'}</h1>

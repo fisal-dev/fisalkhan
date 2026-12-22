@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import { LOGOS } from './logos'
 import { HOLD } from '../route'
 import Morning from './Morning'
@@ -578,26 +577,20 @@ const SkyBodies = () => {
 const Env = () => {
   const amb = useRef<THREE.AmbientLight>(null)
   const dir = useRef<THREE.DirectionalLight>(null)
-  const grid = useRef<THREE.GridHelper>(null)
   useFrame(() => {
     const n = sky.n
     amb.current!.intensity = 1.15 - 0.25 * n; mixC(amb.current!.color, '#ffffff', '#6f86d6', n)
     dir.current!.intensity = 1.5 - 0.9 * n; mixC(dir.current!.color, '#fff0d4', '#9db4ff', n)
-    const g = grid.current!.material as THREE.LineBasicMaterial; g.opacity = 0.05 + 0.95 * sstep(0.3, 0.8, n)
   })
   return (
     <>
       <ambientLight ref={amb} intensity={1.15} color="#ffffff" />
       <directionalLight ref={dir} position={[20, 40, 10]} intensity={1.5} color="#fff0d4" />
-      <gridHelper ref={grid} args={[500, 250, '#1d2d63', '#111b42']} position={[0, -2.19, -120]} onUpdate={(g) => { (g.material as THREE.LineBasicMaterial).transparent = true }} />
       <Morning sky={sky} />
       <SkyBodies />
     </>
   )
 }
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const BloomFx = () => { const r = useRef<any>(null); useFrame(() => { if (r.current) r.current.intensity = 0.12 + 0.38 * sky.n }); return <Bloom ref={r} intensity={0.12} luminanceThreshold={0.9} luminanceSmoothing={0.2} mipmapBlur /> }
 
 /* Lowers render resolution on the fly if the device can't hold ~40fps, then stops adjusting. */
 const AutoQuality = () => {
@@ -620,39 +613,35 @@ const AutoQuality = () => {
    That builds the shaders and uploads the textures, so nothing has to be prepared when it comes into view. */
 const Warm = () => {
   const { gl, scene, camera } = useThree()
+  const jobs = useRef<(() => void)[]>([])
+  // runs before the frame is drawn, which then paints over it
+  useFrame(() => { jobs.current.shift()?.() }, -1)
   useEffect(() => {
     let live = true
-    const frame = () => new Promise((r) => requestAnimationFrame(r))
     const go = () => { if (live) prog.ready = true }
     const cap = setTimeout(go, 2600)
     const run = async () => {
       await Promise.race([document.fonts.load(`700 104px ${FONT}`), new Promise((r) => setTimeout(r, 500))])
-      await frame()
+      await gl.compileAsync(scene, camera)
       if (!live) return
-      const rt = new THREE.WebGLRenderTarget(16, 16, { type: innerWidth >= 900 ? THREE.HalfFloatType : THREE.UnsignedByteType })
-      const inRt = (f: () => void) => { const was = gl.getRenderTarget(); gl.setRenderTarget(rt); f(); gl.setRenderTarget(was) }
-      let built: Promise<unknown> = Promise.resolve()
-      inRt(() => { built = gl.compileAsync(scene, camera) })
-      await built
       const road = scene.getObjectByName('road')
       const stops = road ? [...road.children] : []
-      // a few parts per frame keeps the page responsive while this runs
-      for (let i = 0; i < stops.length && live; i += 3) {
+      const size = new THREE.Vector2()
+      for (let i = 0; i < stops.length; i += 3) jobs.current.push(() => {
         const undo: (() => void)[] = []
         const set = (o: THREE.Object3D, v: boolean) => { const a = o.visible, c = o.frustumCulled; o.visible = v; o.frustumCulled = false; undo.push(() => { o.visible = a; o.frustumCulled = c }) }
         set(road!, true)
         stops.forEach((o, k) => { if (k >= i && k < i + 3) o.traverse((x) => set(x, true)); else set(o, false) })
-        inRt(() => gl.render(scene, camera))
+        gl.getSize(size); gl.setViewport(0, 0, 8, 8); gl.render(scene, camera); gl.setViewport(0, 0, size.x, size.y)
         undo.reverse().forEach((f) => f())
-        await frame()
-      }
-      rt.dispose(); clearTimeout(cap); go()
+      })
+      jobs.current.push(() => { clearTimeout(cap); go() })
       // screenshots for the road ahead, one by one
-      await new Promise((r) => setTimeout(r, 2600))
+      await new Promise((r) => setTimeout(r, 3200))
       for (const f of shots) { if (!live) break; f(gl); await new Promise((r) => setTimeout(r, 160)) }
     }
     void run()
-    return () => { live = false; clearTimeout(cap) }
+    return () => { live = false; jobs.current = []; clearTimeout(cap) }
   }, [gl, scene, camera])
   return null
 }
@@ -668,7 +657,7 @@ const Hold = () => {
 const shots: ((gl: THREE.WebGLRenderer) => void)[] = []
 
 const Scene = () => (
-  <Canvas dpr={[1, innerWidth < 700 ? 1.75 : 1.25]} camera={{ fov: 40, near: 0.1, far: 700, position: [0.9, 0.25, 9.6] }} gl={{ antialias: innerWidth < 900, powerPreference: 'high-performance' }}>
+  <Canvas dpr={[1, innerWidth < 700 ? 1.75 : 1.25]} camera={{ fov: 40, near: 0.1, far: 700, position: [0.9, 0.25, 9.6] }} flat gl={{ antialias: true, powerPreference: 'high-performance' }}>
     <Rig />
     <AutoQuality />
     <Warm />
@@ -683,11 +672,6 @@ const Scene = () => (
       <NameSign />
     </Gate>
     <Ride prog={prog} sky={sky} boardZ={GANTRY_Z0} boardStep={GANTRY_STEP} boards={ALL.length} />
-    {innerWidth >= 900 && (
-      <EffectComposer multisampling={2}>
-        <BloomFx />
-      </EffectComposer>
-    )}
   </Canvas>
 )
 
