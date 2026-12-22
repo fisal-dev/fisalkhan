@@ -65,11 +65,14 @@ const SiteApp = ({ work }: { work?: boolean }) => {
       dusk.style.opacity = String(sstep(0.24, 0.46, n)); night.style.opacity = String(sstep(0.46, 0.57, n)); beam.style.opacity = String(sstep(0.5, 0.6, n))
       nav.classList.toggle('is-on', y > h * 0.35)
       // words follow the light: dark by day, white after sunset
-      const t = Math.round(sstep(0.497, 0.522, n) * 40) / 40
-      if (t !== ink) {
-        ink = t
+      // switched in one go and faded by CSS, so nobody can stop halfway where the words match the ground
+      const t = n > 0.507 ? 1 : 0
+      // at sunset the ground is halfway between light and dark, so the small words borrow the full ink until it passes
+      const b = Math.round(sstep(0.44, 0.48, n) * (1 - sstep(0.53, 0.56, n)) * 20) / 20
+      if (t + b * 2 !== ink) {
+        ink = t + b * 2
         const st = el.style
-        st.setProperty('--fg', `rgb(${mix([11, 18, 48], [255, 255, 255], t)})`); st.setProperty('--fg2', `rgb(${mix([38, 50, 82], [205, 214, 245], t)})`)
+        st.setProperty('--fg', `rgb(${mix([11 - 5 * b, 18 - 8 * b, 48 - 20 * b], [255, 255, 255], t)})`); st.setProperty('--fg2', `rgb(${mix([38 - 32 * b, 50 - 40 * b, 82 - 54 * b], [205 + 50 * b, 214 + 41 * b, 245 + 10 * b], t)})`)
         st.setProperty('--ln', `rgb(${mix([176, 112, 0], [255, 200, 87], t)})`); st.setProperty('--edge', `rgb(${mix([243, 245, 247], [127, 208, 255], t)})`)
         st.setProperty('--tar', `rgb(${mix([111, 122, 136], [18, 25, 56], t)})`); st.setProperty('--lit', String(t)); st.setProperty('--glass', mix([226, 234, 222], [10, 15, 36], t))
       }

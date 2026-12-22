@@ -1,8 +1,15 @@
+@property --fg{syntax:'<color>';inherits:true;initial-value:rgb(11 18 48)}
+@property --fg2{syntax:'<color>';inherits:true;initial-value:rgb(38 50 82)}
+@property --ln{syntax:'<color>';inherits:true;initial-value:rgb(176 112 0)}
+@property --edge{syntax:'<color>';inherits:true;initial-value:#f3f5f7}
+@property --tar{syntax:'<color>';inherits:true;initial-value:#6f7a88}
+@property --lit{syntax:'<number>';inherits:true;initial-value:0}
+@property --glass{syntax:'<number>+';inherits:true;initial-value:226 234 222}
 html.rd-root{background:#a3b88a}
 html.rd-root body{background:none;margin:0;overflow:visible}
 html.rd-root #root{overflow:visible}
 .rd{--fg:rgb(11 18 48);--fg2:rgb(38 50 82);--ln:rgb(176 112 0);--edge:#f3f5f7;--tar:#6f7a88;--lit:0;--road:clamp(132px,13vw,200px);--pad:clamp(20px,5vw,64px);--out:cubic-bezier(.22,1,.36,1);
-  position:relative;isolation:isolate;font-family:'Schibsted Grotesk Variable',system-ui,sans-serif;color:var(--fg);line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:clip}
+  position:relative;isolation:isolate;font-family:'Schibsted Grotesk Variable',system-ui,sans-serif;color:var(--fg);line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:clip;transition:--fg .28s ease,--fg2 .28s ease,--ln .28s ease,--edge .28s ease,--tar .28s ease,--lit .28s ease,--glass .28s ease}
 .rd *{box-sizing:border-box}
 .rd a{color:inherit;text-decoration:none}
 .rd a:focus-visible{outline:3px solid #ffc857;outline-offset:4px;border-radius:6px}
@@ -20,7 +27,8 @@ html.rd-root #root{overflow:visible}
 .rd-nav.is-on::before{opacity:1}
 .rd-nav{transition:padding .25s var(--out)}
 .rd-nav.is-on{padding-block:13px}
-.rd-home{display:grid;line-height:0}
+.rd-home{position:relative;display:grid;line-height:0}
+.rd-home::after{content:'';position:absolute;inset:-8px}
 .rd-home img{grid-area:1/1;height:30px;width:auto}
 .rd-home img:first-child{opacity:calc(1 - var(--lit))}.rd-home img:last-child{opacity:var(--lit)}
 .rd-nav nav{display:flex;gap:26px}
@@ -115,6 +123,7 @@ html.rd-root #root{overflow:visible}
 .rd-contact-text{position:relative;z-index:2;padding:0 var(--pad);max-width:680px}
 .rd-contact h2{margin:0 0 24px;font-size:clamp(38px,5.4vw,84px);line-height:.98;letter-spacing:-.035em;font-weight:700;text-wrap:balance}
 .rd-mail{display:inline-block;margin:26px 0 0;font-size:clamp(23px,3vw,42px);font-weight:700;letter-spacing:-.03em;line-height:1.1;border-bottom:3px solid #ffc857;overflow-wrap:anywhere}
+.rd-mail{position:relative}.rd-mail::after{content:'';position:absolute;inset:-9px 0}
 .rd-contact p{display:flex;gap:26px;margin:24px 0 0;font-weight:600}
 .rd-contact p a{position:relative;border-bottom:2px solid #ffc857}
 .rd-contact p a::after{content:'';position:absolute;inset:-12px -8px}

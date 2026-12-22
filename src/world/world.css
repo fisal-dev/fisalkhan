@@ -7,6 +7,7 @@ html.wd-root,html.wd-root body{background:#b7d3f0;margin:0}
 .wd-nav{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(20px,5vw,64px);font-weight:700;letter-spacing:-.01em}
 .wd-nav::before{content:'';position:absolute;inset:0 0 -34px;z-index:-1;pointer-events:none;background:linear-gradient(rgb(var(--wd-scrim,7 11 28)/calc(var(--wd-logo-night,0)*.88)),rgb(var(--wd-scrim,7 11 28)/calc(var(--wd-logo-night,0)*.62)) 48%,rgb(var(--wd-scrim,7 11 28)/0))}
 .wd-nav a.wd-home{border:0;padding:0;display:grid;line-height:0}
+.wd-home{position:relative}.wd-home::after{content:'';position:absolute;inset:-8px}
 .wd-logo{height:30px;width:auto;display:block;grid-area:1/1;filter:drop-shadow(0 0 6px rgb(var(--wd-scrim,7 11 28)/.55))}
 .wd-logo-day{opacity:var(--wd-logo-day,1)}
 .wd-logo-night{opacity:var(--wd-logo-night,0)}
@@ -32,7 +33,7 @@ html.wd-root,html.wd-root body{background:#b7d3f0;margin:0}
 .wd-card li a::after{content:'';position:absolute;inset:-9px -6px}
 .wd-links{display:flex;gap:26px}
 .wd-now{min-height:1.5em}
-@media (min-width:1000px){.wd-now{white-space:nowrap}}
+@media (min-width:701px){.wd-card .wd-now{min-height:3em}}
 .wd-now a{color:var(--wd-fg,#fff);font-weight:650;margin-right:6px;text-decoration:none}
 @media (max-width:700px){.wd-card .wd-list{display:none}.wd-now a{position:relative;border-bottom:2px solid var(--wd-link,#ffc857)}.wd-now a::after{content:'';position:absolute;inset:-12px -8px}}
 .wd-acts{display:flex;flex-wrap:wrap;align-items:center;gap:0 26px}
@@ -62,3 +63,6 @@ html.wd-root,html.wd-root body{background:#b7d3f0;margin:0}
 @media (hover:hover) and (pointer:fine){.wd-drive:hover{color:var(--wd-link,#ffc857)}}
 @keyframes wd-nudge{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
 @media (max-width:700px){.wd-drive{margin-top:14px;font-size:16px}}
+/* short phones: smaller words, so the car and the screen above them stay clear */
+@media (max-width:700px) and (max-height:699px){.wd-hero h1{font-size:clamp(27px,8.4vw,32px);margin-bottom:10px}.wd-hero p{font-size:15px;line-height:1.4}.wd-hero.wd-card .wd-acts .wd-cta{margin-top:10px;padding:12px 16px}.wd-hero .wd-drive{margin-top:12px;font-size:16px}.wd-hero.wd-card{bottom:16px}}
+@media (max-width:700px) and (max-height:599px){.wd-hero .wd-drive{display:none}}

@@ -487,6 +487,12 @@ const Rig = () => {
   const lp = useMemo(() => new THREE.Vector3(), [])
   const t0 = useRef(0)
   const ll = useMemo(() => new THREE.Vector3(), [])
+  // how much of the picture the opening words cover from the bottom, a phone's address bar included
+  const words = useRef(330)
+  useEffect(() => {
+    const read = () => { const h = document.querySelector('.wd-hero h1'); if (h && prog.p < 0.02) words.current = size.height - h.getBoundingClientRect().top }
+    read(); void document.fonts.ready.then(read)
+  }, [size])
   useFrame((_, dt) => {
     prog.p += (prog.target - prog.p) * Math.min(1, dt * 4)
     const p = Math.min(Math.max(prog.p, 0), 1)
@@ -496,7 +502,7 @@ const Rig = () => {
     const t = (i + f) / (KEYS.length - 1)
     posCurve.getPoint(t, lp); lookCurve.getPoint(t, ll)
     // on a phone the scene is lifted clear of the words, more so on a short screen
-    if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * sstep(0.115, 0.2, p); ll.x *= k; lp.x *= k; ll.y -= (2.25 + Math.max(0, 330 / size.height - 0.39) * 8) * (1 - p / 0.2) }
+    if (size.width / size.height < 1 && p < 0.2) { const k = 0.1 + 0.9 * sstep(0.115, 0.2, p); ll.x *= k; lp.x *= k; ll.y -= (2.25 + Math.min(1.1, Math.max(0, words.current / size.height - 0.39) * 8)) * (1 - p / 0.2) }
     // opening move: comes down out of the sky and settles on the road
     if (p < 0.12) { const t = Math.min(1, (t0.current += prog.ready ? Math.min(dt, 0.034) : 0) / 2.5), k = 1 - t * t * t * (t * (6 * t - 15) + 10); lp.y += 3.4 * k; lp.z += 7 * k; lp.x -= 1.2 * k; ll.y += 1.2 * k }
     camera.position.copy(lp); camera.lookAt(ll); prog.z = lp.z
