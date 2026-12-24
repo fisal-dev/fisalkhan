@@ -22,8 +22,9 @@ const BEATS: Beat[] = [
   { from: 0.93, to: 2, title: 'Start a project', contact: true },
 ]
 
-// switch when the last client sign leaves the frame, 12 units before the camera reaches it
-const Z_SWITCH = GANTRY_Z0 - (HOME_CLIENT.length - 1) * GANTRY_STEP + 12
+// a sign is gone once the camera is this close, so the words move on to the next one with it
+const GONE = 16.5
+const Z_SWITCH = GANTRY_Z0 - (HOME_CLIENT.length - 1) * GANTRY_STEP + GONE
 const zFade = (z: number) => Math.min(1, Math.max(0, (z - (Z_SWITCH - 3)) / 6))
 
 const win = (p: number, a: number, b: number) => {
@@ -106,7 +107,7 @@ const WorldApp = ({ Fallback, active }: { Fallback: React.ComponentType; active:
         el.style.pointerEvents = o > 0.5 ? 'auto' : 'none'; el.style.visibility = o > 0 ? 'inherit' : 'hidden'
         el.setAttribute('aria-hidden', String(o < 0.5))
       })
-      setNearest(Math.max(0, Math.ceil((GANTRY_Z0 - z + 11) / GANTRY_STEP)))
+      setNearest(Math.max(0, Math.ceil((GANTRY_Z0 - z + GONE) / GANTRY_STEP)))
       raf = requestAnimationFrame(tick)
     }
     tick()
