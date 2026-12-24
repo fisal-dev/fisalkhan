@@ -9,12 +9,12 @@ const Scene = lazy(() => import('./Scene'))
 // one fixed element: the text changing must never make React walk through the 3D scene again
 const SCENE = <Suspense fallback={null}><Scene /></Suspense>
 
-type Beat = { from: number; to: number; title: string; lines?: string[]; links?: Project[]; contact?: boolean; hero?: boolean; zBefore?: boolean; zAfter?: boolean }
+type Beat = { from: number; to: number; title: string; lines?: string[]; links?: Project[]; contact?: boolean; hero?: boolean; code?: boolean; zBefore?: boolean; zAfter?: boolean }
 
 const BEATS: Beat[] = [
-  { from: -1, to: 0.045, hero: true, title: 'Landing pages that load fast and track every click.',
-    lines: ["I'm Fisal, a React and full stack developer at ADX Media in Bengaluru. I build pages for businesses that run ads."] },
-  { from: 0.15, to: 0.235, title: 'Every page starts here.', lines: ['A brief, a design, then code.'] },
+  { from: -1, to: 0.045, hero: true, title: 'Landing pages and web apps, built to load fast.',
+    lines: ["I'm Fisal, a React and full stack developer at ADX Media in Bengaluru. I build pages for businesses that run ads, and apps of my own."] },
+  { from: 0.15, to: 0.225, code: true, title: 'Every page starts here.', lines: ['A brief, a design, then code.'] },
   { from: 0.262, to: 0.46, title: 'The stack I build with',
     lines: ['React, Vite, TypeScript and Tailwind on the front. Node and MongoDB behind it.', 'GTM and Meta Pixel track nine of my client pages. Razorpay takes payments on five.'] },
   { from: 0.488, to: 0.87, title: 'Built at ADX Media', links: HOME_CLIENT, zBefore: true },
@@ -54,7 +54,7 @@ const hasWebGL = () => { try { const c = document.createElement('canvas'); retur
 
 // scrolls for you until he has pulled away; any touch, wheel or key hands the wheel back
 const drive = () => {
-  const from = scrollY, to = innerHeight * 2.95, t0 = performance.now(), T = 6200
+  const from = scrollY, to = innerHeight * 2.02, t0 = performance.now(), T = 5600
   let raf = 0
   const stop = () => { cancelAnimationFrame(raf); for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) removeEventListener(e, stop) }
   const step = (now: number) => {
@@ -123,7 +123,7 @@ const WorldApp = ({ Fallback, active }: { Fallback: React.ComponentType; active:
         const now = b.links && (b.zAfter ? HOME_OWN[Math.min(Math.max(nearest - HOME_CLIENT.length, 0), HOME_OWN.length - 1)] : HOME_CLIENT[Math.min(nearest, HOME_CLIENT.length - 1)])
         const last = b.zAfter && nearest >= HOME_CLIENT.length + HOME_OWN.length
         return (
-          <section key={i} ref={(el) => { cards.current[i] = el }} className={`wd-card${b.hero ? ' wd-hero' : ''}`} style={b.hero ? undefined : { opacity: 0, visibility: 'hidden' }}>
+          <section key={i} ref={(el) => { cards.current[i] = el }} className={`wd-card${b.hero ? ' wd-hero' : b.code ? ' wd-code' : ''}`} style={b.hero ? undefined : { opacity: 0, visibility: 'hidden' }}>
             {b.hero ? <h1 aria-label={b.title}>{b.title.split(' ').map((w, k) => <span key={k} aria-hidden="true"><i style={{ animationDelay: `${120 + k * 55}ms` }}>{w}</i> </span>)}</h1> : <h2>{last ? `${MORE} more projects` : b.title}</h2>}
             {b.lines?.map((l) => <p key={l}>{l}</p>)}
             {last ? <p className="wd-now wd-last"><a href="/work" onClick={(e) => go(e, '/work')}>See all my work</a> {TOTAL} live projects on one road.</p> : now && <p className="wd-now"><a href={now.href} target="_blank" rel="noreferrer">{now.name}</a> {now.line}</p>}

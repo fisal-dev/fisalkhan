@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { go } from '../route'
 import '@fontsource-variable/schibsted-grotesk'
 import './site.css'
-import { CLIENT_WORK, CONTACT, COUNTS, HOME_CLIENT, HOME_OWN, MORE, OWN_WORK, type Project } from '../world/data'
+import { CLIENT_WORK, CONTACT, COUNTS, HOME_CLIENT, HOME_OWN, MORE, OWN_WORK, TOTAL, type Project } from '../world/data'
 import { sstep } from '../world/state'
 
 /* The road trip in two dimensions: morning at the top, night at the bottom, one highway board per project.
@@ -25,7 +25,7 @@ const DISTANCES: [string, number][] = [
   ['Taking Razorpay payments', COUNTS.paid],
 ]
 
-const Board = ({ p, n, eager }: { p: Project; n: number; eager?: boolean }) => (
+const Board = ({ p, n, eager, story }: { p: Project; n: number; eager?: boolean; story?: boolean }) => (
   <li className="rd-item" data-in>
     <a className="rd-board" href={p.href} target="_blank" rel="noreferrer">
       <span className="rd-sign">
@@ -37,6 +37,7 @@ const Board = ({ p, n, eager }: { p: Project; n: number; eager?: boolean }) => (
       <span className="rd-shot"><img src={p.shot} alt={`${p.name} website`} width="896" height="560" loading={eager ? 'eager' : 'lazy'} decoding="async" /></span>
       <span className="rd-line">{p.line}</span>
     </a>
+    {story && p.story && <dl className="rd-story">{p.story.map(([k, t]) => <div key={k}><dt>{k}</dt><dd>{t}</dd></div>)}</dl>}
   </li>
 )
 
@@ -125,8 +126,8 @@ const SiteApp = ({ work }: { work?: boolean }) => {
             {MARKS_S.map(([a, b]) => <path key={a} className="edge" d={`M${41 - 0.2 - a * 0.0125} ${a}H${41 + 0.2 + a * 0.0125}L${41 + 0.2 + b * 0.0125} ${b}H${41 - 0.2 - b * 0.0125}Z`} />)}
           </svg>
           <div className="rd-hero-text">
-            <h1>{work ? "Websites and apps I've built" : 'Landing pages that load fast and track every click.'}</h1>
-            <p>{work ? 'Fifteen live projects. Follow the road and open any of them.' : "I'm Fisal, a React and full stack developer at ADX Media in Bengaluru. I build pages for businesses that run ads."}</p>
+            <h1>{work ? "Websites and apps I've built" : 'Landing pages and web apps, built to load fast.'}</h1>
+            <p>{work ? `${TOTAL} live projects. Follow the road and open any of them.` : "I'm Fisal, a React and full stack developer at ADX Media in Bengaluru. I build pages for businesses that run ads, and apps of my own."}</p>
             {!work && wa}
           </div>
         </section>
@@ -143,7 +144,7 @@ const SiteApp = ({ work }: { work?: boolean }) => {
           <section aria-labelledby="own">
             <ol className="rd-list">
               <li className="rd-head" data-in><h2 id="own">Built on my own</h2></li>
-              {own.map((p, i) => <Board key={p.name} p={p} n={clients.length + i + 1} />)}
+              {own.map((p, i) => <Board key={p.name} p={p} n={clients.length + i + 1} story={work} />)}
               {!work && <li className="rd-item rd-more" data-in><a className="rd-board" href="/work" onClick={(e) => go(e, '/work')}><span className="rd-sign"><b>{MORE} more projects</b><em>See all my work</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M8.5 6H18v9.5" /></svg></span></a></li>}
             </ol>
           </section>
@@ -159,7 +160,7 @@ const SiteApp = ({ work }: { work?: boolean }) => {
           <img className="rd-city" src="/assets/world/night.webp" alt="" width="2000" height="1050" loading="lazy" decoding="async" />
           <img className="rd-bye" src="/assets/world/car-bye.webp" alt="Fisal waving from his car" width="1200" height="658" loading="lazy" decoding="async" data-in />
           <div className="rd-contact-text">
-            <h2>Have a page to build?</h2>
+            <h2>Have a page or app to build?</h2>
             {wa}
             <a className="rd-mail" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
             <p><a href={CONTACT.linkedin} target="_blank" rel="noreferrer">LinkedIn</a><a href={CONTACT.github} target="_blank" rel="noreferrer">GitHub</a></p>

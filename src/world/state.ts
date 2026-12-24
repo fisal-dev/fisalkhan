@@ -17,7 +17,8 @@ export const GANTRY_Z0 = -86
 export const GANTRY_STEP = 14.5
 
 // getting into the car needs more scrolling than its share of the road, so that stretch is wound out
-const PACE: [scroll: number, p: number][] = [[0, 0], [45, 0.04], [275, 0.115], [667, 0.56], [667 + SIGNS * 21, 0.88], [773 + SIGNS * 21, 1]]
+// the screen and the stack pass quickly, the projects get the long, slow part
+const PACE: [scroll: number, p: number][] = [[0, 0], [35, 0.04], [190, 0.115], [425, 0.56], [425 + SIGNS * 30, 0.88], [515 + SIGNS * 30, 1]]
 export const TRAVEL = PACE[PACE.length - 1][0]
 export const paced = (s: number) => {
   const v = s * TRAVEL

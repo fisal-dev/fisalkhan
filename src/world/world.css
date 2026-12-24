@@ -86,3 +86,6 @@ html.wd-root,html.wd-root body{background:#b7d3f0;margin:0}
   .wd-say p{font-size:14px;padding:9px 14px 10px;border-radius:14px}
 }
 .wd-now.wd-last a{border-bottom:2px solid var(--wd-link,#ffc857)}
+
+/* over the big screen: the same navy as the screen itself, so the words get clean space instead of sitting on lines of code */
+@media (min-width:701px){.wd-code::before{inset:-64px -150px -90px -80px;background:radial-gradient(closest-side at 44% 58%,#0a1230 0 66%,rgb(10 18 48/0))}}
