@@ -56,6 +56,7 @@ export class Stage {
   private amb = new THREE.AmbientLight(0xffffff, 0)
   private beam = new THREE.SpotLight(0xffe9c4, 0, 0, rad(36), 0.8, 2)
   private glow: THREE.Sprite[] = []
+  private fill = new THREE.PointLight(0xffb45e, 0, 9, 1.6)
   private car = new THREE.Group()
   private wheels: { o: THREE.Object3D; steer: boolean }[] = []
   private lamps: THREE.MeshStandardMaterial[] = []
@@ -102,7 +103,7 @@ export class Stage {
     this.scene.background = new THREE.Color(0x000000)
     this.root.rotation.x = -Math.PI / 2
     this.scene.add(this.root, this.amb)
-    this.root.add(this.sun, this.sun.target, this.beam, this.beam.target)
+    this.root.add(this.fill, this.sun, this.sun.target, this.beam, this.beam.target)
     this.sun.castShadow = true
     this.sun.target.position.set(0, 1, 0)
     const s = this.sun.shadow; s.mapSize.set(small ? 1536 : 2560, small ? 1536 : 2560); s.radius = 4.5; s.bias = -0.0006; s.normalBias = 0.03
@@ -389,7 +390,7 @@ export class Stage {
     const ramp = (R: [number, string][], c: THREE.Color) => { let i = 0; while (i < R.length - 2 && m.el > R[i + 1][0]) i++; const f = cl((m.el - R[i][0]) / (R[i + 1][0] - R[i][0])); c.set(R[i][1]).lerp(new THREE.Color(R[i + 1][1]), f) }
     ramp(L, s.color); ramp(K, this.amb.color)
     this.amb.intensity = m.amb * Math.PI
-    this.scene.environmentIntensity = 0.12 + Math.max(0, m.amb - 0.15) * 1.7
+    this.scene.environmentIntensity = Math.min(0.12, m.amb * 0.8) + Math.max(0, m.amb - 0.15) * 1.7
     s.visible = s.intensity > 0.01
   }
 
@@ -419,13 +420,18 @@ export class Stage {
     const x = route(t, 2), y = route(t, 3)
     this.drive(x, y, route(t, 4), k, s, Math.max(-0.03, Math.min(0.03, ac * 0.0011)), Math.max(-0.05, Math.min(0.05, -k * v * v * 0.0013)))
     const c = io5((t - 1) / 4.7) * 0.8 + io((t - 1) / 2.2) * 0.2, fol = io((t - (this.tall() ? 1 : 1.4)) / (this.tall() ? 0.9 : 1.2)) * (1 - io((t - 5.2) / 1.6)), tall = this.tall()
-    const h = (tall && STOPS.home.tall) || STOPS.home, sx = route(t - 0.18, 2), n = tall ? [0.86, 0.9] : [0.1, 0.16]
+    const h = (tall && STOPS.home.tall) || STOPS.home, sx = route(t - 0.18, 2), n = tall ? [0.86, 0.9] : [0.3, 0.3]
     const x0 = ROUTE[0][2]
     this.look.set(lerp(x0, h.at[0], c) + n[0] * (sx - (tall ? h.at[0] : 0)) * fol, lerp(-1, h.at[1], c), lerp(0.72, h.at[2], c))
     this.eye.set(lerp(x0 * 0.9, h.from[0], c) + n[1] * (sx - (tall ? h.at[0] : 0)) * fol, lerp(tall ? -14.5 : -13, h.from[1], c), lerp(1.55, h.from[2], c)); this.shift = 0
+    // wide screens: hold back and left so the whole headline is in frame when the lamps reach it
+    if (!tall) { const w = io((t - 1.1) / 1.1) * (1 - io((t - 4.4) / 1.4)); this.look.x -= 0.75 * w; this.eye.x -= 0.75 * w; this.eye.y -= 2.2 * w }
+    else { const w = io((t - 1.2) / 1) * (1 - io((t - 4.6) / 1.4)); this.eye.y -= 5.5 * w; this.look.x += 0.5 * w * (1 - io((t - 3) / 1)); this.eye.x += 0.5 * w * (1 - io((t - 3) / 1)) }
     const up = io((t - 5.15) / 2.1), off = 1 - io((t - 6.2) / 0.7)
     this.sky({ el: 9 + 24 * up, sun: 4.7 * io((t - 5.1) / 0.9) * (0.55 + 0.45 * up), amb: 0.001 + 0.15 * io((t - 0.35) / 1.6) + 0.3 * up, tint: 0 })
     this.lights((40 + 150 * io((t - 1) / 0.7)) * on * off, (14 * off + 1) * on, (0.8 + 7 * cl(-ac / 4)) * on * (1 - io((t - 6.6) / 0.6)))
+    // behind the fish tank the lamps light up the water
+    this.fill.intensity = 34 * Math.exp(-(((s - 14.4) / 2.2) ** 2)); this.fill.position.set(x + 1.2, y + 0.5, 1.5)
     const q = t - 6.05; this.frame.rotation.y = rad(q < 0 ? -7 : -7 * Math.exp(-q * 5.5) * Math.cos(q * 9))
     const f = cl((t - 6.3) / 1.3) * 13; this.feed(0.12 + 0.88 * (Math.floor(f) + io((f - Math.floor(f)) * 1.6)) / 13)
   }
@@ -441,6 +447,7 @@ export class Stage {
     this.eye.z += Math.sin(Math.PI * e) * 1.3; this.shift = lerp(a.shift, b.shift, e); this.up = lerp(a.tall?.lift ?? Math.abs(a.shift), b.tall?.lift ?? Math.abs(b.shift), e)
     const m = (k: keyof Mood) => lerp(a.mood[k], b.mood[k], e)
     this.sky({ el: m('el'), sun: m('sun'), amb: m('amb'), tint: 0 })
+    this.fill.intensity = 0
     const nx = this.pos > ORDER.length - 1.5 ? 1 : 0; this.night += (nx - this.night) * (1 - Math.exp(-dt * 2.6)); if (Math.abs(nx - this.night) < 0.002) this.night = nx
     const L = ROUTE[ROUTE.length - 1]
     if (nx || this.pos > ORDER.length - 1.7) {

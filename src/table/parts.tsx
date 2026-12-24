@@ -25,5 +25,6 @@ export const About = () => (
     <h2>Is yours next?</h2>
     <p>I'm Fisal, a React and full stack developer at ADX Media in Bengaluru. I build pages for businesses that run ads, and apps of my own.</p>
     <Ways />
+    <p className="t-credit">Car model by Eric Chadwick, Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, recoloured and simplified.</p>
   </div>
 )
