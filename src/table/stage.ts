@@ -141,7 +141,7 @@ export class Stage {
   private cone!: THREE.Mesh
   /** which page the stage is showing, and the drive between the two */
   private place: 'home' | 'work' = 'home'
-  private trip: { to: 'home' | 'work'; t: number; eye: THREE.Vector3; look: THREE.Vector3; shift: number; up: number; zoom: number; mood: Mood; swapped: boolean; from: number; back: number; start: number[]; done: () => void; swap: () => void } | null = null
+  private trip: { to: 'home' | 'work'; t: number; eye: THREE.Vector3; look: THREE.Vector3; shift: number; up: number; zoom: number; mood: Mood; swapped: boolean; from: number; back: number; start: number[]; done: () => void; swap: () => void; soon: (() => void) | null } | null = null
   private lane = 80
   private carPx = 90
   private down = 0
@@ -895,6 +895,7 @@ export class Stage {
     const wood = this.runway.material as THREE.MeshStandardMaterial
     if (out && R.t > 0.74 && this.place !== 'work') { this.place = 'work'; R.swap() }
     if (!out && R.t > 0.2 && this.place !== 'home') { this.place = 'home'; R.swap() }
+    if (R.t > 0.8 && R.soon) { R.soon(); R.soon = null } // nearly there: the bar may come back
     wood.opacity = out ? 1 - io((R.t - 0.76) / 0.22) : io(R.t / 0.17); this.gl.setClearAlpha(this.runway.visible && wood.opacity < 1 ? 0 : 1)
     const d = R.back * (1 - io(q / 0.4)) // if he had gone to light the receipt, he backs out first
     if (d > 0.01) this.drive(at(d, 1, TURN), at(d, 2, TURN), at(d, 3, TURN), at(d, 4, TURN), END[1] + d)
@@ -976,9 +977,9 @@ export class Stage {
   go(p: number) { this.want = p }
   /** straight to a stop, from wherever the camera is */
   /** drive to the page with all the work */
-  toWork(swap: () => void, done: () => void) { if (this.phase !== 'live') { this.pose(OPEN_END); this.finish() } this.down = 0; this.sy = this.spot(); this.syV = 0; this.onHover?.(null); this.hover = null; this.trip = { to: 'work', t: 0, eye: this.eye.clone(), look: this.look.clone(), shift: this.shift, up: this.up, zoom: this.zoom, mood: this.mood, swapped: false, from: 0, back: this.lay === TALL ? 0 : io((this.night - 0.12) / 0.88) * this.lay.way.night[this.lay.way.night.length - 1][0], start: [this.car.position.x, this.car.position.y, this.car.rotation.z], swap, done }; this.night = 0; this.near = this.shown = -1; this.onAt?.(0, -1) }
+  toWork(swap: () => void, soon: () => void, done: () => void) { if (this.phase !== 'live') { this.pose(OPEN_END); this.finish() } this.down = 0; this.sy = this.spot(); this.syV = 0; this.onHover?.(null); this.hover = null; this.trip = { to: 'work', t: 0, eye: this.eye.clone(), look: this.look.clone(), shift: this.shift, up: this.up, zoom: this.zoom, mood: this.mood, swapped: false, from: 0, back: this.lay === TALL ? 0 : io((this.night - 0.12) / 0.88) * this.lay.way.night[this.lay.way.night.length - 1][0], start: [this.car.position.x, this.car.position.y, this.car.rotation.z], swap, soon, done }; this.night = 0; this.near = this.shown = -1; this.onAt?.(0, -1) }
   /** and home again, to any stop */
-  toHome(p: number, swap: () => void, done: () => void) { this.narrow(false); this.phase = 'live'; this.runway.visible = true; this.near = this.shown = -1; this.trip = { to: 'home', t: 0, eye: this.eye.clone(), look: this.look.clone(), shift: 0, up: 0, zoom: 1, mood: this.mood, swapped: false, from: p, back: 0, start: [], swap, done } }
+  toHome(p: number, swap: () => void, soon: () => void, done: () => void) { this.narrow(false); this.phase = 'live'; this.runway.visible = true; this.near = this.shown = -1; this.trip = { to: 'home', t: 0, eye: this.eye.clone(), look: this.look.clone(), shift: 0, up: 0, zoom: 1, mood: this.mood, swapped: false, from: p, back: 0, start: [], swap, soon, done } }
   /** the visitor came straight to that page */
   startWork() { if (this.phase !== 'live') { this.pose(OPEN_END); this.finish() } this.phase = 'live'; this.place = 'work'; this.sy = this.spot(); this.props(false); this.runway.visible = false; this.narrow(true); this.last = performance.now(); if (!this.raf) this.raf = requestAnimationFrame(this.frameLoop) }
   /** the lane he drives in: its middle and his width, in pixels */
