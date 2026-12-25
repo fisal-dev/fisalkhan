@@ -4,7 +4,7 @@ import { CLIENT_WORK, OWN_WORK, type Project } from './data'
 import { About, Nav } from './parts'
 import AllWork from './AllWork'
 import { go, here, listen, type Page } from './nav'
-import { openUp, warm } from './open'
+import { full as sharp, openUp, warm } from './open'
 import type { Stage } from './stage'
 import { ORDER, ROAD, SPOT, type StopId } from './stops'
 
@@ -69,7 +69,7 @@ const Table = ({ page, onFail, again }: { page: Page; onFail: (worked: boolean) 
     const show = (near: number, up: number) => {
       now.current = up; setAt(near); setOn(up); if (ORDER[near] !== 'phone') setPaper(-1)
       const name = up > 0 && NAME[ORDER[up]]; if (name && !visited.current.includes(name)) { visited.current = [...visited.current, name]; st?.list(visited.current.includes('Shop billing') ? visited.current : [...visited.current, 'Shop billing']) }
-      if (up > 0) for (const p of ORDER[up] === 'phone' ? PAGES : [NAME[ORDER[up]] && find(NAME[ORDER[up]]!)]) if (p) warm(p.shot)
+      if (up > 0) for (const p of ORDER[up] === 'phone' ? PAGES : [NAME[ORDER[up]] && find(NAME[ORDER[up]]!)]) if (p) warm(sharp(p.shot))
     }
     const size = () => { st?.size(); measure(); scroll() }
     const skip = () => st?.skip()

@@ -86,7 +86,7 @@
 .t-client .t-sheet{border-radius:12px}.t-client .t-sheet>img:first-child{border-radius:7px}
 .t-client .t-paper b{font-size:clamp(16px,1.25vw,19px);margin-top:12px}
 .t-thing{position:absolute;pointer-events:none;height:auto;filter:drop-shadow(10px 12px 9px rgb(24 10 2/.5));transition:transform .5s var(--ease)}
-.t-car{width:44%;right:-7%;bottom:-13%}.t-bob{width:19%;right:-5%;bottom:-9%}.t-tyre{width:48.6%;right:-.5%;bottom:-5.1%}.t-coins{width:34%;right:-5%;bottom:-9%}.t-receipt{width:24%;right:-3%;bottom:-12%}.t-tank{width:34%;right:-6%;bottom:-11%}
+.t-car{width:44%;right:-7%;bottom:-13%}.t-bob{width:19%;right:-5%;bottom:-9%}.t-tyre{width:49.4%;right:-1%;bottom:-5.8%}.t-coins{width:34%;right:-5%;bottom:-9%}.t-receipt{width:24%;right:-3%;bottom:-12%}.t-tank{width:34%;right:-6%;bottom:-11%}
 .t-work .t-about{margin-top:clamp(80px,9vw,140px)}
 
 .t-plain{background:#d9d0c0;min-height:100vh}

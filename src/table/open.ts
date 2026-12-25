@@ -7,12 +7,15 @@ export const warm = (src: string) => {
   const im = new Image(); seen.set(src, im); im.src = src; im.decode().then(() => { im.dataset.ok = '1' }, () => seen.delete(src))
 }
 
+/** the copy of a project's picture that is sharp when it fills this screen */
+export const full = (shot: string) => (Math.max(innerWidth, innerHeight * 1.6) * devicePixelRatio > 1700 ? shot.replace('.webp', '-2400.webp') : shot)
+
 type From = { x: number; y: number; w: number }
 let busy = false
 /** the page comes towards you and fills the screen, then the site opens in its own tab */
 export const openUp = (e: MouseEvent<HTMLAnchorElement>, src: string, from: From | null | undefined, soft = false, near?: HTMLImageElement) => {
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const big = seen.get(src), im = big?.dataset.ok ? big : near?.complete && near.naturalWidth ? near : null
+  const big = seen.get(full(src)), im = big?.dataset.ok ? big : near?.complete && near.naturalWidth ? near : null
   if (busy) { e.preventDefault(); return }
   if (!from || !im) return // not here yet: the link just opens
   e.preventDefault(); busy = true
