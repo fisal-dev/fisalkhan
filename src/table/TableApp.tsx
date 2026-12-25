@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { here, listen, type Page } from './nav'
 import AllWork from './AllWork'
 import Plain from './Plain'
@@ -17,17 +17,21 @@ const can3d = () => {
 const TableApp = () => {
   const [page, setPage] = useState<Page>(here), [live, setLive] = useState(can3d)
   const fail = useCallback(() => setLive(false), [])
+  // with 3D on, the table looks after its own scrolling and drives between the two pages
+  const scrolls = useRef(!live)
+  useEffect(() => { scrolls.current = !live }, [live])
   useEffect(() => {
+    history.scrollRestoration = 'manual'
     const sync = () => {
-      const p = here(); setPage(p)
+      const p = here(); setPage(p); if (!scrolls.current) return
       if (location.hash === '#about') requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('about')?.scrollIntoView({ block: 'center' })))
       else scrollTo(0, 0)
     }
     const off = listen(sync); addEventListener('popstate', sync)
     return () => { off(); removeEventListener('popstate', sync) }
   }, [])
-  useEffect(() => { document.title = HEAD[page][0]; document.body.style.background = page === '/work' ? '#6b4428' : live ? '#000' : '#d9d0c0'; document.querySelector('link[rel=canonical]')?.setAttribute('href', HEAD[page][1]) }, [page, live])
-  if (page === '/work') return <AllWork />
-  return live ? <Table onFail={fail} /> : <Plain />
+  useEffect(() => { document.title = HEAD[page][0]; document.body.style.background = page === '/work' ? '#6b4428' : '#d9d0c0'; document.querySelector('link[rel=canonical]')?.setAttribute('href', HEAD[page][1]) }, [page, live])
+  if (live) return <Table page={page} onFail={fail} />
+  return page === '/work' ? <AllWork /> : <Plain />
 }
 export default TableApp

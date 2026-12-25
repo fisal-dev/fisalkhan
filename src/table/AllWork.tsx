@@ -18,9 +18,9 @@ const Paper = ({ p, i, thing }: { p: Project; i: number; thing?: string }) => (
 )
 
 /** the whole table from above: everything, one tap each, no show to sit through */
-const AllWork = () => (
-  <div className="t-work">
-    <Nav work light />
+const AllWork = ({ lane = false }: { lane?: boolean }) => (
+  <div className={`t-work${lane ? ' has-lane' : ''}`}>
+    {!lane && <Nav work light />}
     <main>
       <h1>All my work</h1>
       <ul className="t-own">{own.map((p, i) => <Paper key={p.name} p={p} i={i} thing={THING[p.name]} />)}</ul>

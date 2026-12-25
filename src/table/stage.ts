@@ -1,13 +1,14 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import ROUTE from './route.json'
+import ROADS from './route.json'
 import { ORDER, type StopId } from './stops'
 
 /* The table, live. Units and axes match the Blender scene it was modelled in: x right, y away from you, z up, 1 unit = 10 cm.
    `root` turns that into three's y-up world, so every number below can be read straight off the Blender file. */
 
 type V3 = [number, number, number]
+const ROUTE = ROADS.ride, TURN = ROADS.night
 type Mood = { el: number; sun: number; amb: number; tint: number }
 type Stop = { from: V3; at: V3; shift: number; zoom?: number; tall?: { from: V3; at: V3; lift?: number }; mood: Mood }
 
@@ -23,50 +24,70 @@ const lerp = THREE.MathUtils.lerp
 // one day at the table: every stop has its own sun
 const DAY: Mood = { el: 33, sun: 4.7, amb: 0.45, tint: 0 }
 export const STOPS: Record<StopId, Stop> = {
-  home: { from: [0, -20.3, 8.5], at: [0, 0.1, 1.25], shift: 0, tall: { from: [0.75, -17.6, 11.6], at: [0.75, 0.9, 1.35] }, mood: DAY },
-  car: { from: [-3.2, -9.6, 2.5], at: [0.55, -2.3, 0.5], shift: 1, tall: { from: [-5.6, -14.2, 4.9], at: [0.6, -2.3, 0.45] }, mood: { ...DAY, el: 36 } },
-  frame: { from: [2.2, -3.6, 3.55], at: [2.75, 7.7, 3.3], shift: 1, zoom: 0.8, tall: { from: [2.3, -1.9, 5.0], at: [2.5, 7.7, 0.75] }, mood: { ...DAY, el: 35 } },
-  tyre: { from: [0.5, -7.4, 2.5], at: [-1.0, 0.95, 1.05], shift: 1, tall: { from: [0.3, -10.2, 3.4], at: [-1.0, 0.95, 1.0] }, mood: { ...DAY, el: 34 } },
-  tank: { from: [4.5, -6.6, 2.7], at: [2.0, 1.5, 0.95], shift: 1, tall: { from: [5.4, -12.4, 5.2], at: [1.95, 1.5, 0.95] }, mood: { ...DAY, el: 33 } },
-  coins: { from: [-2.3, -5.0, 2.7], at: [-1.2, -0.95, 0.15], shift: 1, tall: { from: [-2.2, -6.6, 3.9], at: [-1.2, -0.95, 0.1] }, mood: { el: 31, sun: 4.6, amb: 0.42, tint: 0.25 } },
-  printer: { from: [2.9, -10.2, 3.3], at: [5.6, -2.4, 1.42], shift: 1, tall: { from: [2.6, -13.4, 4.6], at: [5.6, -2.4, 1.42] }, mood: { el: 28, sun: 4.5, amb: 0.38, tint: 0.5 } },
-  papers: { from: [-4.7, -7.6, 12.2], at: [-5.3, 0.45, 0], shift: -1.15, tall: { from: [-5.2, -8.6, 15.5], at: [-5.5, 0.5, 0] }, mood: { el: 25, sun: 4.4, amb: 0.36, tint: 0.75 } },
-  night: { from: [2.3, -11.2, 3.3], at: [5.2, -2.4, 1.5], shift: 0.9, tall: { from: [2.6, -13.4, 4.4], at: [5.0, -2.4, 1.35], lift: -1.5 }, mood: { el: 9, sun: 0, amb: 0.17, tint: 2 } },
+  home: { from: [0, -20.3, 8.5], at: [0, 0.1, 1.25], shift: 0, tall: { from: [0.75, -17.6, 11.6], at: [0.75, 0.9, 1.85] }, mood: DAY },
+  // from here on it is one slow walk along the table, left to right
+  phone: { from: [-4.7, -7.0, 2.5], at: [-5.3, -0.2, 1.22], shift: 1, tall: { from: [-4.7, -9.8, 3.1], at: [-5.3, -0.2, 1.2] }, mood: { ...DAY, el: 36 } },
+  coins: { from: [-2.4, -5.9, 2.9], at: [-1.5, -1.05, 0.15], shift: 1, tall: { from: [-2.4, -7.6, 4.0], at: [-1.5, -1.05, 0.1] }, mood: { ...DAY, el: 35 } },
+  tyre: { from: [-0.1, -5.9, 2.7], at: [-1.02, 2.75, 1.05], shift: 1, tall: { from: [0.1, -8.6, 3.6], at: [-1.02, 2.75, 1.0] }, mood: { ...DAY, el: 34 } },
+  tank: { from: [2.2, -5.7, 3.0], at: [2.0, 3.05, 0.95], shift: 1, tall: { from: [3.3, -10.6, 5.0], at: [1.95, 3.05, 0.95] }, mood: { ...DAY, el: 33 } },
+  frame: { from: [3.3, -4.6, 3.5], at: [2.75, 7.7, 3.3], shift: 1, zoom: 0.76, tall: { from: [2.9, -1.6, 4.9], at: [2.5, 7.7, 1.35] }, mood: { ...DAY, el: 32 } },
+  car: { from: [4.6, -9.0, 2.7], at: [1.15, -1.5, 0.5], shift: 1, tall: { from: [5.0, -12.4, 4.8], at: [1.05, -1.5, 0.45] }, mood: { el: 30, sun: 4.6, amb: 0.42, tint: 0.25 } },
+  printer: { from: [4.7, -10.6, 3.2], at: [5.6, -2.4, 1.42], shift: 1, tall: { from: [4.4, -13.6, 4.6], at: [5.6, -2.4, 1.42] }, mood: { el: 26, sun: 4.5, amb: 0.38, tint: 0.5 } },
+  night: { from: [4.4, -11.4, 3.3], at: [5.2, -2.4, 1.5], shift: 0.9, tall: { from: [4.0, -13.6, 4.4], at: [5.0, -2.4, 1.35], lift: -1.5 }, mood: { el: 9, sun: 0, amb: 0.17, tint: 2 } },
 }
 
-const PAPERS = [['adx', -5.62, 3.6, 4, 0], ['pride', -5.58, 1.75, -5, 0.02], ['menovidhya', -5.62, -0.2, 3, 0.05], ['gowtham', -5.58, -2.3, -3, 0.13]] as const
+/** the client pages on the phone, as tall strips three screens long */
+const PAGES = ['gowtham', 'pride', 'menovidhya', 'adx']
 
-const OPEN_END = 9.4
+const OPEN_END = 8.8
 /* when things happen in the opening, in seconds */
-const GO = 0.9, HALT = 7.1, OUT = 6.4
+const GO = 0.9, HALT = 6.3, OUT = 5.9
 
-const END = ROUTE[ROUTE.length - 1]
+const END = [0, ROUTE[ROUTE.length - 1][0], ...ROUTE[ROUTE.length - 1].slice(1)] // [ , length, x, y, heading, turn]
 /** the car's place after s units of road: x, y, heading, how hard it turns */
-const at = (s: number, col: number) => {
-  let a = 0, b = ROUTE.length - 1
-  if (s <= 0) return ROUTE[0][col]
-  if (s >= END[1]) return END[col]
-  while (b - a > 1) { const m = (a + b) >> 1; if (ROUTE[m][1] <= s) a = m; else b = m }
-  return lerp(ROUTE[a][col], ROUTE[b][col], (s - ROUTE[a][1]) / (ROUTE[b][1] - ROUTE[a][1]))
+const at = (s: number, col: number, R = ROUTE) => {
+  let a = 0, b = R.length - 1
+  if (s <= 0) return R[0][col]
+  if (s >= R[b][0]) return R[b][col]
+  while (b - a > 1) { const m = (a + b) >> 1; if (R[m][0] <= s) a = m; else b = m }
+  return lerp(R[a][col], R[b][col], (s - R[a][0]) / (R[b][0] - R[a][0]))
 }
 /** how far he has driven by time t: pull away, cruise, brake */
 const UP = 1.1, DOWN = 1.7, CRUISE = END[1] / (HALT - GO - (UP + DOWN) / 2)
 const ramp = (x: number) => { x = cl(x); return x * x * x - (x * x * x * x) / 2 }
 const driven = (t: number) => { const u = t - GO; return CRUISE * (UP * ramp(u / UP) + Math.max(0, Math.min(HALT - GO - DOWN, u) - UP) + DOWN * (0.5 - ramp(cl((HALT - GO - u) / DOWN)))) }
-/** a point on his road, carried on in a straight line past both ends */
-const road = (s: number): [number, number] => {
-  if (s < 2.4) return [at(2.4, 2) + 2.4 - s, at(2.4, 3)]
-  const o = Math.max(0, s - END[1]); return [at(s, 2) + Math.sin(END[4]) * o, at(s, 3) - Math.cos(END[4]) * o]
+/** a curve through points at given times, at rest at both ends, with no kink in speed or turn anywhere */
+const flight = (T: number[], P: number[][]) => {
+  const n = T.length, dims = P[0].length, M: number[][] = []
+  for (let o = 0; o < dims; o++) {
+    const a: number[] = [], b: number[] = [], c: number[] = [], d: number[] = []
+    for (let i = 0; i < n; i++) {
+      const h0 = i ? T[i] - T[i - 1] : 0, h1 = i < n - 1 ? T[i + 1] - T[i] : 0
+      a[i] = h0; b[i] = 2 * (h0 + h1); c[i] = h1
+      d[i] = 6 * ((h1 ? (P[i + 1][o] - P[i][o]) / h1 : 0) - (h0 ? (P[i][o] - P[i - 1][o]) / h0 : 0))
+    }
+    for (let i = 1; i < n; i++) { const w = a[i] / b[i - 1]; b[i] -= w * c[i - 1]; d[i] -= w * d[i - 1] }
+    const m: number[] = []; for (let i = n - 1; i >= 0; i--) m[i] = (d[i] - (i < n - 1 ? c[i] * m[i + 1] : 0)) / b[i]
+    M.push(m)
+  }
+  return (t: number, o: number) => {
+    t = Math.max(T[0], Math.min(T[n - 1], t)); let i = 0; while (i < n - 2 && t > T[i + 1]) i++
+    const h = T[i + 1] - T[i], u = (T[i + 1] - t) / h, v = 1 - u, m = M[o]
+    return u * P[i][o] + v * P[i + 1][o] + (((u * u * u - u) * m[i] + (v * v * v - v) * m[i + 1]) * h * h) / 6
+  }
 }
-const soft = (s: number, w: number): [number, number] => { let x = 0, y = 0; for (let i = -3; i <= 3; i++) { const p = road(s + (i * w) / 3); x += p[0] / 7; y += p[1] / 7 } return [x, y] }
-
-/* after dark he turns round in three moves to face the printer: back, then forward */
-const TURN = (() => {
-  const out: number[][] = []; let x = END[2], y = END[3], a = END[4]
-  const leg = (len: number, to: number, dir: number) => { const n = 60, a0 = a; for (let i = 0; i < n; i++) { const da = to * (io((i + 1) / n) - io(i / n)); a += da; x += (Math.sin(a) * len * dir) / n; y -= (Math.cos(a) * len * dir) / n; out.push([x, y, a, (da * n) / len * dir, dir]) } return a - a0 }
-  out.push([x, y, a, 0, -1]); leg(1.45, rad(43), -1); leg(2.35, rad(91) - (a + Math.PI * 2), 1)
-  return out
-})()
+/* the opening shot: he does the turning, the camera only drifts along behind and always looks towards the wall */
+const shot = (tall: boolean) => {
+  const H = (tall && STOPS.home.tall) || STOPS.home, k = tall ? 1 : 0
+  return flight([GO - 0.3, 3.35, 4.3, 5.2, 6.25, OPEN_END], [
+    [0.3, -7.0 - 2.2 * k, 0.8 + 0.5 * k, 0.3, -0.8, 0.55],
+    [-0.8 - 1.0 * k, -6.7 - 3.3 * k, 1.9 + 1.1 * k, -2.0 + 0.1 * k, 2.4, 1.95 - 0.2 * k],
+    [-0.95 - 0.5 * k, -5.8 - 3.0 * k, 2.05 + 0.8 * k, -0.9, 2.2, 1.35],
+    [-0.6 - 0.4 * k, -5.9 - 2.4 * k, 2.1 + 1.0 * k, 0.55, 1.4, 0.95],
+    [0.1, -8.2 - 2.4 * k, 2.6 + 1.4 * k, 0.95, -0.2, 0.75],
+    [...H.from, ...H.at],
+  ])
+}
 
 /** a smooth line through the stops, still moving as it passes each one */
 const through = (P: number[][], p: number, k: number, o: number) => {
@@ -80,7 +101,7 @@ export class Stage {
   private gl: THREE.WebGLRenderer
   private scene = new THREE.Scene()
   private root = new THREE.Group()
-  private cam = new THREE.PerspectiveCamera(27, 1, 0.5, 120)
+  private cam = new THREE.PerspectiveCamera(27, 1, 0.5, 160)
   private sun = new THREE.DirectionalLight(0xffffff, 0)
   private amb = new THREE.AmbientLight(0xffffff, 0)
   private beam = new THREE.SpotLight(0xffe9c4, 0, 0, rad(36), 0.8, 2)
@@ -92,7 +113,25 @@ export class Stage {
   private brakes: THREE.MeshStandardMaterial[] = []
   private frame = new THREE.Group()
   private fish: { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion }[] = []
-  private papers: { g: THREE.Group; home: THREE.Matrix4; up: number }[] = []
+  private screen: THREE.Mesh[] = []
+  private strips: (THREE.Texture | null)[] = []
+  private page = 0
+  private held = -1
+  private lit = 1
+  private clock = 0
+  private runway!: THREE.Mesh
+  private cone!: THREE.Mesh
+  /** which page the stage is showing, and the drive between the two */
+  private place: 'home' | 'work' = 'home'
+  private trip: { to: 'home' | 'work'; t: number; eye: THREE.Vector3; look: THREE.Vector3; shift: number; up: number; zoom: number; mood: Mood; swapped: boolean; from: number; back: number; done: () => void; swap: () => void } | null = null
+  private lane = 80
+  private carPx = 90
+  private down = 0
+  private sy = 0.3
+  private syV = 0
+  private rolled = 0
+  private seen = 0
+  private film: { tall: boolean; at: (t: number, o: number) => number } | null = null
   private receipt!: THREE.Mesh
   private receiptTex!: THREE.CanvasTexture
   private title: THREE.Mesh | null = null
@@ -118,7 +157,6 @@ export class Stage {
   private dim = 1
   private fed = -1
   private night = 0
-  private lifted = -1
   private hover: { id: StopId; i?: number } | null = null
   private eye = new THREE.Vector3()
   private look = new THREE.Vector3()
@@ -128,6 +166,7 @@ export class Stage {
   private H = 1
   private fonts = false
   private hidden = false
+  private gone = false
   onOpened: (() => void) | null = null
   /** nearest stop, and the one whose card is up (-1 while travelling) */
   onAt: ((near: number, shown: number) => void) | null = null
@@ -138,12 +177,12 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
     const small = innerWidth < 700
-    this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+    this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
     this.ratio = Math.min(devicePixelRatio, small ? 1.75 : 2); this.gl.setPixelRatio(this.ratio)
     this.gl.toneMapping = THREE.NeutralToneMapping
     this.gl.shadowMap.enabled = true
     this.gl.shadowMap.type = THREE.PCFShadowMap
-    this.scene.background = new THREE.Color(0x000000)
+    this.gl.setClearColor(0x000000, 1)
     this.root.rotation.x = -Math.PI / 2
     this.scene.add(this.root, this.amb)
     this.root.add(this.fill, this.sun, this.sun.target, this.beam, this.beam.target)
@@ -175,17 +214,16 @@ export class Stage {
     const pic = async (src: string, srgb = true) => { const t = await tex.loadAsync(src); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t }
     const G = async (n: string) => { const g = new THREE.Group(); const m = (await gltf.loadAsync(A + n + '.glb')).scene; m.rotation.x = Math.PI / 2; g.add(m); return g }
     const fonts = Promise.all([document.fonts.load('80px Gloock'), document.fonts.load('600 20px Hanken')]).catch(() => {}).then(() => { this.fonts = true })
-    const [wood, aoT, aoW, aoC, car, tyre, tank, fish, printer, gold, silver, wonk, ...papers] = await Promise.all([
+    const [wood, aoT, aoW, aoC, car, tyre, tank, fish, printer, gold, silver, wonk, strip] = await Promise.all([
       pic(A + 'wood.webp'), pic(A + 'ao-table.webp', false), pic(A + 'ao-wall.webp', false), pic(A + 'ao-car.webp', false),
-      G('car'), G('tyre'), G('tank'), G('fish'), G('printer'), G('coin-gold'), G('coin-silver'), pic('/assets/work/wonkproof.webp'), ...PAPERS.map((p) => pic(`/assets/work/${p[0]}.webp`)),
+      G('car'), G('tyre'), G('tank'), G('fish'), G('printer'), G('coin-gold'), G('coin-silver'), pic('/assets/work/wonkproof.webp'), pic(A + `phone-${PAGES[0]}.webp`),
     ])
     await fonts
     this.table(wood, aoT, aoW)
     this.placeCar(car, aoC)
     this.dress(tyre, { rubber: ['#141518', 0.62, 0], letter: ['#ffffff', 0.6, 0], alloy: ['#dfe2e5', 0.24, 1], yel: ['#d99a2b', 0.5, 0], dark: ['#141518', 0.6, 0], dksteel: ['#5c6066', 0.3, 1] })
-    tyre.position.set(-1.02, 0.95, 1.15)
     tyre.matrixAutoUpdate = false
-    tyre.matrix.makeTranslation(-1.02, 0.95, 1.15).multiply(new THREE.Matrix4().makeRotationZ(rad(20))).multiply(new THREE.Matrix4().makeRotationX(rad(-95))).multiply(new THREE.Matrix4().makeRotationZ(Math.PI))
+    tyre.matrix.makeTranslation(-1.02, 2.75, 1.15).multiply(new THREE.Matrix4().makeRotationZ(rad(20))).multiply(new THREE.Matrix4().makeRotationX(rad(-95))).multiply(new THREE.Matrix4().makeRotationZ(Math.PI))
     this.placeTank(tank, fish)
     this.dress(printer, { pbody: ['#1b1d21', 0.38, 0], pslot: ['#07080a', 0.6, 0], pgreen: ['#28d070', 0.3, 0], yel: ['#d99a2b', 0.5, 0] })
     printer.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.name === 'pgreen') { m.emissive.set('#28d070'); m.emissiveIntensity = 3 } })
@@ -193,19 +231,19 @@ export class Stage {
     this.makeReceipt(printer)
     this.coins(gold, silver)
     this.root.add(tyre, tank, printer)
-    papers.forEach((t, i) => this.paper(t, i))
+    this.phone(strip, wood)
     this.hang(wonk, wood)
     this.window()
     const hit = (id: StopId, at: V3, size: V3, i?: number) => { const b = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ visible: false })); b.position.set(...at); this.root.add(b); this.hits.push({ id, box: b, i }) }
-    hit('car', [0.7, -2.35, 0.5], [2.9, 2.9, 1.1]); hit('tyre', [-1.02, 0.95, 1.15], [2.3, 1.3, 2.3]); hit('tank', [1.95, 1.55, 1.15], [3.4, 1.9, 2.3])
-    hit('frame', [2.75, WALL - 0.1, 3.35], [3.5, 0.3, 2.4]); hit('coins', [-1.2, -0.95, 0.2], [1.5, 1.1, 0.5]); hit('printer', [5.65, -2.35, 1.3], [1.6, 1.6, 2.8])
-    PAPERS.forEach((p, i) => hit('papers', [p[1], p[2], 0.05], [2.1, 1.4, 0.15], i))
+    hit('car', [END[2], END[3], 0.5], [2.4, 3.1, 1.1]); hit('tyre', [-1.02, 2.75, 1.15], [2.3, 1.3, 2.3]); hit('tank', [1.95, 3.05, 1.15], [3.4, 1.9, 2.3])
+    hit('frame', [2.75, WALL - 0.1, 3.35], [3.5, 0.3, 2.4]); hit('coins', [-1.5, -1.1, 0.2], [1.5, 1.1, 0.5]); hit('printer', [5.65, -2.35, 1.3], [1.6, 1.6, 2.8]); hit('phone', [-5.35, -0.2, 1.25], [1.3, 0.9, 2.5])
     this.gl.shadowMap.needsUpdate = true
     this.size()
     // compile everything now, so the first turn of the car does not stutter
 // and draw it once from the car, the edge and the front, so nothing is sent to the graphics card mid-ride
     this.pose(4.6); this.lens(); await this.gl.compileAsync(this.scene, this.cam)
-    for (const t of [4.6, 5.6, 7.4, 8.2, OPEN_END]) { this.beam.shadow.needsUpdate = this.sun.shadow.needsUpdate = true; this.pose(t); this.lens(); this.gl.render(this.scene, this.cam); await new Promise((r) => setTimeout(r)) }
+    this.runway.visible = this.cone.visible = true; this.gl.render(this.scene, this.cam); this.runway.visible = this.cone.visible = false
+    for (const t of [1.5, 3.4, 4.6, 6.4, 7.6, OPEN_END]) { this.beam.shadow.needsUpdate = this.sun.shadow.needsUpdate = true; this.pose(t); this.lens(); this.gl.render(this.scene, this.cam); await new Promise((r) => setTimeout(r)) }
   }
 
   private mat(c: string, rough: number, metal = 0, more: THREE.MeshStandardMaterialParameters = {}) { return new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, envMapIntensity: 1, ...more }) }
@@ -244,6 +282,11 @@ export class Stage {
     const side = this.mat('#d3cec5', 0.9, 0, { envMapIntensity: 0.25, side: THREE.DoubleSide })
     for (const x of [-26, 26]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), side); w.rotation.set(Math.PI / 2, Math.PI / 2, 0); w.position.set(x, WALL - 30, zc); this.root.add(w) }
     const far = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), side); far.rotation.x = Math.PI / 2; far.position.set(0, -36, zc); this.root.add(far)
+    // the long table for all the work: the same wood carried on, seen only from straight above
+    const run = this.mat('#ffffff', 0.44, 0, { map: (() => { const t = wood.clone(); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.needsUpdate = true; return t })(), envMapIntensity: 0.55, transparent: true })
+    const rg = new THREE.PlaneGeometry(130, 130), rp = rg.attributes.position, ru = rg.attributes.uv as THREE.BufferAttribute
+    for (let i = 0; i < rp.count; i++) ru.setXY(i, (rp.getX(i) + BW) / (2 * BW), (rp.getY(i) - FRONT) / BL)
+    this.runway = new THREE.Mesh(rg, run); this.runway.receiveShadow = true; this.runway.visible = false; this.root.add(this.runway)
     this.root.add(slab, ...parts, wall, floor)
   }
 
@@ -269,7 +312,14 @@ export class Stage {
       else if (n === 'Brake') q.material = this.mat('#d99a2b', 0.5)
     })
     // its own soft shade, which travels with it
-    const shade = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ map: ao, blending: THREE.MultiplyBlending, transparent: true, premultipliedAlpha: true, depthWrite: false, toneMapped: false })); shade.position.z = 0.006; shade.renderOrder = 1
+    const sc = document.createElement('canvas'), im = ao.image as HTMLImageElement; sc.width = im.width; sc.height = im.height; const sx = sc.getContext('2d')!; sx.drawImage(im, 0, 0)
+    const px = sx.getImageData(0, 0, sc.width, sc.height); for (let i = 0; i < px.data.length; i += 4) { const v = 255 - px.data[i]; px.data[i] = px.data[i + 1] = px.data[i + 2] = v; px.data[i + 3] = 255 } sx.putImageData(px, 0, 0)
+    const shade = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false, toneMapped: false })); shade.position.z = 0.006; shade.renderOrder = 1
+    // light on the wood ahead of him, for the long table
+    const lc = document.createElement('canvas'); lc.width = 96; lc.height = 160; const lx = lc.getContext('2d')!, li = lx.createImageData(96, 160)
+    for (let j = 0; j < 160; j++) for (let i = 0; i < 96; i++) { const d = j / 159, w = 0.16 + 0.3 * d, u = (i / 95 - 0.5) / w, a = Math.exp(-u * u * 2.6) * (1 - d) ** 1.5 * Math.min(1, j / 5) * Math.min(1, i / 6, (95 - i) / 6), k = (j * 96 + i) * 4; li.data[k] = 255; li.data[k + 1] = 222; li.data[k + 2] = 165; li.data[k + 3] = 235 * a } lx.putImageData(li, 0, 0)
+    this.cone = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 5.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(lc), transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); this.cone.position.set(0, -4.1, 0.03); this.cone.visible = false; this.cone.renderOrder = 1
+    this.car.add(this.cone)
     this.car.add(body, shade)
     const cv = document.createElement('canvas'); cv.width = cv.height = 128
     const x = cv.getContext('2d')!, r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,236,205,1)'); r.addColorStop(0.12, 'rgba(255,214,150,.55)'); r.addColorStop(0.4, 'rgba(255,180,90,.12)'); r.addColorStop(1, 'rgba(255,160,60,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128)
@@ -297,31 +347,59 @@ export class Stage {
       m.material = n === 'fishskin' ? skin : this.mat(n === 'eyeb' ? '#050505' : '#e9e2cf', 0.1)
     })
     for (const x of [-1, 1]) for (const y of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 2.14), this.mat('#17181b', 0.4)); e.position.set(x * 1.64, y * 0.868, 1.15); e.castShadow = true; tank.add(e) }
-    tank.add(fish); tank.position.set(1.95, 1.55, 0.012); tank.rotation.z = rad(-4)
+    tank.add(fish); tank.position.set(1.95, 3.05, 0.012); tank.rotation.z = rad(-4)
   }
 
   private coins(gold: THREE.Group, silver: THREE.Group) {
     const set: Record<string, [string, number, number]> = { gold: ['#d99a2b', 0.26, 1], silver: ['#d7dade', 0.25, 1], coinink: ['#141518', 0.4, 0] }
     this.dress(gold, set); this.dress(silver, set)
-    const put = (g: THREE.Group, x: number, y: number, z: number, r: number, s = 1) => { const c = g.clone(); c.position.set(-1.2 + (x - 3.6) * 0.78, -0.95 + (y + 2.9) * 0.78, z * 0.78); c.rotation.z = r; c.scale.setScalar(0.78 * s); this.root.add(c) }
+    const put = (g: THREE.Group, x: number, y: number, z: number, r: number, s = 1) => { const c = g.clone(); c.position.set(-1.5 + (x - 3.6) * 0.78, -1.1 + (y + 2.9) * 0.78, z * 0.78); c.rotation.z = r; c.scale.setScalar(0.78 * s); this.root.add(c) }
     for (let i = 0; i < 6; i++) put(i % 2 === 0 || i === 5 ? gold : silver, 3.35 + Math.sin(i * 9) * 0.02, -2.9 + Math.cos(i * 7) * 0.02, 0.035 + i * 0.066, i === 5 ? 0.12 : i)
     for (let i = 0; i < 3; i++) put(i === 1 ? gold : silver, 4.03, -2.68, 0.035 + i * 0.066, i === 2 ? -0.2 : i)
     put(gold, 3.77, -3.32, 0.035, 0.25); put(silver, 2.83, -3.02, 0.035, -0.15, 0.87)
   }
 
-  private paper(t: THREE.Texture, i: number) {
-    const [, x, y, a, curl] = PAPERS[i], g = new THREE.Group(), w = 3, h = 1.875, b = 0.13
-    const sheet = (sw: number, sh: number, m: THREE.Material, z: number) => {
-      const s = new THREE.PlaneGeometry(sw, sh, 20, 10), p = s.attributes.position
-      for (let k = 0; k < p.count; k++) { const u = p.getX(k) / sw + 0.5, q = p.getY(k) / sh + 0.5, d = Math.max(0, u * 0.7 + (1 - q) * 0.6 - 0.72); p.setZ(k, z + curl * d * d * 5) }
-      s.computeVertexNormals(); const o = new THREE.Mesh(s, m); o.receiveShadow = true; return o
+  /* a phone on an oak block, showing the client pages the way people really open them */
+  private phone(first: THREE.Texture, wood: THREE.Texture) {
+    const W = 1.06, H = 2.2, D = 0.085, g = new THREE.Group(), lean = new THREE.Group()
+    const slab = (w: number, h: number, q: number) => { const o = new THREE.Shape(), x = w / 2, y = h / 2; o.moveTo(-x + q, -y); o.lineTo(x - q, -y); o.absarc(x - q, -y + q, q, -Math.PI / 2, 0, false); o.lineTo(x, y - q); o.absarc(x - q, y - q, q, 0, Math.PI / 2, false); o.lineTo(-x + q, y); o.absarc(-x + q, y - q, q, Math.PI / 2, Math.PI, false); o.lineTo(-x, -y + q); o.absarc(-x + q, -y + q, q, Math.PI, Math.PI * 1.5, false); return o }
+    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(slab(W, H, 0.15), { depth: D, bevelEnabled: true, bevelSize: 0.014, bevelThickness: 0.014, bevelSegments: 3, curveSegments: 14 }), this.mat('#26282c', 0.32, 0.85)); body.castShadow = body.receiveShadow = true
+    const face = new THREE.Mesh(new THREE.ShapeGeometry(slab(W - 0.01, H - 0.01, 0.146), 14), this.mat('#050506', 0.12)); face.position.z = D + 0.0155
+    lean.add(body, face)
+    const w = W - 0.075, h = H - 0.075
+    for (let i = 0; i < 2; i++) {
+      const q = new THREE.ShapeGeometry(slab(w, h, 0.115), 14), a = q.attributes.position, uv = q.attributes.uv as THREE.BufferAttribute
+      for (let k = 0; k < a.count; k++) uv.setXY(k, a.getX(k) / w + 0.5, a.getY(k) / h + 0.5)
+      const m = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, opacity: i ? 0 : 1 })); m.position.z = D + 0.018 + i * 0.002; m.renderOrder = 2 + i; this.screen.push(m); lean.add(m)
     }
-    const back = sheet(w + 2 * b, h + 2 * b, this.mat('#fbfaf6', 0.8, 0, { side: THREE.DoubleSide, envMapIntensity: 0.4 }), 0); back.castShadow = true
-    g.add(back, sheet(w, h, this.mat('#ffffff', 0.7, 0, { map: t, envMapIntensity: 0.4 }), 0.012))
-    g.matrixAutoUpdate = false
-    const home = new THREE.Matrix4().makeTranslation(x, y, 0.014).multiply(new THREE.Matrix4().makeRotationZ(rad(a))).multiply(new THREE.Matrix4().makeScale(0.6, 0.6, 0.6))
-    g.matrix.copy(home); this.papers.push({ g, home, up: 0 }); this.root.add(g)
+    const isle = new THREE.Mesh(new THREE.ShapeGeometry(slab(0.25, 0.066, 0.033), 10), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true })); isle.position.set(0, h / 2 - 0.075, D + 0.023); isle.renderOrder = 5; lean.add(isle)
+    lean.rotation.x = Math.PI / 2 - rad(11); lean.position.set(0, 0.02, 0.13 + H / 2)
+    const t = wood.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.18, 0.1); t.offset.set(0.3, 0.42); t.needsUpdate = true
+    const oak = this.mat('#ffdfae', 0.55, 0, { map: t, envMapIntensity: 0.6 }); oak.emissive.set('#5a3a1c'); oak.emissiveIntensity = 0.22
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.62, 0.2), oak), lip = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.11, 0.33), oak), rest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.13, 1.15), oak)
+    back.position.set(0, 0.02, 0.1); lip.position.set(0, -0.36, 0.165); rest.position.set(0, 0.2, 0.7); rest.rotation.x = -rad(11)
+    for (const m of [back, lip, rest]) { m.castShadow = m.receiveShadow = true; g.add(m) }
+    g.add(lean); g.position.set(-5.35, -0.2, 0.006); g.rotation.z = rad(10); this.root.add(g)
+    this.strips = PAGES.map(() => null); this.strips[0] = this.dressStrip(first); this.put(0, 0)
   }
+  private dressStrip(t: THREE.Texture) { t.repeat.set(1, 1 / 3); t.anisotropy = 8; return t }
+  private put(slot: number, i: number) { const m = this.screen[slot].material as THREE.MeshBasicMaterial; m.map = this.strips[i]; m.needsUpdate = true }
+  /* the other pages arrive once the table is up */
+  private async rest() {
+    const tex = new THREE.TextureLoader()
+    for (let i = 1; i < PAGES.length; i++) try { const t = await tex.loadAsync(A + `phone-${PAGES[i]}.webp`); if (this.gone) return; t.colorSpace = THREE.SRGBColorSpace; this.strips[i] = this.dressStrip(t); this.gl.initTexture(t) } catch { /* that page is skipped */ }
+  }
+  private thumb(dt: number) {
+    // read down the page, rest, then the next one
+    const T = 7; this.clock += dt
+    if (this.held < 0 && this.clock > T) { let n = (this.page + 1) % PAGES.length; while (!this.strips[n]) n = (n + 1) % PAGES.length; if (n !== this.page) this.turn(n); else this.clock = 0 }
+    const s = this.strips[this.page]!, q = this.held < 0 ? io((this.clock - 1.1) / (T - 2)) : 0.5 - 0.5 * Math.cos(Math.max(0, this.clock - 1.2) * 0.55)
+    s.offset.y = (2 / 3) * (1 - q)
+    const over = this.screen[1].material as THREE.MeshBasicMaterial
+    if (over.opacity > 0) { over.opacity = Math.max(0, over.opacity - dt * 2.6) }
+    this.screen[1].visible = over.opacity > 0; for (const m of this.screen) (m.material as THREE.MeshBasicMaterial).color.setScalar(0.02 + 0.95 * this.lit)
+  }
+  private turn(n: number) { if (n === this.page || !this.strips[n]) return; this.put(1, this.page); (this.screen[1].material as THREE.MeshBasicMaterial).opacity = 1; this.page = n; this.clock = 0; this.put(0, n) }
 
   private hang(t: THREE.Texture, wood: THREE.Texture) {
     const w = 3, h = 1.875, inner = new THREE.Group()
@@ -427,7 +505,8 @@ export class Stage {
     this.W = innerWidth; this.H = this.canvas.clientHeight || innerHeight
     this.gl.setSize(this.W, this.H, false); this.cam.aspect = this.W / this.H; this.cam.fov = this.fov(); this.cam.updateProjectionMatrix()
     // a phone has no room beside the headline, so the frame hangs below it
-    const T = this.tall(); this.frame.position.set(T ? 2.5 + Math.max(0, this.W / this.H - 0.5) * 3 : 2.75, WALL - 0.04, T ? 0.66 : 3.35); this.frame.scale.setScalar(T ? 0.6 : 1)
+    if (this.place === 'work') { this.gl.setClearAlpha(0) }
+    const T = this.tall(); this.frame.position.set(T ? 2.5 + Math.max(0, this.W / this.H - 0.5) * 3 : 2.75, WALL - 0.04, T ? 1.3 : 3.35); this.frame.scale.setScalar(T ? 0.55 : 1)
     const h = this.hits.find((q) => q.id === 'frame'); if (h) h.box.position.copy(this.frame.position)
     this.headline()
   }
@@ -459,37 +538,29 @@ export class Stage {
     this.car.matrixAutoUpdate = true; this.car.position.set(x, y, 0.012); this.car.rotation.set(0, 0, a)
     this.car.children[0].rotation.set(pitch, roll, 0)
     this.car.updateMatrix(); this.car.updateMatrixWorld(true)
-    const st = Math.atan(1.9 * turn * 1.15)
+    const st = Math.max(-0.6, Math.min(0.6, Math.atan(1.9 * turn)))
     for (const w of this.wheels) w.o.rotation.set(dist / 0.257, 0, w.steer ? st : 0, 'ZXY')
   }
 
   /* one frame of the opening: ride behind him in the dark, then find out how small he is */
   private pose(t: number) {
     const tall = this.tall(), on = t < 0.32 ? 0 : t < 0.4 ? 1 : t < 0.47 ? 0.12 : 1
-    const s = driven(t), h = 0.03, v = (driven(t + h) - driven(t - h)) / (2 * h), ac = (driven(t + 2 * h) - 2 * s + driven(t - 2 * h)) / (4 * h * h), k = at(s, 5)
-    const x = at(s, 2), y = at(s, 3)
-    this.drive(x, y, at(s, 4), k, s, Math.max(-0.03, Math.min(0.03, ac * 0.0016)), Math.max(-0.05, Math.min(0.05, -k * v * v * 0.0016)))
-    // behind him, on his own tracks, so there is always room for the camera
-    const gap = tall ? 5 : 4.3, w = io((s - 0.1) / 3.7), b = soft(s - gap, 1.1), f = soft(s + 1.5, 1.2)
-    const lift = io((s - 5.2) / 2) * (1 - io((s - 9.4) / 2)) // look up at the words
-    const ex = lerp(0.75, b[0], w), ey = lerp(tall ? -8.4 : -6.7, b[1], w), ez = lerp(0.62, tall ? 2.9 : 2.45, w)
-    const lx = lerp(x, f[0], w), ly = lerp(y, f[1], w), lz = lerp(0.42, 0.3 + 1.0 * lift, w)
-    // he stops at the edge; swing out over it and back until the whole table is there
-    const H = (tall && STOPS.home.tall) || STOPS.home, e = io5((t - OUT) / (OPEN_END - OUT) * 0.94 + 0.03) , c = cl((e - io5(0.03)) / (io5(0.97) - io5(0.03)))
-    const P: V3[] = [[ex, ey, ez], [ex + 1.2, ey - 5.2, ez + 1.2], [H.from[0] + 3.2, H.from[1] + 7, H.from[2] - 2.2], H.from], q = 1 - c
-    const bz = (i: 0 | 1 | 2) => q * q * q * P[0][i] + 3 * q * q * c * P[1][i] + 3 * q * c * c * P[2][i] + c * c * c * P[3][i]
-    this.eye.set(bz(0), bz(1), bz(2)); const cc = io(c * 1.15)
-    this.look.set(lerp(lx, H.at[0], cc), lerp(ly, H.at[1], cc), lerp(lz, H.at[2], cc))
-    this.shift = 0; this.zoom = 1; this.wide = 1 - c
-    const up = io((t - 7.35) / 1.95), off = 1 - io((t - 8.3) / 0.7)
-    this.sky({ el: 9 + 24 * up, sun: 4.7 * io((t - 7.25) / 1) * (0.55 + 0.45 * up), amb: 0.001 + 0.1 * io((t - 0.35) / 1.8) + 0.38 * up, tint: 0 })
+    const s = driven(t), h = 0.03, v = (driven(t + h) - driven(t - h)) / (2 * h), ac = (driven(t + 2 * h) - 2 * s + driven(t - 2 * h)) / (4 * h * h), k = at(s, 5 - 1)
+    const x = at(s, 1), y = at(s, 2)
+    this.drive(x, y, at(s, 3), k, s, Math.max(-0.03, Math.min(0.03, ac * 0.0016)), Math.max(-0.05, Math.min(0.05, -k * v * v * 0.0022)))
+    if (this.film?.tall !== tall) this.film = { tall, at: shot(tall) }
+    const f = this.film.at; this.eye.set(f(t, 0), f(t, 1), f(t, 2)); this.look.set(f(t, 3), f(t, 4), f(t, 5))
+    this.shift = 0; this.zoom = 1; this.wide = 1 - io((t - OUT) / (OPEN_END - OUT))
+    const up = io((t - 6.75) / 1.95), off = 1 - io((t - 7.7) / 0.7)
+    this.sky({ el: 9 + 24 * up, sun: 4.7 * io((t - 6.65) / 1) * (0.55 + 0.45 * up), amb: 0.001 + 0.1 * io((t - 0.35) / 1.8) + 0.38 * up, tint: 0 })
     // a little shine from the dark window, so his paint and the coins still read
     this.scene.environmentIntensity = Math.max(this.scene.environmentIntensity, 0.15 * io((s - 0.4) / 2.5) * (1 - up))
-    this.lights(230 * io((s - 0.6) / 1.8) * on * off, (14 * off + 1) * on, (0.7 + 1.5 * cl(-ac / 3)) * on * (1 - io((t - 8.5) / 0.6)))
+    this.lights(230 * io((s - 0.5) / 1.6) * on * off, (14 * off + 1) * on, (0.7 + 1.5 * cl(-ac / 3)) * on * (1 - io((t - 7.9) / 0.6)))
     // behind the fish tank the lamps light up the water
-    this.fill.intensity = 21 * io((s - 11.2) / 2.2) * (1 - io((s - 18.6) / 3)); this.fill.position.set(Math.min(x + 1.2, 3.9), lerp(4.1, 2.9, io((s - 15) / 3)), 1.6)
-    const d = t - 8.15; this.frame.rotation.y = rad(d < 0 ? -7 : -7 * Math.exp(-d * 5.5) * Math.cos(d * 9))
-    const g = cl((t - 8.0) / 1.3) * 13; this.feed(0.12 + 0.88 * (Math.floor(g) + io((g - Math.floor(g)) * 1.6)) / 13)
+    this.fill.intensity = 15 * io((s - 7.6) / 1.6) * (1 - io((s - 10.6) / 1.6)); this.fill.position.set(1.95, 3.05, 1.55)
+    this.lit = io((t - 6.9) / 0.9) // the phone sleeps until the sun is up
+    const d = t - 7.55; this.frame.rotation.y = rad(d < 0 ? -7 : -7 * Math.exp(-d * 5.5) * Math.cos(d * 9))
+    const g = cl((t - 7.4) / 1.3) * 13; this.feed(0.12 + 0.88 * (Math.floor(g) + io((g - Math.floor(g)) * 1.6)) / 13)
   }
 
   /* after the opening: the scroll position says where we are in the day */
@@ -515,16 +586,16 @@ export class Stage {
     }
     this.mood = mood; this.sky(mood); this.fill.intensity = 0
     const near = Math.round(this.pos), d = Math.abs(this.pos - near), shown = this.fly && this.fly.t < 0.62 ? -1 : d < (this.shown === near ? 0.4 : 0.34) ? near : -1
-    if (near !== this.near || shown !== this.shown) { this.near = near; this.shown = shown; this.onAt?.(near, shown) }
-    const nx = this.pos > ORDER.length - 1.62 && !(this.fly && this.fly.t < 0.35) ? 1 : 0; this.night = cl(this.night + (nx ? dt : -dt * 1.5) / 2.7)
+    if (near !== this.near || shown !== this.shown) { this.near = near; this.shown = shown; if (ORDER[shown] === 'phone' && this.held < 0) this.clock = 0; this.onAt?.(near, shown) }
+    const nx = this.pos > ORDER.length - 1.62 && !(this.fly && this.fly.t < 0.35) ? 1 : 0; this.night = cl(this.night + (nx ? dt : -dt * 1.5) / 2.2)
     if (this.night > 0) {
       // after dark he turns round and lights up your receipt
-      const n = this.night, u = n < 0.4 ? io(n / 0.4) * 0.5 : 0.5 + io((n - 0.44) / 0.56) * 0.5, j = u * (TURN.length - 1), g = Math.min(TURN.length - 2, Math.floor(j)), z = j - g, A0 = TURN[g], B0 = TURN[g + 1], q = (o: number) => lerp(A0[o], B0[o], z)
-      this.drive(q(0), q(1), q(2), q(3) * 0.6, END[1] + (u < 0.5 ? -2.9 * u : -1.45 + 4.7 * (u - 0.5)))
-      const l = io(n / 0.18); this.lights(120 * l, 14 * l, n < 0.44 ? 5 : 1.2)
-      const y = io((n - 0.72) / 0.28); this.beam.target.position.lerp(new THREE.Vector3(5.5, -2.45, 1.95), y); this.beam.position.z = lerp(this.beam.position.z, 1, y)
+      const n = this.night, d = io((n - 0.12) / 0.88) * TURN[TURN.length - 1][0]
+      this.drive(at(d, 1, TURN), at(d, 2, TURN), at(d, 3, TURN), at(d, 4, TURN), END[1] + d)
+      const l = io(n / 0.18); this.lights(120 * l, 14 * l, n > 0.75 ? 1.6 : 0.8)
+      const y = io((n - 0.6) / 0.4); this.beam.target.position.lerp(new THREE.Vector3(5.5, -2.45, 1.95), y); this.beam.position.z = lerp(this.beam.position.z, 1, y)
     } else { this.drive(END[2], END[3], END[4], -0.12, END[1]); this.lights(0, 1, 0) }
-    this.frame.rotation.y *= Math.exp(-dt * 6); this.feed(1)
+    this.lit = 1; this.frame.rotation.y *= Math.exp(-dt * 6); this.feed(1)
     // the painted words belong to the first view; close up they would only be cut-off letters
     if (this.title) { const t = this.title.material as THREE.MeshStandardMaterial; t.opacity = 1 - io((this.eye.distanceTo(new THREE.Vector3(...V[0].from)) - 0.25) / 2.2); this.title.visible = t.opacity > 0.01 }
   }
@@ -538,37 +609,70 @@ export class Stage {
     c.updateMatrixWorld(true)
   }
 
+  /* the long table: world units per pixel, so he fits his lane; and where the camera must be for him to sit at that height */
+  private above(sy: number, x: number, y: number) {
+    const u = 1.85 / this.carPx, tan = Math.tan(rad(this.fov()) / 2)
+    return { x: x + (this.W / 2 - this.lane) * u, y: y - (0.5 - sy) * this.H * u, z: (this.H * u) / 2 / tan }
+  }
+  private props(on: boolean) { for (const o of this.root.children) if (o !== this.car && o !== this.runway && !(o as THREE.Light).isLight && o !== this.sun.target && o !== this.beam.target) o.visible = on }
+  private spot() { const top = Math.max(0.24, (92 + this.carPx * 0.8) / this.H); return top + (Math.max(top, 0.8) - top) * this.down } // never under the logo
+  private rider(dt: number) { const w = 6; for (let i = 0; i < 2; i++) { const h = dt / 2; this.syV += (w * w * (this.spot() - this.sy) - 2 * w * this.syV) * h; this.sy += this.syV * h } }
+
+  /* home to the long table, and back: he drives, the camera goes up over him, the wood fills the view, and the pages change underneath */
+  private travel(dt: number) {
+    const R = this.trip!, HALF = 0.5; R.t = Math.min(1, R.t + dt / 1.65)
+    const out = R.to === 'work', q = out ? R.t : 1 - R.t // q runs from the table (0) to the long table (1)
+    const far = 7 * io((q - 0.44) / 0.56) * (out ? 1 : -1), x = END[2], y = END[3] - far // away from us going out, coming in from above going home
+    const straight = io((q - 0.22) / 0.4), a0 = END[4] + Math.PI * 2
+    if (!R.swapped && (out ? q >= HALF : q <= HALF)) { R.swapped = true; this.props(!out); if (out) this.runway.visible = true; else this.runway.visible = false }
+    const wood = this.runway.material as THREE.MeshStandardMaterial
+    if (out && R.t > 0.74 && this.place !== 'work') { this.place = 'work'; R.swap() }
+    if (!out && R.t > 0.2 && this.place !== 'home') { this.place = 'home'; R.swap() }
+    wood.opacity = out ? 1 - io((R.t - 0.76) / 0.22) : io(R.t / 0.17); this.gl.setClearAlpha(this.runway.visible && wood.opacity < 1 ? 0 : 1)
+    const d = R.back * (1 - io(q / 0.4)) // if he had gone to light the receipt, he backs out first
+    if (d > 0.01) this.drive(at(d, 1, TURN), at(d, 2, TURN), at(d, 3, TURN), at(d, 4, TURN), END[1] + d)
+    else this.drive(x, y, a0 * (1 - straight), 0.35 * Math.sin(Math.PI * cl((q - 0.22) / 0.4)), END[1] + far)
+    const l = io(q / 0.12); this.lights(90 * l * (1 - io((q - 0.72) / 0.2)), 6 * l + 0.6, 0.8)
+    this.cone.visible = q > 0.6; (this.cone.material as THREE.MeshBasicMaterial).opacity = 0.8 * io((q - 0.66) / 0.3)
+    // straight above him, close enough that there is nothing but wood around
+    const near = this.tall() ? 7.5 : 7.4, w = this.above(this.sy, x, y), up = io5(q / HALF), away = io5((q - HALF) / (1 - HALF))
+    const tz = near * (w.z / near) ** away, px = (2 * tz * Math.tan(rad(this.fov()) / 2)) / this.H // his place on the screen slides to the lane, whatever the height
+    const tx = x + (this.W / 2 - this.lane) * px * away, ty = y - (0.5 - this.sy) * this.H * px * away - 0.25 * (1 - away)
+    const A = out ? R : this.homeView(R.from)
+    this.eye.set(lerp(A.eye.x, tx, up), lerp(A.eye.y, ty - 0.02, up), lerp(A.eye.z, tz, up)); this.look.set(lerp(A.look.x, tx, up), lerp(A.look.y, ty, up), lerp(A.look.z, 0, up))
+    this.shift = A.shift * (1 - up); this.up = A.up; this.zoom = lerp(A.zoom, 1, up); this.wide = 0
+    const M = A.mood, D: Mood = { el: 52, sun: 3.6, amb: 0.5, tint: 0 }; this.mood = { el: lerp(M.el, D.el, up), sun: lerp(M.sun, D.sun, up), amb: lerp(M.amb, D.amb, up), tint: 0 }; this.sky(this.mood); this.fill.intensity = 0
+    this.sun.shadow.intensity = 1 - io((q - 0.12) / 0.3); if (this.title) (this.title.material as THREE.Material).opacity = 1 - io(up * 7)
+    this.rolled = y
+    if (R.t >= 1) { this.trip = null; if (out) { this.runway.visible = false; this.gl.setClearAlpha(0) } else { this.pos = this.want = R.from; this.vel = 0; this.cone.visible = false; this.sun.shadow.intensity = 1 } R.done() }
+  }
+  private homeView(p: number) { const V = STOPS[ORDER[p]], v = (this.tall() && V.tall) || V; return { eye: new THREE.Vector3(...v.from), look: new THREE.Vector3(...v.at), shift: V.shift, up: V.tall?.lift ?? Math.abs(V.shift), zoom: this.tall() ? 1 : V.zoom ?? 1, mood: V.mood } }
+  /* he keeps you company down the page */
+  private along(dt: number) {
+    const before = this.sy; this.rider(dt)
+    const u = 1.85 / this.carPx, y = 0, w = this.above(this.sy, 0, y)
+    this.rolled -= (this.seen + (this.sy - before) * this.H) * u; this.seen = 0
+    this.drive(0, y, Math.max(-0.12, Math.min(0.12, -this.syV * 0.05)), 0, -this.rolled); this.lights(0, 5, 0.7)
+    this.cone.visible = true; (this.cone.material as THREE.MeshBasicMaterial).opacity = 0.8
+    this.eye.set(w.x, w.y - 0.02, w.z); this.look.set(w.x, w.y, 0); this.shift = 0; this.zoom = 1; this.wide = 0
+    this.sky({ el: 52, sun: 3.6, amb: 0.5, tint: 0 }); this.fill.intensity = 0
+  }
+
   private swim(t: number) {
     const e = new THREE.Euler(), q = new THREE.Quaternion()
     this.fish.forEach((f, i) => { f.o.position.set(f.p.x + 0.16 * Math.sin(t * 0.7 + i * 1.9), f.p.y + 0.05 * Math.sin(t * 1.3 + i), f.p.z); f.o.quaternion.copy(f.q).multiply(q.setFromEuler(e.set(0, 0.13 * Math.sin(t * 6 + i * 2), 0))) })
-  }
-
-  private lift(dt: number) {
-    const m = new THREE.Matrix4(), c = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Quaternion(), hp = new THREE.Vector3(), hq = new THREE.Quaternion(), hs = new THREE.Vector3()
-    this.papers.forEach((p, i) => {
-      const want = this.lifted === i ? 1 : this.hover?.id === 'papers' && this.hover.i === i ? 0.09 : 0
-      p.up += (want - p.up) * (1 - Math.exp(-dt * 7)); if (p.up < 0.001 && !want) p.up = 0
-      p.home.decompose(hp, hq, hs)
-      if (p.up) {
-        // it comes up and turns to face you
-        const inv = new THREE.Matrix4().copy(this.root.matrixWorld).invert(), T = this.tall(), d = T ? 7.4 : 6
-        c.set(T ? 0 : 0.06, T ? 0 : -0.12, -d).applyMatrix4(this.cam.matrixWorld).applyMatrix4(inv); q.setFromRotationMatrix(m.copy(inv).multiply(this.cam.matrixWorld))
-        const k = io(p.up); hp.lerp(c, k); hp.z += Math.sin(Math.PI * k) * 0.5; hq.slerp(q, k); hs.lerp(s.setScalar(T ? 0.6 : 0.7), k)
-      }
-      p.g.matrix.compose(hp, hq, hs)
-    })
   }
 
   private frameLoop = (now: number) => {
     this.raf = requestAnimationFrame(this.frameLoop)
     const raw = now - this.last, dt = Math.min(0.05, raw / 1000); this.last = now
     if (this.hidden || this.phase === 'wait') return
-    if (this.phase === 'opening') { this.t += dt * this.rate; this.pose(this.t); if (this.t >= OPEN_END) this.finish() } else this.live(dt)
+    if (this.trip) this.travel(Math.min(0.12, raw / 1000)); else if (this.place === 'work') this.along(dt); else if (this.phase === 'opening') { this.t += dt * this.rate; this.pose(this.t); if (this.t >= OPEN_END) this.finish() } else this.live(dt)
     this.swim(now / 1000)
     if (this.dim < 1) { this.dim = Math.min(1, this.dim + dt * 3); this.gl.toneMappingExposure = this.dim }
-    this.lens(); this.lift(dt)
+    this.lens(); this.thumb(dt)
     // shadows only every third frame while nothing but the fish is moving
-    const moving = this.phase === 'opening' || !!this.fly || Math.abs(this.vel) > 0.004 || (this.night > 0 && this.night < 1) || this.papers.some((q) => q.up > 0 && q.up < 0.999)
+    const moving = this.phase === 'opening' || !!this.fly || !!this.trip || Math.abs(this.vel) > 0.004 || (this.night > 0 && this.night < 1)
     // a slow device gets a slightly softer picture instead of a stutter
     this.took += (Math.min(100, raw) - this.took) * 0.04; if (this.took > 21 && this.ratio > 0.7 && now > this.calm) { this.ratio *= 0.85; this.calm = now + 1500; this.took = 14; this.gl.setPixelRatio(this.ratio) }
     this.sun.shadow.autoUpdate = false; if (moving || ++this.tick % 3 === 0) this.sun.shadow.needsUpdate = true
@@ -576,7 +680,7 @@ export class Stage {
     if (this.hover) this.label()
   }
 
-  private finish() { this.phase = 'live'; this.pos = this.want; this.vel = 0; this.onOpened?.() }
+  private finish() { this.phase = 'live'; this.pos = this.want; this.vel = 0; void this.rest(); this.onOpened?.() }
 
   /** start the opening, or go straight to the table */
   play(skip: boolean) { this.phase = 'opening'; this.t = skip ? OPEN_END : 0.3; this.last = performance.now(); if (!this.raf) this.raf = requestAnimationFrame(this.frameLoop); if (skip) { this.pose(OPEN_END); this.finish() } }
@@ -584,13 +688,24 @@ export class Stage {
   skip() { if (this.phase !== 'opening' || this.rate > 1) return; if (this.t < 7) { this.t = 7; this.dim = 0 } this.rate = 1.7 }
   go(p: number) { this.want = p }
   /** straight to a stop, from wherever the camera is */
-  jump(p: number) { if (this.phase !== 'live') return; this.fly = { t: 0, eye: this.eye.clone(), look: this.look.clone(), shift: this.shift, up: this.up, zoom: this.zoom, mood: this.mood }; this.want = this.pos = p; this.vel = 0 }
-  pick(i: number) { this.lifted = i }
+  /** drive to the page with all the work */
+  toWork(swap: () => void, done: () => void) { if (this.phase !== 'live') { this.pose(OPEN_END); this.finish() } this.down = 0; this.sy = this.spot(); this.syV = 0; this.onHover?.(null); this.hover = null; this.trip = { to: 'work', t: 0, eye: this.eye.clone(), look: this.look.clone(), shift: this.shift, up: this.up, zoom: this.zoom, mood: this.mood, swapped: false, from: 0, back: io((this.night - 0.12) / 0.88) * TURN[TURN.length - 1][0], swap, done }; this.night = 0; this.near = this.shown = -1; this.onAt?.(0, -1) }
+  /** and home again, to any stop */
+  toHome(p: number, swap: () => void, done: () => void) { this.phase = 'live'; this.runway.visible = true; this.near = this.shown = -1; this.trip = { to: 'home', t: 0, eye: this.eye.clone(), look: this.look.clone(), shift: 0, up: 0, zoom: 1, mood: this.mood, swapped: false, from: p, back: 0, swap, done } }
+  /** the visitor came straight to that page */
+  startWork() { this.phase = 'live'; this.place = 'work'; this.sy = this.spot(); this.props(false); this.runway.visible = false; this.gl.setClearAlpha(0); this.last = performance.now(); if (!this.raf) this.raf = requestAnimationFrame(this.frameLoop) }
+  /** the lane he drives in: its middle and his width, in pixels */
+  road(mid: number, width: number) { this.lane = mid; this.carPx = width }
+  /** how far down that page we are, 0 to 1, and how many pixels it just moved */
+  ride(down: number, moved: number) { this.down = cl(down); this.seen += moved }
+  jump(p: number) { if (this.phase !== 'live' || this.trip || this.place === 'work') return; this.fly = { t: 0, eye: this.eye.clone(), look: this.look.clone(), shift: this.shift, up: this.up, zoom: this.zoom, mood: this.mood }; this.want = this.pos = p; this.vel = 0 }
+  /** hold the phone on one page, or let it go round again (-1) */
+  pick(i: number) { this.held = i; if (i >= 0) { this.turn(i); this.clock = 0 } }
   pause(on: boolean) { this.hidden = on; this.last = performance.now() }
 
   private ray = new THREE.Raycaster()
   point(x: number, y: number): { id: StopId; i?: number } | null {
-    if (this.phase !== 'live') return null
+    if (this.phase !== 'live' || this.trip || this.place === 'work') return null
     this.ray.setFromCamera(new THREE.Vector2((x / this.W) * 2 - 1, 1 - (y / this.H) * 2), this.cam)
     const h = this.ray.intersectObjects(this.hits.map((q) => q.box))[0], f = h && this.hits.find((q) => q.box === h.object)
     return f ? { id: f.id, i: f.i } : null
@@ -602,6 +717,6 @@ export class Stage {
     this.onHover?.({ ...h, x: ((p.x + 1) / 2) * this.W, y: ((1 - p.y) / 2) * this.H })
   }
   /** for tests: draw one exact moment */
-  still(t: number) { this.phase = 'wait'; this.sun.shadow.needsUpdate = true; this.pose(t); this.swim(t); this.lens(); this.gl.render(this.scene, this.cam) }
-  dispose() { cancelAnimationFrame(this.raf); this.gl.dispose() }
+  still(t: number) { this.phase = 'wait'; this.sun.shadow.needsUpdate = true; this.pose(t); this.swim(t); this.thumb(0); this.lens(); this.gl.render(this.scene, this.cam) }
+  dispose() { this.gone = true; cancelAnimationFrame(this.raf); this.gl.dispose() }
 }

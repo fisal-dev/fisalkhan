@@ -13,6 +13,7 @@
 .t canvas{position:fixed;inset:0;width:100%;height:100lvh;display:block}
 .t main{position:relative;pointer-events:none}
 .t-dark{position:fixed;inset:0;height:100lvh;background:#000;z-index:3;transition:opacity .25s linear}
+.t-dark.is-soft{background:#d9d0c0;transition-duration:.6s}.is-work .t-dark{display:none}
 .t-dark.is-gone{opacity:0;pointer-events:none}
 .t-dark i{position:absolute;top:55%;left:50%;width:5.4vh;height:.9vh;border-radius:50%;background:#ffe7bd;box-shadow:0 0 2.4vh .5vh rgb(255 180 90/.5);animation:t-wait 1.6s ease-in-out infinite alternate}
 .t-dark i:first-child{margin-left:-10.6vh;transform:rotate(9deg)}.t-dark i:last-child{margin-left:5.2vh;transform:rotate(-9deg)}
@@ -50,6 +51,7 @@
 .t-btn{display:inline-block;padding:15px 24px;background:var(--amber);color:var(--ink)!important;font-weight:600;font-size:17px;line-height:1.3;transition:background .15s,transform .15s}
 .t-btn:active{transform:scale(.98)}
 .t-names{list-style:none;margin-top:14px;border-top:1px solid rgb(33 23 15/.16)}.t-names li{border-bottom:1px solid rgb(33 23 15/.16)}
+.t-names button[aria-pressed=true]{padding-left:14px;box-shadow:inset 4px 0 var(--amber)}
 .t-names button{width:100%;padding:13px 0;text-align:left;font-weight:600;font-size:17px;transition:padding .25s var(--ease)}
 .t-about{max-width:560px}.is-on .t-about,.t-work .t-about,.t-plain .t-about{pointer-events:auto}
 .t-about h2{font-size:clamp(52px,5.6vw,84px)}
@@ -110,3 +112,13 @@
 }
 @media (max-width:360px){.t-client{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.t *,.t-work *,.t-plain *{transition-duration:.01ms!important;animation:none!important}}
+
+/* all the work: the page lies under the canvas, he drives in the lane beside it */
+.t{--lane-w:150}
+.t.is-work canvas{z-index:3;pointer-events:none}
+.is-away .t-stop{opacity:0!important;transition:opacity .2s linear}
+.is-away .t-nav{opacity:0;pointer-events:none;transition:opacity .2s linear}
+.is-work .t-nav{position:absolute}
+.t-work.has-lane>main{padding-left:calc(var(--g) + clamp(112px,10.4vw,165px) + clamp(12px,2vw,36px))}
+@media (max-width:760px){.t{--lane-w:58}.t-work.has-lane>main{padding-left:78px;padding-right:16px}}
+.t .t-work main,.t .t-work .t-about{pointer-events:auto}
