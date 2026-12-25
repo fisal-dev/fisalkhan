@@ -980,7 +980,7 @@ export class Stage {
   /** and home again, to any stop */
   toHome(p: number, swap: () => void, done: () => void) { this.narrow(false); this.phase = 'live'; this.runway.visible = true; this.near = this.shown = -1; this.trip = { to: 'home', t: 0, eye: this.eye.clone(), look: this.look.clone(), shift: 0, up: 0, zoom: 1, mood: this.mood, swapped: false, from: p, back: 0, start: [], swap, done } }
   /** the visitor came straight to that page */
-  startWork() { this.phase = 'live'; this.place = 'work'; this.sy = this.spot(); this.props(false); this.runway.visible = false; this.narrow(true); this.last = performance.now(); if (!this.raf) this.raf = requestAnimationFrame(this.frameLoop) }
+  startWork() { if (this.phase !== 'live') { this.pose(OPEN_END); this.finish() } this.phase = 'live'; this.place = 'work'; this.sy = this.spot(); this.props(false); this.runway.visible = false; this.narrow(true); this.last = performance.now(); if (!this.raf) this.raf = requestAnimationFrame(this.frameLoop) }
   /** the lane he drives in: its middle and his width, in pixels */
   road(mid: number, width: number) { this.lane = mid; this.carPx = width; if (this.strip) this.narrow(true) }
   /** how far down that page we are, 0 to 1, and how many pixels it just moved */

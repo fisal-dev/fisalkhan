@@ -124,7 +124,7 @@
 
 /* all the work: the page lies under the canvas, he drives in the lane beside it */
 .t{--lane-w:150}
-.t.is-work canvas{z-index:3;pointer-events:none}
+.t.is-work canvas{z-index:3;pointer-events:none}.t.is-work:not(.is-open) canvas{visibility:hidden}
 .is-away .t-stop{opacity:0!important;transition:opacity .2s linear}
 .is-away .t-nav{transition:opacity .2s linear}
 .t-work.has-lane>main{padding-left:calc(var(--g) + clamp(112px,10.4vw,165px) + clamp(12px,2vw,36px))}
