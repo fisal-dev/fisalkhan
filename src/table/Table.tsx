@@ -20,6 +20,7 @@ const CARDS: [StopId, Project, string][] = [
 // the same order as the pages on the phone
 const PAGES = ['Gowtham Balaji', 'Pride Astro Hub', 'MenoVidhya', 'ADX Media site'].map(find)
 const NAME: Partial<Record<StopId, string>> = Object.fromEntries(CARDS.map(([id, p]) => [id, p.name]))
+const KIT: [string, string][] = [['Pages and apps', 'React, Next.js, TypeScript, Tailwind, Vite'], ['3D and motion', 'Three.js, GSAP'], ['Servers and data', 'Node.js, Express, MongoDB']]
 /* where a reload should put you back; at the top, the opening plays again */
 const KEEP = 'fisal:y'
 const kept = () => { try { const n = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined; return n?.type === 'reload' ? Number(sessionStorage.getItem(KEEP + location.pathname)) || 0 : 0 } catch { return 0 } }
@@ -67,7 +68,7 @@ const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
     const show = (near: number, up: number) => {
       now.current = up; setAt(near); setOn(up); if (ORDER[near] !== 'phone') setPaper(-1)
       const name = up > 0 && NAME[ORDER[up]]; if (name && !visited.current.includes(name)) { visited.current = [...visited.current, name]; st?.list(visited.current.includes('Shop billing') ? visited.current : [...visited.current, 'Shop billing']) }
-      if (up > 0) for (const p of ORDER[up] === 'phone' ? PAGES : [find(NAME[ORDER[up]] ?? PAGES[0].name)]) warm(p.shot)
+      if (up > 0) for (const p of ORDER[up] === 'phone' ? PAGES : [NAME[ORDER[up]] && find(NAME[ORDER[up]]!)]) if (p) warm(p.shot)
     }
     const size = () => { st?.size(); measure(); scroll() }
     const skip = () => st?.skip()
@@ -129,7 +130,7 @@ const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
       <div className={`t-dark${ready ? ' is-gone' : ''}${quick ? ' is-soft' : ''}`} aria-hidden="true">{!quick && !ready && <span>Loading</span>}</div>
       <Nav at={work ? 'work' : night ? 'about' : 'home'} clear={!work && at === 0} hide={(!open && !work) || away} />
       {!open && ready && !quick && <button className="t-skip" onClick={() => stage.current?.skip()}>Skip</button>}
-      {tag && open && !work && !away && on === 0 && <span className="t-tag" ref={label}>{NAME[tag] ?? 'Client pages'}</span>}
+      {tag && open && !work && !away && on === 0 && <span className="t-tag" ref={label}>{NAME[tag] ?? (tag === 'blocks' ? 'What I build with' : 'Client pages')}</span>}
       {work && <AllWork lane />}
       {!work && <main>
         <div className="t-road" ref={road} style={{ height: `calc(${ROAD} * 100lvh)` }} />
@@ -142,12 +143,20 @@ const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
                 <article className="t-card">
                   <h2>{card[1].name}</h2><p>{card[1].line}</p>
                   {card[1].story && <dl>{card[1].story.filter(([k]) => k !== 'The problem').map(([k, t]) => <div key={k}><dt>{k}</dt><dd>{t}</dd></div>)}</dl>}
+                  {card[1].built && <p className="t-with"><b>Built with</b> {card[1].built}</p>}
                   <div className="t-acts"><a className="t-btn" href={card[1].href} target="_blank" rel="noreferrer" onClick={(e) => openUp(e, card[1].shot, stage.current?.spotOf(id), true)}>{card[2]}</a><button onClick={() => jump(0)}>Put it back</button></div>
+                </article>
+              ) : id === 'blocks' ? (
+                <article className="t-card t-kit">
+                  <h2>What I build with</h2><p>The tools behind every project on this table.</p>
+                  <dl>{KIT.map(([k, t]) => <div key={k}><dt>{k}</dt><dd>{t}</dd></div>)}</dl>
+                  <div className="t-acts"><a className="t-btn" href="/work" onClick={(e) => go(e, '/work')}>See all 16 projects</a><button onClick={() => jump(0)}>Put it back</button></div>
                 </article>
               ) : (
                 <article className="t-card">
                   <h2>Client pages</h2><p>I've built ten pages for clients. Four of them are on this phone.</p>
                   <ul className="t-names">{PAGES.map((p, k) => <li key={p.name}><button aria-pressed={paper === k} onClick={() => setPaper(paper === k ? -1 : k)}>{p.name}</button></li>)}</ul>
+                  <p className="t-with"><b>Built with</b> React, TypeScript, Tailwind</p>
                   <div className="t-acts">{picked ? <a className="t-btn" href={picked.href} target="_blank" rel="noreferrer" onClick={(e) => openUp(e, picked.shot, stage.current?.spotOf('phone'), true)}>Open {picked.name}</a> : <a className="t-btn" href="/work" onClick={(e) => go(e, '/work')}>See all 16 projects</a>}</div>
                 </article>
               )}

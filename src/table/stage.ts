@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import ROADS from './route.json'
+import { LOGOS } from '../world/logos'
 import { ORDER, type StopId } from './stops'
 
 /* The table, live. Units and axes match the Blender scene it was modelled in: x right, y away from you, z up, 1 unit = 10 cm.
@@ -12,7 +13,7 @@ import { ORDER, type StopId } from './stops'
 type V3 = [number, number, number]
 type Way = { ride: number[][]; night: number[][]; end: number[]; cruise: number }
 type XY = [number, number]
-type Lay = { way: Way; tyre: XY; coins: XY; phone: [number, number, number]; tank: XY; printer: XY; frame: V3; bill: V3; dusk: number }
+type Lay = { way: Way; blocks: [number, number, number]; tyre: XY; coins: XY; phone: [number, number, number]; tank: XY; printer: XY; frame: V3; bill: V3; dusk: number }
 type Mood = { el: number; sun: number; amb: number; tint: number }
 type Stop = { from: V3; at: V3; shift: number; zoom?: number; tall?: { from: V3; at: V3; lift?: number }; mood: Mood }
 
@@ -28,13 +29,14 @@ const lerp = THREE.MathUtils.lerp
 // one day at the table: every stop has its own sun
 const DAY: Mood = { el: 33, sun: 4.7, amb: 0.45, tint: 0 }
 export const STOPS: Record<StopId, Stop> = {
-  home: { from: [0, -20.3, 8.5], at: [0, 0.1, 1.25], shift: 0, tall: { from: [0.2, -23.5, 18], at: [0, -1, 2.3] }, mood: DAY },
+  home: { from: [0, -20.3, 8.5], at: [0, 0.1, 1.25], shift: 0, tall: { from: [0.2, -25.6, 18.8], at: [0, -1.6, 1.9] }, mood: DAY },
   // from here on it is one slow walk along the table, left to right
-  tyre: { from: [-3.75, -5.68, 2.6], at: [-4.35, 1.9, 1.08], shift: 1, tall: { from: [-1.3, -10.6, 3.6], at: [-1.8, -0.4, 1.0] }, mood: { ...DAY, el: 36 } },
+  blocks: { from: [-4.15, -11.4, 3.0], at: [-5.2, -3.3, 0.98], shift: 1, tall: { from: [-1.3, -18.6, 4.4], at: [-1.85, -8.3, 0.95] }, mood: { ...DAY, el: 36 } },
+  tyre: { from: [-2.35, -4.5, 2.6], at: [-4.35, 1.9, 1.08], shift: 1, zoom: 1.12, tall: { from: [-1.3, -10.6, 3.6], at: [-1.8, -0.4, 1.0] }, mood: { ...DAY, el: 36 } },
   coins: { from: [-2.5, -5.9, 2.9], at: [-1.46, -1.1, 0.15], shift: 1, tall: { from: [-3.1, -8.3, 4.0], at: [-2.42, -1.9, 0.1] }, mood: { ...DAY, el: 35 } },
   phone: { from: [-1.0, -4.3, 2.6], at: [-1.45, 2.75, 1.36], shift: 1, tall: { from: [0.9, -5.0, 4.2], at: [-2.15, 4.2, 1.3] }, mood: { ...DAY, el: 34 } },
   tank: { from: [2.4, -5.6, 3.0], at: [2.4, 3.05, 0.95], shift: 1, tall: { from: [-1.7, -9.6, 6.3], at: [1.15, 3.75, 0.95] }, mood: { ...DAY, el: 33 } },
-  frame: { from: [3.3, -4.6, 3.5], at: [2.75, 7.7, 3.3], shift: 1, zoom: 0.76, tall: { from: [1.5, -2.6, 5.4], at: [1.15, 7.7, 2.4] }, mood: { ...DAY, el: 32 } },
+  frame: { from: [3.3, -4.6, 3.5], at: [2.75, 7.7, 3.3], shift: 1, zoom: 0.76, tall: { from: [1.5, -2.6, 5.4], at: [1.15, 7.7, 2.2] }, mood: { ...DAY, el: 32 } },
   car: { from: [4.7, -9.0, 2.7], at: [1.5, -1.55, 0.5], shift: 1, tall: { from: [4.4, -15.0, 4.9], at: [1.3, -4.2, 0.45] }, mood: { el: 30, sun: 4.6, amb: 0.42, tint: 0.25 } },
   printer: { from: [4.7, -10.6, 3.2], at: [5.55, -2.4, 1.42], shift: 1, tall: { from: [-2.4, -11.8, 4.9], at: [2.0, -1.05, 1.42] }, mood: { el: 26, sun: 4.5, amb: 0.38, tint: 0.5 } },
   night: { from: [4.4, -11.4, 3.3], at: [5.2, -2.4, 1.5], shift: 0.9, tall: { from: [-2.6, -12.2, 4.7], at: [1.6, -1.05, 1.35], lift: -1.5 }, mood: { el: 9, sun: 0, amb: 0.17, tint: 2 } },
@@ -59,8 +61,8 @@ const at = (s: number, col: number, R: number[][]) => {
 const UP = 1.9, DOWN = 1.8
 const way = (ride: number[][], night: number[][]): Way => { const e = ride[ride.length - 1]; return { ride, night, end: [0, e[0], ...e.slice(1)], cruise: e[0] / (HALT - GO - (UP + DOWN) / 2) } } // end: [ , length, x, y, heading, turn]
 /* where everything stands: on the wide table, and on the narrow, longer one a phone gets, so nothing is cut off */
-const WIDE: Lay = { way: way(ROADS.ride, ROADS.night), tyre: [-4.35, 1.9], coins: [-1.46, -1.13], phone: [-1.45, 2.75, rad(5)], tank: [2.35, 3.05], printer: [5.6, -2.35], frame: [2.75, 3.35, 1], bill: [5.45, -2.45, 1.95], dusk: 2.2 }
-const TALL: Lay = { way: way(ROADS.rideTall, ROADS.nightTall), tyre: [-1.8, -0.4], coins: [-2.42, -1.9], phone: [-2.15, 4.2, 0.2], tank: [1.15, 3.75], printer: [2.05, -1.0], frame: [1.15, 2.4, 0.72], bill: [1.95, -1.1, 1.45], dusk: 3.4 }
+const WIDE: Lay = { way: way(ROADS.ride, ROADS.night), blocks: [-5.2, -3.3, rad(10)], tyre: [-4.35, 1.9], coins: [-1.46, -1.13], phone: [-1.45, 2.75, rad(5)], tank: [2.35, 3.05], printer: [5.6, -2.35], frame: [2.75, 3.35, 1], bill: [5.45, -2.45, 1.95], dusk: 2.2 }
+const TALL: Lay = { way: way(ROADS.rideTall, ROADS.nightTall), blocks: [-1.85, -8.3, rad(6)], tyre: [-1.8, -0.4], coins: [-2.42, -1.9], phone: [-2.15, 4.2, 0.2], tank: [1.15, 3.75], printer: [2.05, -1.0], frame: [1.15, 2.2, 0.7], bill: [1.95, -1.1, 1.45], dusk: 3.4 }
 const ramp = (x: number) => { x = cl(x); return x * x * x - (x * x * x * x) / 2 }
 const driven = (t: number, cruise: number) => { const u = t - GO; return cruise * (UP * ramp(u / UP) + Math.max(0, Math.min(HALT - GO - DOWN, u) - UP) + DOWN * (0.5 - ramp(cl((HALT - GO - u) / DOWN)))) }
 /** a curve through points at given times, at rest at both ends, with no kink in speed or turn anywhere */
@@ -90,7 +92,7 @@ const shot = (tall: boolean) => {
     [1.4, -13.4, 1.3, 1.4, -4.3, 0.65],
     [0.9, -15.4, 4.4, 0.3, -4.3, 1.1],
     [0.6, -17, 7.2, 0.15, -3.8, 1.3],
-    [0.35, -19.6, 11.6, 0.05, -2.6, 1.7],
+    [0.35, -20.4, 12, 0.05, -2.8, 1.6],
     [...H.from, ...H.at],
   ])
   return flight([GO - 0.4, 4.75, 5.6, 6.5, 7.65, OPEN_END], [
@@ -182,6 +184,8 @@ export class Stage {
   private lay: Lay = WIDE
   private money: { o: THREE.Object3D; z: number; x: number; lift: number }[] = []
   private bubbles: THREE.Mesh[] = []
+  private toys = new THREE.Group()
+  private cubes: { o: THREE.Object3D; z: number; turn: number; lift: number }[] = []
   private names: string[] = []
   private said = ''
   private strip = 0
@@ -264,14 +268,14 @@ export class Stage {
     printer.position.z = 0.012; printer.rotation.z = rad(-16)
     this.makeReceipt(printer)
     this.coins(gold, silver)
-    this.air(tank)
+    this.air(tank); this.blocks()
     this.root.add(tyre, tank, printer)
     this.phone(strip)
     this.hang(wonk, wood)
     this.window()
     const hit = (id: StopId, at: V3, size: V3, i?: number) => { const b = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ visible: false })); b.position.set(...at); this.root.add(b); this.hits.push({ id, box: b, i }) }
     this.tank = tank; this.printer = printer
-    hit('car', [0, 0, 0.5], [2.4, 3.1, 1.1]); hit('tyre', [0, 0, 1.15], [2.3, 1.3, 2.3]); hit('tank', [0, 0, 1.15], [3.4, 1.9, 2.3])
+    hit('blocks', [0, 0, 1], [2.2, 0.9, 2]); hit('car', [0, 0, 0.5], [2.4, 3.1, 1.1]); hit('tyre', [0, 0, 1.15], [2.3, 1.3, 2.3]); hit('tank', [0, 0, 1.15], [3.4, 1.9, 2.3])
     hit('frame', [2.75, WALL - 0.1, 3.35], [3.5, 0.3, 2.4]); hit('coins', [0, 0, 0.2], [1.5, 1.1, 0.5]); hit('printer', [0, 0, 1.3], [1.6, 1.6, 2.8]); hit('phone', [0, 0, 1.35], [1.3, 0.9, 2.5])
     this.gl.shadowMap.needsUpdate = true
     this.size()
@@ -345,7 +349,7 @@ export class Stage {
   private table(wood: THREE.Texture, aoT: THREE.Texture, aoN: THREE.Texture, aoW: THREE.Texture) {
     // the wood lies the same way on both, so the drive to the long table shows no seam
     const mirror = wood.clone(); mirror.wrapS = mirror.wrapT = THREE.MirroredRepeatWrapping; mirror.needsUpdate = true; aoN.channel = 1
-    this.tops = [this.build(wood, this.mat('#ffffff', 0.46, 0, { map: wood, aoMap: aoT, envMapIntensity: 0.55 }), BW, FRONT), this.build(wood, this.mat('#ffffff', 0.46, 0, { map: mirror, aoMap: aoN, envMapIntensity: 0.55 }), 3.35, -7.8)]
+    this.tops = [this.build(wood, this.mat('#ffffff', 0.46, 0, { map: wood, aoMap: aoT, envMapIntensity: 0.55 }), BW, FRONT), this.build(wood, this.mat('#ffffff', 0.46, 0, { map: mirror, aoMap: aoN, envMapIntensity: 0.55 }), 3.35, -9.1)]
     this.room2(wood, aoW)
   }
   private build(wood: THREE.Texture, top: THREE.Material, hw: number, front: number) {
@@ -373,7 +377,9 @@ export class Stage {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (wp.getX(i) + 14) / 28, (wp.getY(i) + zc + 7.4) / 17.4)
     const plain = (c: string, more: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color: c, ...more }) // half the screen is wall: nothing there needs reflections
     const wall = new THREE.Mesh(wg, plain('#d3cec5', { aoMap: aoW })); wall.rotation.x = Math.PI / 2; wall.position.set(0, WALL, zc); wall.receiveShadow = true
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), plain('#b9b2a6')); floor.position.set(0, WALL - 30, -7.4); floor.receiveShadow = true
+    // a darker floor and a painted skirting board, so the room has a ground
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), plain('#7f8c79')); floor.position.set(0, WALL - 30, -7.4); floor.receiveShadow = true
+    const skirt = new THREE.Mesh(new RoundedBoxGeometry(60, 0.16, 0.95, 3, 0.05), plain('#f6efe2')); skirt.position.set(0, WALL - 0.08, -6.95); skirt.receiveShadow = true; this.root.add(skirt)
     // the rest of the room, only ever seen from the car
     const side = plain('#d3cec5', { side: THREE.DoubleSide })
     for (const x of [-26, 26]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), side); w.rotation.set(Math.PI / 2, Math.PI / 2, 0); w.position.set(x, WALL - 30, zc); this.root.add(w) }
@@ -458,6 +464,28 @@ export class Stage {
   private air(tank: THREE.Group) {
     const g = new THREE.SphereGeometry(1, 12, 8), m = new THREE.MeshBasicMaterial({ color: 0xf2fffb, transparent: true, opacity: 0.8, depthWrite: false })
     for (let i = 0; i < 14; i++) { const b = new THREE.Mesh(g, m); b.scale.setScalar(0.024 + 0.026 * ((i * 7) % 5) / 4); b.visible = false; b.renderOrder = 4; tank.add(b); this.bubbles.push(b) }
+  }
+
+  /* six painted blocks, one tool on each: what everything else on the table is built with */
+  private blocks() {
+    const A = 0.645, N = 512, cv = document.createElement('canvas'); cv.width = N * 3; cv.height = N * 2; const c = cv.getContext('2d')!
+    // the marks in their own colours, a touch deeper so they sit on cream paint
+    const ink: Record<string, string> = { React: '#0f86b3', Vite: '#7d4fe0', TypeScript: '#2f74c0', 'Tailwind CSS': '#0e97c4', 'Node.js': '#4f9a35', MongoDB: '#2f8a3b' }
+    LOGOS.forEach((l, i) => { const k = l.name === 'TypeScript' ? 270 : 320; c.save(); c.translate((i % 3) * N + (N - k) / 2, Math.floor(i / 3) * N + (N - k) / 2); c.scale(k / 24, k / 24); c.fillStyle = ink[l.name] ?? l.color; c.fill(new Path2D(l.d)); c.restore() })
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
+    const paint = this.mat('#f3e7d2', 0.55, 0, { envMapIntensity: 0.5 }), wood = this.mat('#8a5228', 0.5, 0, { envMapIntensity: 0.5 }), mark = this.mat('#ffffff', 0.55, 0, { map: t, transparent: true, depthWrite: false, envMapIntensity: 0.3, polygonOffset: true, polygonOffsetFactor: -2 })
+    const cube = new RoundedBoxGeometry(A, A, A, 3, 0.055), face = new RoundedBoxGeometry(A * 0.86, 0.02, A * 0.86, 1, 0.008)
+    // two rows and a top: the page's side on top, what it stands on below
+    const at: [string, number, number][] = [['Node.js', -1, 0], ['MongoDB', 0, 0], ['Vite', 1, 0], ['TypeScript', -0.5, 1], ['Tailwind CSS', 0.5, 1], ['React', 0, 2]]
+    at.forEach(([name, x, k], n) => {
+      const o = new THREE.Group(), i = LOGOS.findIndex((l) => l.name === name), body = new THREE.Mesh(cube, wood), front = new THREE.Mesh(face, paint)
+      body.castShadow = body.receiveShadow = front.receiveShadow = true; front.position.y = -A / 2 - 0.004
+      const g = new THREE.PlaneGeometry(A * 0.84, A * 0.84), u = g.attributes.uv as THREE.BufferAttribute; for (let q = 0; q < 4; q++) u.setXY(q, ((i % 3) + u.getX(q)) / 3, (1 - Math.floor(i / 3) + u.getY(q)) / 2)
+      const m = new THREE.Mesh(g, mark); m.rotation.x = Math.PI / 2; m.position.y = -A / 2 - 0.016; m.receiveShadow = true
+      o.add(body, front, m); const turn = rad([4, -3, 3.5, -3.5, 4.5, -4][n]), z = A / 2 + 0.004 + k * (A + 0.002)
+      o.position.set(x * (A + 0.05), 0, z); o.rotation.z = turn; this.toys.add(o); this.cubes.push({ o, z, turn, lift: 0.14 + k * 0.24 + (n % 3) * 0.03 })
+    })
+    this.toys.position.z = 0.01; this.root.add(this.toys)
   }
 
   /* the tyre, turned a little along the way it rolls */
@@ -605,7 +633,7 @@ export class Stage {
     c.font = `${F}px Gloock`; const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 20, h = F * (lh * lines.length + 0.25)
     cv.width = Math.ceil(w); cv.height = Math.ceil(h); c.font = `${F}px Gloock`; c.fillStyle = '#fff'; c.textBaseline = 'alphabetic'
     lines.forEach((l, i) => c.fillText(l, 4, F * (0.82 + lh * i)))
-    const px = tall ? Math.min(((this.W - 40) * F) / w, this.H * (this.H < 600 ? 0.047 : 0.054)) : Math.min(this.W * 0.0556, this.H * (this.H < 560 ? 0.074 : 0.087)), left = Math.max(20, Math.min(72, this.W * 0.05)), top = Math.max(tall && this.H < 600 ? 70 : tall || this.H < 560 ? 76 : 102, this.H * (tall ? 0.105 : 0.128))
+    const px = tall ? Math.min(((this.W - 40) * F) / w, this.H * (this.H < 600 ? 0.047 : this.H < 720 ? 0.05 : 0.054)) : Math.min(this.W * 0.0556, this.H * (this.H < 560 ? 0.074 : 0.087)), left = Math.max(20, Math.min(72, this.W * 0.05)), top = Math.max(tall && this.H < 600 ? 70 : tall || this.H < 560 ? 76 : 102, this.H * (tall ? 0.105 : 0.128))
     document.documentElement.style.setProperty('--said', `${Math.round(top + (h * px) / F)}px`)
     // where those pixels fall on the wall, seen from the home camera
     const cam = this.cam.clone(); this.aim(cam, 'home'); cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true)
@@ -646,7 +674,7 @@ export class Stage {
   private arrange(L: Lay) {
     this.lay = L; this.film = null; this.dirty = true
     const put = (o: THREE.Object3D, p: number[], id: StopId) => { o.position.x = p[0]; o.position.y = p[1]; const h = this.hits.find((q) => q.id === id); if (h) { h.box.position.x = p[0]; h.box.position.y = p[1] } }
-    put(this.tank, L.tank, 'tank'); put(this.printer, L.printer, 'printer'); put(this.pile, L.coins, 'coins'); put(this.stand, L.phone, 'phone'); this.stand.rotation.z = L.phone[2]; this.pile.scale.setScalar(L === TALL ? 0.9 : 1)
+    put(this.tank, L.tank, 'tank'); put(this.printer, L.printer, 'printer'); put(this.pile, L.coins, 'coins'); put(this.stand, L.phone, 'phone'); put(this.toys, L.blocks, 'blocks'); this.toys.rotation.z = L.blocks[2]; this.stand.rotation.z = L.phone[2]; this.pile.scale.setScalar(L === TALL ? 0.9 : 1)
     this.roll(0); this.frame.position.set(L.frame[0], WALL - 0.04, L.frame[1]); this.frame.scale.setScalar(L.frame[2])
     for (const h of this.hits) { if (h.id === 'frame') { h.box.position.copy(this.frame.position); h.box.scale.setScalar(L.frame[2]) } if (h.id === 'tyre') { h.box.position.x = L.tyre[0]; h.box.position.y = L.tyre[1] } if (h.id === 'car') { h.box.position.x = L.way.end[2]; h.box.position.y = L.way.end[3] } }
     this.tables(this.place === 'home' && !this.trip?.swapped)
@@ -758,11 +786,16 @@ export class Stage {
   /** let a thing do its trick */
   act(id: StopId) { this.acts[id] = 0 }
   private play1(dt: number): [number, number] {
-    const A = this.acts, L: Partial<Record<StopId, number>> = { tyre: 2, coins: 1.35, tank: 3, frame: 1.7, car: 1.5, printer: 1.75 }; let lamp = 0, steer = 0
+    const A = this.acts, L: Partial<Record<StopId, number>> = { blocks: 1.35, tyre: 2, coins: 1.35, tank: 3, frame: 1.7, car: 1.5, printer: 1.75 }; let lamp = 0, steer = 0
     for (const id of Object.keys(A) as StopId[]) {
       const n = L[id]; if (!n) { delete A[id]; continue }
       const u = (A[id]! += dt), over = u >= n
       if (id === 'tyre') this.roll(over ? 0 : 0.34 * io(u / 0.35) * Math.exp(-1.1 * u) * Math.sin((2 * Math.PI * u) / 1.5) * (1 - io((u - 1.3) / 0.7)))
+      if (id === 'blocks') for (const b of this.cubes) {
+        // up they go with a spin, and down again into the same stack, lowest first
+        const T = 2 * Math.sqrt((2 * b.lift) / 8), k = cl((u - 0.05) / T), e = cl((u - 0.05 - T) / 0.16)
+        b.o.position.z = b.z + (over ? 0 : 4 * b.lift * k * (1 - k) + (k < 1 ? 0 : 0.03 * 4 * e * (1 - e))); b.o.rotation.z = b.turn + (over ? 0 : Math.PI * 2 * io(k) * (b.lift > 0.6 ? 1 : 0)) // only the top one has room to spin
+      }
       if (id === 'coins') for (const c of this.money) {
         // tossed together, landing one on the other from the bottom up
         const T = 2 * Math.sqrt((2 * c.lift) / 9), k = cl((u - 0.05) / T), z = over ? 0 : 4 * c.lift * k * (1 - k), e = cl((u - 0.05 - T) / 0.2)

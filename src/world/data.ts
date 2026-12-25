@@ -1,4 +1,4 @@
-export type Project = { name: string; line: string; host: string; href: string; shot: string; home?: boolean; story?: [label: string, text: string][] }
+export type Project = { name: string; line: string; host: string; href: string; shot: string; home?: boolean; built?: string; story?: [label: string, text: string][] }
 
 // every project shows on /work, in this order; the ones marked `home` are also the signs along the home page drive
 export const CLIENT_WORK: Project[] = [
@@ -15,28 +15,28 @@ export const CLIENT_WORK: Project[] = [
 ]
 
 export const OWN_WORK: Project[] = [
-  { name: 'AutoFlow', line: 'Car and bike service booking for garages and their customers. Demo.', host: 'auto-flow-810.pages.dev', href: 'https://auto-flow-810.pages.dev', shot: '/assets/work/autoflow.webp', home: true, story: [
+  { name: 'AutoFlow', line: 'Car and bike service booking for garages and their customers. Demo.', host: 'auto-flow-810.pages.dev', href: 'https://auto-flow-810.pages.dev', shot: '/assets/work/autoflow.webp', built: 'React, TypeScript, Three.js, Node.js, Express, MongoDB', home: true, story: [
     ['The problem', 'My first version buried booking a service under fuel logs, charts and other extras.'],
     ['What I built', 'Pick a garage, book a slot and follow the job. Tap a part of the 3D car to see its services. The garage runs every job from one board.'],
     ['The hard part', 'Extra work needs a yes. The garage sends a price and a photo, the customer approves or declines, and the job keeps the answer.'],
   ] },
-  { name: 'Wonkproof', line: 'AI website builder that tests each site and fixes it.', host: 'wonkproof.vercel.app', href: 'https://wonkproof.vercel.app', shot: '/assets/work/wonkproof.webp', home: true, story: [
+  { name: 'Wonkproof', line: 'AI website builder that tests each site and fixes it.', host: 'wonkproof.vercel.app', href: 'https://wonkproof.vercel.app', shot: '/assets/work/wonkproof.webp', built: 'Next.js, TypeScript, Tailwind, Gemini', home: true, story: [
     ['The problem', 'AI writes websites quickly, then hands over dead links, errors and text nobody can read.'],
     ['What I built', 'Five checks run on every site. Each fault goes back to the AI with the exact message, up to twice.'],
     ['The hard part', "Running code nobody has read. It opens in a sealed frame in the visitor's browser and never runs on the server."],
   ] },
-  { name: 'Sheeba Tyres', line: 'A website I built for a tyre shop.', host: 'sheeba-tyre-portfolio.pages.dev', href: 'https://sheeba-tyre-portfolio.pages.dev', shot: '/assets/work/sheeba.webp', home: true },
-  { name: 'Paisa', line: 'Salary and expense tracker that installs as an app.', host: 'mypaisa.pages.dev', href: 'https://mypaisa.pages.dev/?demo', shot: '/assets/work/paisa.webp', story: [
+  { name: 'Sheeba Tyres', line: 'A website I built for a tyre shop.', host: 'sheeba-tyre-portfolio.pages.dev', href: 'https://sheeba-tyre-portfolio.pages.dev', shot: '/assets/work/sheeba.webp', built: 'React, TypeScript, Tailwind', home: true },
+  { name: 'Paisa', line: 'Salary and expense tracker that installs as an app.', host: 'mypaisa.pages.dev', href: 'https://mypaisa.pages.dev/?demo', shot: '/assets/work/paisa.webp', built: 'React, TypeScript, Tailwind, Google Sheets', story: [
     ['The problem', 'I was making a new salary spreadsheet every year.'],
     ['What I built', 'An app that works offline, installs on a phone and saves to my own Google Sheet.'],
     ['The hard part', "Making a 4-digit PIN safe. Five wrong tries lock the device, and its data can't be opened without a second key kept online."],
   ] },
-  { name: 'Shop billing', line: 'Billing app that sends bills on WhatsApp. Demo.', host: 'shop-billing-demo.pages.dev', href: 'https://shop-billing-demo.pages.dev', shot: '/assets/work/billing.webp', story: [
+  { name: 'Shop billing', line: 'Billing app that sends bills on WhatsApp. Demo.', host: 'shop-billing-demo.pages.dev', href: 'https://shop-billing-demo.pages.dev', shot: '/assets/work/billing.webp', built: 'React, TypeScript, Node.js, Express, MongoDB', story: [
     ['The problem', 'Bills for tyres and batteries had to reach the right customer on WhatsApp.'],
     ['What I built', 'Bills, stock, warranties and past sales in one place, on the counter PC or a phone.'],
     ['The hard part', 'No bill goes to a wrong number. The customer confirms a one-time code first.'],
   ] },
-  { name: 'Midhula Farm Hut', line: 'Homepage built for a website competition.', host: 'midhula-farm-hut-3nb.pages.dev', href: 'https://midhula-farm-hut-3nb.pages.dev', shot: '/assets/work/midhula.webp' },
+  { name: 'Midhula Farm Hut', line: 'Homepage built for a website competition.', host: 'midhula-farm-hut-3nb.pages.dev', href: 'https://midhula-farm-hut-3nb.pages.dev', shot: '/assets/work/midhula.webp', built: 'React, TypeScript, Tailwind, GSAP' },
 ]
 
 export const HOME_CLIENT = CLIENT_WORK.filter((p) => p.home)
