@@ -16,7 +16,9 @@ const can3d = () => {
 
 const TableApp = () => {
   const [page, setPage] = useState<Page>(here), [live, setLive] = useState(can3d)
-  const fail = useCallback(() => setLive(false), [])
+  const [tries, setTries] = useState(0), left = useRef(3)
+  // start the 3D over with a fresh canvas; if it never got going twice, show the picture instead
+  const fail = useCallback((worked: boolean) => { left.current -= worked ? 1 : 2; if (left.current > 0) setTries((n) => n + 1); else setLive(false) }, [])
   // with 3D on, the table looks after its own scrolling and drives between the two pages
   const scrolls = useRef(!live)
   useEffect(() => { scrolls.current = !live }, [live])
@@ -31,7 +33,7 @@ const TableApp = () => {
     return () => { off(); removeEventListener('popstate', sync) }
   }, [])
   useEffect(() => { document.title = HEAD[page][0]; document.body.style.background = page === '/work' ? '#6b4428' : '#d9d0c0'; document.querySelector('link[rel=canonical]')?.setAttribute('href', HEAD[page][1]) }, [page, live])
-  if (live) return <Table page={page} onFail={fail} />
+  if (live) return <Table key={tries} again={tries > 0} page={page} onFail={fail} />
   return page === '/work' ? <AllWork /> : <Plain />
 }
 export default TableApp

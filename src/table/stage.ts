@@ -29,10 +29,10 @@ const lerp = THREE.MathUtils.lerp
 // one day at the table: every stop has its own sun
 const DAY: Mood = { el: 33, sun: 4.7, amb: 0.45, tint: 0 }
 export const STOPS: Record<StopId, Stop> = {
-  home: { from: [0, -20.3, 8.5], at: [0, 0.1, 1.25], shift: 0, tall: { from: [0.2, -25.6, 18.8], at: [0, -1.6, 1.9] }, mood: DAY },
+  home: { from: [0, -20.3, 8.5], at: [0, 0.1, 1.25], shift: 0, tall: { from: [0.2, -23.5, 18], at: [0, -1, 2.3] }, mood: DAY },
   // from here on it is one slow walk along the table, left to right
-  blocks: { from: [-4.15, -11.4, 3.0], at: [-5.2, -3.3, 0.98], shift: 1, tall: { from: [-1.3, -18.6, 4.4], at: [-1.85, -8.3, 0.95] }, mood: { ...DAY, el: 36 } },
-  tyre: { from: [-2.35, -4.5, 2.6], at: [-4.35, 1.9, 1.08], shift: 1, zoom: 1.12, tall: { from: [-1.3, -10.6, 3.6], at: [-1.8, -0.4, 1.0] }, mood: { ...DAY, el: 36 } },
+  blocks: { from: [-4.15, -11.4, 3.0], at: [-5.2, -3.3, 0.98], shift: 1, tall: { from: [-1.9, -15.4, 4.2], at: [-1.85, -5.3, 0.95] }, mood: { ...DAY, el: 36 } },
+  tyre: { from: [-2.35, -4.5, 2.6], at: [-4.35, 1.9, 1.08], shift: 1, zoom: 1.12, tall: { from: [0.8, -9.0, 6.0], at: [-1.8, -0.4, 1.15] }, mood: { ...DAY, el: 36 } },
   coins: { from: [-2.5, -5.9, 2.9], at: [-1.46, -1.1, 0.15], shift: 1, tall: { from: [-3.1, -8.3, 4.0], at: [-2.42, -1.9, 0.1] }, mood: { ...DAY, el: 35 } },
   phone: { from: [-1.0, -4.3, 2.6], at: [-1.45, 2.75, 1.36], shift: 1, tall: { from: [0.9, -5.0, 4.2], at: [-2.15, 4.2, 1.3] }, mood: { ...DAY, el: 34 } },
   tank: { from: [2.4, -5.6, 3.0], at: [2.4, 3.05, 0.95], shift: 1, tall: { from: [-1.7, -9.6, 6.3], at: [1.15, 3.75, 0.95] }, mood: { ...DAY, el: 33 } },
@@ -46,6 +46,8 @@ export const STOPS: Record<StopId, Stop> = {
 const PAGES = ['gowtham', 'pride', 'menovidhya', 'adx']
 
 const OPEN_END = 10.2
+/* the clock of the opening runs this much faster than the numbers below; the car waits at HOLD, lights on, until the rest of the table is there */
+const PACE = 1.42, HOLD = 1.6
 /* when things happen in the opening, in seconds */
 const GO = 1.9, HALT = 7.7, OUT = 7.3
 
@@ -62,7 +64,7 @@ const UP = 1.9, DOWN = 1.8
 const way = (ride: number[][], night: number[][]): Way => { const e = ride[ride.length - 1]; return { ride, night, end: [0, e[0], ...e.slice(1)], cruise: e[0] / (HALT - GO - (UP + DOWN) / 2) } } // end: [ , length, x, y, heading, turn]
 /* where everything stands: on the wide table, and on the narrow, longer one a phone gets, so nothing is cut off */
 const WIDE: Lay = { way: way(ROADS.ride, ROADS.night), blocks: [-5.2, -3.3, rad(10)], tyre: [-4.35, 1.9], coins: [-1.46, -1.13], phone: [-1.45, 2.75, rad(5)], tank: [2.35, 3.05], printer: [5.6, -2.35], frame: [2.75, 3.35, 1], bill: [5.45, -2.45, 1.95], dusk: 2.2 }
-const TALL: Lay = { way: way(ROADS.rideTall, ROADS.nightTall), blocks: [-1.85, -8.3, rad(6)], tyre: [-1.8, -0.4], coins: [-2.42, -1.9], phone: [-2.15, 4.2, 0.2], tank: [1.15, 3.75], printer: [2.05, -1.0], frame: [1.15, 2.2, 0.7], bill: [1.95, -1.1, 1.45], dusk: 3.4 }
+const TALL: Lay = { way: way(ROADS.rideTall, ROADS.nightTall), blocks: [-1.85, -5.3, rad(6)], tyre: [-1.8, -0.4], coins: [-2.42, -1.9], phone: [-2.15, 4.2, 0.2], tank: [1.15, 3.75], printer: [2.05, -1.0], frame: [1.15, 2.2, 0.7], bill: [1.95, -1.1, 1.45], dusk: 3.4 }
 const ramp = (x: number) => { x = cl(x); return x * x * x - (x * x * x * x) / 2 }
 const driven = (t: number, cruise: number) => { const u = t - GO; return cruise * (UP * ramp(u / UP) + Math.max(0, Math.min(HALT - GO - DOWN, u) - UP) + DOWN * (0.5 - ramp(cl((HALT - GO - u) / DOWN)))) }
 /** a curve through points at given times, at rest at both ends, with no kink in speed or turn anywhere */
@@ -88,15 +90,15 @@ const flight = (T: number[], P: number[][]) => {
 /* the opening shot: he does the turning, the camera only drifts along behind and always looks towards the wall */
 const shot = (tall: boolean) => {
   const H = (tall && STOPS.home.tall) || STOPS.home, k = 0
-  if (tall) return flight([GO - 0.4, 4.6, 6.1, 7.65, OPEN_END], [
-    [1.4, -13.4, 1.3, 1.4, -4.3, 0.65],
-    [0.9, -15.4, 4.4, 0.3, -4.3, 1.1],
-    [0.6, -17, 7.2, 0.15, -3.8, 1.3],
-    [0.35, -20.4, 12, 0.05, -2.8, 1.6],
+  if (tall) return flight([GO - 0.4, 4.4, 6.0, 7.65, OPEN_END], [
+    [2.9, -9.7, 1.75, 1.5, -4.1, 0.62],
+    [1.5, -11.8, 3.0, 0.2, -4.6, 0.8],
+    [0.9, -13.8, 5.2, 0.2, -4.0, 1.1],
+    [0.4, -18.4, 11, 0.05, -2.4, 1.7],
     [...H.from, ...H.at],
   ])
   return flight([GO - 0.4, 4.75, 5.6, 6.5, 7.65, OPEN_END], [
-    [0.41, -7.0 - 2.2 * k, 0.8 + 0.5 * k, 0.41, -0.8, 0.55],
+    [2.0, -6.1, 1.35, 0.5, -0.8, 0.55],
     [-1.3 - 0.6 * k, -6.9 - 3.1 * k, 1.95 + 1.05 * k, -2.1 + 0.1 * k, 2.4, 1.95 - 0.2 * k],
     [-1.2 - 0.4 * k, -6.1 - 2.7 * k, 2.05 + 0.8 * k, -0.9, 2.2, 1.35],
     [-0.9 - 0.1 * k, -6.1 - 2.4 * k, 2.1 + 1.0 * k, 0.75, 1.4, 0.95],
@@ -155,7 +157,10 @@ export class Stage {
   private raf = 0
   private last = 0
   private t = 0
-  private rate = 1
+  private rate = PACE
+  /** everything is on the table */
+  private full = false
+  private rain = -1
   private phase: 'wait' | 'opening' | 'live' = 'wait'
   private pos = 0
   private want = 0
@@ -204,6 +209,8 @@ export class Stage {
   private hidden = false
   private gone = false
   onOpened: (() => void) | null = null
+  /** the graphics card took its memory back, as phones do */
+  onLost: (() => void) | null = null
   /** nearest stop, and the one whose card is up (-1 while travelling) */
   onAt: ((near: number, shown: number) => void) | null = null
   onHover: ((h: { id: StopId; i?: number; x: number; y: number } | null) => void) | null = null
@@ -214,7 +221,8 @@ export class Stage {
     this.canvas = canvas
     const small = innerWidth < 700
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
-    this.gl.setPixelRatio(Math.min(devicePixelRatio, 2))
+    this.gl.setPixelRatio(this.sharp())
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!this.gone) this.onLost?.() })
     this.gl.toneMapping = THREE.NeutralToneMapping
     this.gl.shadowMap.enabled = true
     this.gl.shadowMap.type = THREE.PCFShadowMap
@@ -231,6 +239,10 @@ export class Stage {
     this.room()
   }
 
+  /* a hand-held screen is dense and close: it always gets most of its own pixels, whatever a speed test says */
+  private hand() { return matchMedia('(pointer: coarse)').matches || devicePixelRatio >= 2 }
+  private sharp() { return this.hand() ? Math.min(devicePixelRatio, Math.min(innerWidth, innerHeight) < 500 ? 2.6 : 2) : Math.min(devicePixelRatio, 1.35) }
+
   /* what the shiny things reflect: a dim room with a tall window and two soft panels */
   private room() {
     const env = new THREE.Scene(), pm = new THREE.PMREMGenerator(this.gl)
@@ -244,19 +256,33 @@ export class Stage {
     pm.dispose()
   }
 
-  async load(progress: (n: number) => void) {
-    const man = new THREE.LoadingManager(); man.onProgress = (_, a, b) => progress(a / b)
+  private get = (step: () => void) => {
+    const man = new THREE.LoadingManager(); man.onProgress = step; this.stop.push(() => man.abort())
     const gltf = new GLTFLoader(man).setMeshoptDecoder(MeshoptDecoder), tex = new THREE.TextureLoader(man)
     const pic = async (src: string, srgb = true) => { const t = await tex.loadAsync(src); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t }
     const G = async (n: string) => { const g = new THREE.Group(); const m = (await gltf.loadAsync(A + n + '.glb')).scene; m.rotation.x = Math.PI / 2; g.add(m); return g }
-    const fonts = Promise.all([document.fonts.load('80px Gloock'), document.fonts.load('600 20px Hanken')]).catch(() => {}).then(() => { this.fonts = true })
-    const [wood, aoT, aoN, aoW, aoC, car, tyre, tank, fish, printer, gold, silver, wonk, strip] = await Promise.all([
-      pic(A + 'wood-hd.webp'), pic(A + 'ao-table.webp', false), pic(A + 'ao-table-tall.webp', false), pic(A + 'ao-wall.webp', false), pic(A + 'ao-car.webp', false),
-      G('car'), G('tyre'), G('tank'), G('fish'), G('printer'), G('coin-gold'), G('coin-silver'), pic('/assets/work/wonkproof.webp'), pic(A + `phone-${PAGES[0]}.webp`),
+    return { pic, G }
+  }
+
+  private wood!: THREE.Texture
+  /** the car, the table and the wall: enough to begin in the dark */
+  async load(step: () => void) {
+    const { pic, G } = this.get(step), late = new Promise((r) => setTimeout(r, 4000))
+    const fonts = Promise.race([late, Promise.all([document.fonts.load('80px Gloock'), document.fonts.load('600 20px Hanken')])]).catch(() => {}).then(() => { this.fonts = true })
+    const [car, aoC, wood, aoT, aoN, aoW] = await Promise.all([G('car'), pic(A + 'ao-car.webp', false), pic(A + (innerWidth < 900 && this.hand() ? 'wood-md.webp' : 'wood-hd.webp')), pic(A + 'ao-table.webp', false), pic(A + 'ao-table-tall.webp', false), pic(A + 'ao-wall.webp', false)])
+    await fonts; if (this.gone) return
+    this.wood = wood; this.table(wood, aoT, aoN, aoW); this.placeCar(car, aoC); this.size()
+    this.pose(HOLD); this.lens(); await this.gl.compileAsync(this.scene, this.cam); step()
+    this.shade(); this.gl.render(this.scene, this.cam)
+  }
+
+  /** everything else, while the car waits with its lights on */
+  async furnish(step: () => void) {
+    const { pic, G } = this.get(step), wood = this.wood
+    const [tyre, tank, fish, printer, gold, silver, wonk, strip] = await Promise.all([
+      G('tyre'), G('tank'), G('fish'), G('printer'), G('coin-gold'), G('coin-silver'), pic('/assets/work/wonkproof.webp'), pic(A + `phone-${PAGES[0]}.webp`),
     ])
-    await fonts
-    this.table(wood, aoT, aoN, aoW)
-    this.placeCar(car, aoC)
+    if (this.gone) return
     this.dress(tyre, { rubber: ['#141518', 0.62, 0], letter: ['#ffffff', 0.6, 0], alloy: ['#dfe2e5', 0.24, 1], yel: ['#d99a2b', 0.5, 0], dark: ['#141518', 0.6, 0], dksteel: ['#5c6066', 0.3, 1] })
     tyre.matrixAutoUpdate = false
     this.fuse(tyre); this.tyre = tyre; this.roll(0)
@@ -277,24 +303,27 @@ export class Stage {
     this.tank = tank; this.printer = printer
     hit('blocks', [0, 0, 1], [2.2, 0.9, 2]); hit('car', [0, 0, 0.5], [2.4, 3.1, 1.1]); hit('tyre', [0, 0, 1.15], [2.3, 1.3, 2.3]); hit('tank', [0, 0, 1.15], [3.4, 1.9, 2.3])
     hit('frame', [2.75, WALL - 0.1, 3.35], [3.5, 0.3, 2.4]); hit('coins', [0, 0, 0.2], [1.5, 1.1, 0.5]); hit('printer', [0, 0, 1.3], [1.6, 1.6, 2.8]); hit('phone', [0, 0, 1.35], [1.3, 0.9, 2.5])
-    this.gl.shadowMap.needsUpdate = true
-    this.size()
-    // compile every set of lights now (dark, sunrise, day) and draw it all once, so nothing is prepared mid-ride
-    const all = (on: boolean) => { for (const o of [this.runway, this.cone, ...this.bubbles]) o.visible = on }
-    all(true)
-    for (const t of [4.6, 9, OPEN_END]) { this.pose(t); this.lens(); await this.gl.compileAsync(this.scene, this.cam); this.shade(); this.gl.render(this.scene, this.cam) }
-    all(false)
-    for (const t of [2.4, 4.7, 5.9, 7.8, 9, OPEN_END]) { this.pose(t); this.lens(); this.shade(); this.gl.render(this.scene, this.cam); await new Promise((r) => setTimeout(r)) }
-    await this.tune()
-    void this.rest()
+    this.full = true; this.arrange(this.lay)
+    // compile every set of lights now (dark, sunrise, day) and draw it all once, so nothing is prepared mid-ride.
+    // each time the waiting car is drawn again before the screen can show anything else
+    const back = () => { this.pose(Math.min(this.t, HOLD)); this.lens(); this.shade(); this.gl.render(this.scene, this.cam) }
+    const extra = (on: boolean) => { for (const o of [this.runway, this.cone, ...this.bubbles, ...this.cubes.map((c) => c.o)]) o.visible = on }
+    for (const t of [4.6, 9, OPEN_END]) { this.pose(t); extra(true); this.lens(); const done = this.gl.compileAsync(this.scene, this.cam); extra(false); back(); await done; step(); if (this.gone) return }
+    for (const t of [2.4, 4.7, 5.9, 7.8, 9, OPEN_END]) { this.pose(t); extra(t > 9 || t < 3); this.lens(); this.shade(); this.gl.render(this.scene, this.cam); extra(false); back(); await new Promise((r) => setTimeout(r)); step(); if (this.gone) return }
+    await this.tune(back); step()
+    void this.rest(); this.ready = true
   }
+  private ready = false
+  private stop: (() => void)[] = []
 
   /* one sharpness for the whole visit, chosen here for this device: changing it on the way is a visible hitch */
-  private async tune() {
+  private async tune(back: () => void) {
     const b: number[] = []; let l = 0
     await new Promise<void>((r) => { const f = (n: number) => { if (l) b.push(n - l); l = n; if (b.length < 14) requestAnimationFrame(f); else r() }; requestAnimationFrame(f); setTimeout(r, 600) })
     b.sort((x, y) => x - y); if (b.length > 4) this.beat = Math.max(4, Math.min(34, b[b.length >> 1]))
-    const c = this.gl.getContext(), px = new Uint8Array(4), top = Math.min(2, Math.max(1.5, devicePixelRatio)), low = devicePixelRatio >= 1.5 ? 1.35 : 1.05
+    if (this.hand()) { this.every = this.pace = Math.max(1, Math.round(13 / this.beat)); return }
+    this.pose(OPEN_END); this.lens(); this.shade()
+    const c = this.gl.getContext(), px = new Uint8Array(4), top = Math.min(2, Math.max(1.5, devicePixelRatio)), low = devicePixelRatio >= 1.5 ? 1.5 : 1.1
     const cost = (r: number) => {
       this.gl.setPixelRatio(r); this.gl.setSize(this.W, this.H, false); const a: number[] = []
       for (let i = 0; i < 11; i++) { const t = performance.now(); this.gl.render(this.scene, this.cam); c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, px); if (i > 3) a.push(performance.now() - t) }
@@ -304,7 +333,7 @@ export class Stage {
     const one = cost(1), two = cost(top), per = Math.max(0.01, (two - one) / (top * top - 1)), r = Math.sqrt(Math.max(0, (room - one) / per + 1))
     const ratio = Math.max(low, Math.min(top, Math.floor(r * 20) / 20)), need = one + per * (ratio * ratio - 1)
     this.every = this.pace = Math.max(least, Math.min(4, Math.round((need * 0.9) / this.beat)))
-    this.gl.setPixelRatio(ratio); this.gl.setSize(this.W, this.H, false)
+    this.gl.setPixelRatio(ratio); this.gl.setSize(this.W, this.H, false); back()
   }
 
   private mat(c: string, rough: number, metal = 0, more: THREE.MeshStandardMaterialParameters = {}) { return new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, envMapIntensity: 1, ...more }) }
@@ -349,7 +378,7 @@ export class Stage {
   private table(wood: THREE.Texture, aoT: THREE.Texture, aoN: THREE.Texture, aoW: THREE.Texture) {
     // the wood lies the same way on both, so the drive to the long table shows no seam
     const mirror = wood.clone(); mirror.wrapS = mirror.wrapT = THREE.MirroredRepeatWrapping; mirror.needsUpdate = true; aoN.channel = 1
-    this.tops = [this.build(wood, this.mat('#ffffff', 0.46, 0, { map: wood, aoMap: aoT, envMapIntensity: 0.55 }), BW, FRONT), this.build(wood, this.mat('#ffffff', 0.46, 0, { map: mirror, aoMap: aoN, envMapIntensity: 0.55 }), 3.35, -9.1)]
+    this.tops = [this.build(wood, this.mat('#ffffff', 0.46, 0, { map: wood, aoMap: aoT, envMapIntensity: 0.55 }), BW, FRONT), this.build(wood, this.mat('#ffffff', 0.46, 0, { map: mirror, aoMap: aoN, envMapIntensity: 0.55 }), 3.35, -7.8)]
     this.room2(wood, aoW)
   }
   private build(wood: THREE.Texture, top: THREE.Material, hw: number, front: number) {
@@ -486,6 +515,14 @@ export class Stage {
       o.position.set(x * (A + 0.05), 0, z); o.rotation.z = turn; this.toys.add(o); this.cubes.push({ o, z, turn, lift: 0.14 + k * 0.24 + (n % 3) * 0.03 })
     })
     this.toys.position.z = 0.01; this.root.add(this.toys)
+  }
+
+  /* they drop out of the sunrise and stack themselves, lowest first */
+  private tumble(t: number) {
+    this.cubes.forEach((b, n) => {
+      const u = (t - 8.5 - n * 0.13) / 0.46, e = cl((u - 1) / 0.45)
+      b.o.visible = u > 0; b.o.position.z = b.z + (u < 1 ? 5.2 * (1 - u * u) : 0.07 * 4 * e * (1 - e)); b.o.rotation.z = b.turn + (u < 1 ? (1 - Math.max(0, u)) * (n % 2 ? 1.1 : -1.1) : 0)
+    })
   }
 
   /* the tyre, turned a little along the way it rolls */
@@ -674,8 +711,11 @@ export class Stage {
   private arrange(L: Lay) {
     this.lay = L; this.film = null; this.dirty = true
     const put = (o: THREE.Object3D, p: number[], id: StopId) => { o.position.x = p[0]; o.position.y = p[1]; const h = this.hits.find((q) => q.id === id); if (h) { h.box.position.x = p[0]; h.box.position.y = p[1] } }
+    if (this.full) {
     put(this.tank, L.tank, 'tank'); put(this.printer, L.printer, 'printer'); put(this.pile, L.coins, 'coins'); put(this.stand, L.phone, 'phone'); put(this.toys, L.blocks, 'blocks'); this.toys.rotation.z = L.blocks[2]; this.stand.rotation.z = L.phone[2]; this.pile.scale.setScalar(L === TALL ? 0.9 : 1)
-    this.roll(0); this.frame.position.set(L.frame[0], WALL - 0.04, L.frame[1]); this.frame.scale.setScalar(L.frame[2])
+    this.roll(0)
+    }
+    this.frame.position.set(L.frame[0], WALL - 0.04, L.frame[1]); this.frame.scale.setScalar(L.frame[2])
     for (const h of this.hits) { if (h.id === 'frame') { h.box.position.copy(this.frame.position); h.box.scale.setScalar(L.frame[2]) } if (h.id === 'tyre') { h.box.position.x = L.tyre[0]; h.box.position.y = L.tyre[1] } if (h.id === 'car') { h.box.position.x = L.way.end[2]; h.box.position.y = L.way.end[3] } }
     this.tables(this.place === 'home' && !this.trip?.swapped)
   }
@@ -708,7 +748,7 @@ export class Stage {
     this.beam.position.copy(p); this.beam.target.position.copy(q)
     // glare only when the lamps look at you
     const f = new THREE.Vector3(0, -1, 0).transformDirection(this.car.matrixWorld), e = this.cam.position.clone().sub(this.car.getWorldPosition(new THREE.Vector3())).normalize(), g = Math.max(0, f.dot(e))
-    for (const s of this.glow) { s.material.opacity = cl(lamp / 14) * g ** 3; s.scale.setScalar(0.5 + 1.5 * g ** 4); s.visible = s.material.opacity > 0.01 }
+    for (const s of this.glow) { s.material.opacity = cl(lamp / 14) * g ** (this.phase === 'live' ? 3 : 1.4); s.scale.setScalar(0.5 + 1.5 * g ** 4); s.visible = s.material.opacity > 0.01 }
   }
 
   private drive(x: number, y: number, a: number, turn: number, dist: number, pitch = 0, roll = 0) {
@@ -730,15 +770,20 @@ export class Stage {
     const f = this.film.at; this.eye.set(f(t, 0), f(t, 1), f(t, 2)); this.look.set(f(t, 3), f(t, 4), f(t, 5))
     this.shift = 0; this.zoom = 1; this.wide = 1 - io((t - OUT) / (OPEN_END - OUT))
     const up = io((t - 8.15) / 1.95), off = 1 - io((t - 9.1) / 0.7)
-    this.sky({ el: 9 + 24 * up, sun: 4.7 * io((t - 8.05) / 1) * (0.55 + 0.45 * up), amb: 0.001 + 0.1 * io((t - 0.9) / 2.2) + 0.38 * up, tint: 0 }, 1, 9 + 24 * up)
+    this.sky({ el: 9 + 24 * up, sun: 4.7 * io((t - 8.05) / 1) * (0.55 + 0.45 * up), amb: 0.001 + 0.05 * on + 0.12 * io((t - 1.7) / 2) + 0.31 * up, tint: 0 }, 1, 9 + 24 * up)
     // a little shine from the dark window, so his paint and the coins still read
-    this.scene.environmentIntensity = Math.max(this.scene.environmentIntensity, 0.15 * io((s - 0.4) / 2.5) * (1 - up))
+    this.scene.environmentIntensity = Math.max(this.scene.environmentIntensity, (0.1 * on + 0.12 * io((s - 0.4) / 2.5)) * (1 - up))
     this.lights(t > 9.82 ? 0 : 0.02 + 230 * io((s - 0.5) / 1.6) * on * off, (14 * off + 1) * on, (0.7 + 1.5 * cl(-ac / 3)) * on * (1 - io((t - 9.3) / 0.6)))
     // behind the fish tank the lamps light up the water
-    this.fill.intensity = (tall ? 0 : 15) * io((s - 7.6) / 1.6) * (1 - io((s - 10.6) / 1.6)); this.fill.position.set(2.35, 3.05, 1.55)
+    // until then the same lamp is the moon over the car, so his shape and colour read from the first second
+    const moon = on * (1 - up)
+    this.fill.color.set('#a9c0ff'); this.fill.intensity = 90 * moon
+    this.fill.position.set(x + 1.5, y - 2.1, 3.1)
     this.lit = io((t - 8.3) / 0.9) // the phone sleeps until the sun is up
     const d = t - 8.95; this.frame.rotation.y = rad(d < 0 ? -7 : -7 * Math.exp(-d * 5.5) * Math.cos(d * 9))
+    if (!this.full) return
     const g = cl((t - 8.8) / 1.3) * 13; this.feed(0.12 + 0.88 * (Math.floor(g) + io((g - Math.floor(g)) * 1.6)) / 13)
+    this.tumble(t)
   }
 
   /* after the opening: the scroll position says where we are in the day */
@@ -769,7 +814,10 @@ export class Stage {
     if (this.due.i !== shown) this.due = { i: shown, t: 0, done: false }; else this.due.t += dt
     if (shown > 0 && !this.due.done && this.due.t > 0.12 && Math.abs(this.vel) < 1) { this.due.done = true; this.act(ORDER[shown]) }
     const flash = this.play1(dt)
-    const nx = this.pos > ORDER.length - 1.62 && !(this.fly && this.fly.t < 0.35) ? 1 : 0; this.night = cl(this.night + (nx ? dt : -dt * 1.5) / this.lay.dusk); const TURN = this.lay.way.night, END = this.lay.way.end
+    // on the phone's table he needs their place to turn round at night; in the morning they drop back in
+    if (this.lay === TALL) { if (this.night > 0) { this.toys.visible = false; this.rain = 8.4 } else if (this.rain > 0) this.toys.visible = true }
+    if (this.rain > 0 && !(this.night > 0)) { this.rain += dt * PACE; this.dirty = true; this.tumble(this.rain); if (this.rain > OPEN_END) { this.rain = -1; this.tumble(99) } }
+    const nx = this.pos > ORDER.length - 1.62 && !(this.fly && this.fly.t < (this.lay === TALL ? 0.7 : 0.35)) ? 1 : 0; this.night = cl(this.night + (nx ? dt : -dt * 1.5) / this.lay.dusk); const TURN = this.lay.way.night, END = this.lay.way.end
     if (this.night > 0) {
       // after dark he turns round and lights up your receipt
       const n = this.night, d = io((n - 0.12) / 0.88) * TURN[TURN.length - 1][0]
@@ -896,10 +944,10 @@ export class Stage {
     if (this.hidden || this.phase === 'wait') return
     this.keepUp(raw)
     const dt = Math.min(0.05, raw / 1000), sun = this.sun.visible, dark = this.phase === 'opening' && this.t < HALT + 0.1
-    if (this.trip) this.travel(Math.min(0.12, raw / 1000)); else if (this.place === 'work') this.along(dt); else if (this.phase === 'opening') { this.t += dt * this.rate; this.pose(this.t); this.dirty ||= this.sun.visible; if (this.t >= OPEN_END) this.finish() } else this.live(dt)
-    this.swim(now / 1000)
+    if (this.trip) this.travel(Math.min(0.12, raw / 1000)); else if (this.place === 'work') this.along(dt); else if (this.phase === 'opening') { this.t = this.ready ? this.t + dt * this.rate : Math.min(HOLD, this.t + dt * this.rate); this.pose(this.t); this.dirty ||= this.sun.visible; if (this.t >= OPEN_END) this.finish() } else this.live(dt)
+    if (this.full) this.swim(now / 1000)
     if (this.dim < 1) { this.dim = Math.min(1, this.dim + dt * 3); this.gl.toneMappingExposure = this.dim }
-    this.lens(); this.thumb(dt)
+    this.lens(); if (this.full) this.thumb(dt)
     const turning = this.night > 0 && this.night < 1
     this.sun.shadow.autoUpdate = this.beam.shadow.autoUpdate = false
     if (this.sun.visible && (this.dirty || turning || !sun)) { this.sun.shadow.needsUpdate = true; this.dirty = false }
@@ -915,14 +963,14 @@ export class Stage {
   /* if this device cannot hold the step it was given, it gets a longer, still even one */
   private keepUp(raw: number) {
     const step = this.every * this.beat; this.late += ((raw > step * 1.4 && raw < 200 ? 1 : 0) - this.late) * 0.03
-    if (this.late > 0.55 && step < 30) { this.every++; this.late = 0 }
+    if (this.late > 0.55 && this.hand() && this.gl.getPixelRatio() > 2) { this.gl.setPixelRatio(2); this.gl.setSize(this.strip || this.W, this.H, false); this.late = 0 } else if (this.late > 0.55 && step < 30) { this.every++; this.late = 0 }
   }
-  private finish() { this.phase = 'live'; this.every = this.pace; this.late = 0; this.pos = this.want; this.vel = 0; this.dirty = true; this.onOpened?.() }
+  private finish() { this.phase = 'live'; this.tumble(99); this.every = this.pace; this.late = 0; this.pos = this.want; this.vel = 0; this.dirty = true; this.onOpened?.() }
 
   /** start the opening, or go straight to the table */
   play(skip: boolean) { this.phase = 'opening'; this.t = skip ? OPEN_END : 0; this.last = performance.now(); if (!this.raf) this.raf = requestAnimationFrame(this.frameLoop); if (skip) { this.pose(OPEN_END); this.finish() } }
   /** run out the rest of the opening quickly */
-  skip() { if (this.phase !== 'opening' || this.rate > 1) return; if (this.t < 8) { this.t = 8; this.dim = 0 } this.rate = 1.7 }
+  skip() { if (this.phase !== 'opening' || !this.ready || this.rate > PACE) return; if (this.t < 8) { this.t = 8; this.dim = 0 } this.rate = 2 }
   go(p: number) { this.want = p }
   /** straight to a stop, from wherever the camera is */
   /** drive to the page with all the work */
@@ -961,5 +1009,5 @@ export class Stage {
   }
   /** for tests: draw one exact moment */
   still(t: number) { this.phase = 'wait'; this.pose(t); this.shade(); this.swim(t); this.thumb(0); this.lens(); this.gl.render(this.scene, this.cam) }
-  dispose() { this.gone = true; cancelAnimationFrame(this.raf); this.gl.dispose() }
+  dispose() { this.gone = true; for (const f of this.stop) f(); cancelAnimationFrame(this.raf); this.gl.dispose(); this.gl.forceContextLoss() }
 }

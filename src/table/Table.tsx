@@ -27,11 +27,12 @@ const kept = () => { try { const n = performance.getEntriesByType('navigation')[
 const keep = () => { try { sessionStorage.setItem(KEEP + location.pathname, String(Math.round(scrollY))) } catch { /* private window: it starts at the top */ } }
 const FIRST = kept()
 
-const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
-  const [view, setView] = useState<Page>(page), [quick] = useState(() => page === '/work' || !!location.hash || FIRST > innerHeight * 0.4), [away, setAway] = useState(false)
+/** `again`: the 3D had to be started over; go straight to where the visitor was */
+const Table = ({ page, onFail, again }: { page: Page; onFail: (worked: boolean) => void; again: boolean }) => {
+  const [view, setView] = useState<Page>(page), [quick] = useState(() => page === '/work' || !!location.hash || (again ? scrollY : FIRST) > innerHeight * 0.4), [away, setAway] = useState(false)
   const shown = useRef<Page>(page), busy = useRef(false)
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), root = useRef<HTMLDivElement>(null)
-  const [ready, setReady] = useState(false), [open, setOpen] = useState(false), [at, setAt] = useState(0), [on, setOn] = useState(0)
+  const [ready, setReady] = useState(false), [full, setFull] = useState(false), [open, setOpen] = useState(false), [at, setAt] = useState(0), [on, setOn] = useState(0)
   const [tag, setTag] = useState<StopId | null>(null), label = useRef<HTMLSpanElement>(null), spot = useRef([0, 0])
   const [paper, setPaper] = useState(-1)
   const visited = useRef<string[]>([]), now = useRef(0)
@@ -72,6 +73,7 @@ const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
     }
     const size = () => { st?.size(); measure(); scroll() }
     const skip = () => st?.skip()
+    const free = (e: PageTransitionEvent) => { if (!e.persisted) { dead = true; st?.dispose() } } // hand the memory back before a reload asks for it again
     const vis = () => st?.pause(document.hidden)
     const move = (e: PointerEvent) => { if (!st || e.pointerType === 'touch') return; const over = (e.target as Element).closest('.t-card,.t-bar,.t-about'); const h = over ? null : st.point(e.clientX, e.clientY); st.over(h); document.documentElement.style.cursor = h ? 'pointer' : '' }
     const click = (e: MouseEvent) => {
@@ -79,28 +81,37 @@ const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
       const h = st.point(e.clientX, e.clientY); if (!h) { setPaper(-1); return }
       if (now.current === ORDER.indexOf(h.id)) st.act(h.id); else jump(ORDER.indexOf(h.id))
     }
+    // nothing may leave a visitor in the dark: if a file is lost or nothing happens for a while, it is started over, then the picture takes its place
+    let alarm = 0, over = false
+    const fail = (e?: unknown) => { if (e) console.error(e); if (dead || over) return; over = true; clearTimeout(alarm); onFail(opened) }
+    const step = () => { clearTimeout(alarm); alarm = window.setTimeout(() => { if (document.hidden) step(); else fail('slow') }, 13000) }
+    let opened = false; step()
     void import('./stage').then(async ({ Stage }) => {
       if (dead) return
-      try { st = new Stage(el) } catch { onFail(); return }
-      stage.current = st; st.onHover = (h) => { if (h) spot.current = [h.x, h.y]; setTag(h?.id ?? null); place() }; st.onAt = show; st.onOpened = () => { setOpen(true); document.documentElement.classList.remove('t-lock') }
-      try { await st.load(() => {}) } catch (e) { console.error(e); if (!dead) onFail(); return }
-      if (dead) { st.dispose(); return }
-      if (FIRST) scrollTo({ top: FIRST, behavior: 'instant' })
+      step(); st = new Stage(el)
+      st.onLost = () => { if (document.hidden) document.addEventListener('visibilitychange', () => fail('lost'), { once: true }); else fail('lost') }
+      stage.current = st; st.onHover = (h) => { if (h) spot.current = [h.x, h.y]; setTag(h?.id ?? null); place() }; st.onAt = show; st.onOpened = () => { opened = true; setOpen(true); document.documentElement.classList.remove('t-lock') }
+      await st.load(step); if (dead) { st.dispose(); return }
+      const test = new URLSearchParams(location.search).has('t'), wait = quick || test || here() === '/work'
+      if (!wait) { measure(); setReady(true); st.play(false) }
+      await st.furnish(step); if (dead) { st.dispose(); return }
+      clearTimeout(alarm); setFull(true)
+      if (!again && FIRST) scrollTo({ top: FIRST, behavior: 'instant' })
       measure(); scroll(); setReady(true)
-      if (new URLSearchParams(location.search).has('t')) { st.still(Number(new URLSearchParams(location.search).get('t'))); (window as unknown as { stage: Stage }).stage = st; return }
-      if (here() === '/work') { st.startWork(); setOpen(true); document.documentElement.classList.remove('t-lock') } else st.play(quick)
-    })
-    addEventListener('scroll', scroll, { passive: true }); addEventListener('resize', size); addEventListener('pointermove', move, { passive: true }); addEventListener('click', click); addEventListener('pagehide', keep)
+      if (test) { st.still(Number(new URLSearchParams(location.search).get('t'))); (window as unknown as { stage: Stage }).stage = st; return }
+      if (here() === '/work') { st.startWork(); setOpen(true); document.documentElement.classList.remove('t-lock') } else if (wait) { opened = true; st.play(true) }
+    }).catch(fail)
+    addEventListener('scroll', scroll, { passive: true }); addEventListener('resize', size); addEventListener('pointermove', move, { passive: true }); addEventListener('click', click); addEventListener('pagehide', keep); addEventListener('pagehide', free)
     for (const n of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) addEventListener(n, skip, { passive: true })
     document.addEventListener('visibilitychange', vis)
     if (location.hash === '#about') requestAnimationFrame(() => { measure(); jump(ORDER.length - 1) })
     const off = listen(() => { if (here() !== shown.current || shown.current === '/work' || busy.current) return; if (location.hash === '#about') jump(ORDER.length - 1); else jump(0) })
     return () => {
       off(); dead = true; st?.dispose(); document.documentElement.classList.remove('t-lock'); document.documentElement.style.cursor = ''
-      removeEventListener('scroll', scroll); removeEventListener('resize', size); removeEventListener('pointermove', move); removeEventListener('click', click); removeEventListener('pagehide', keep); document.removeEventListener('visibilitychange', vis)
+      removeEventListener('scroll', scroll); removeEventListener('resize', size); removeEventListener('pointermove', move); removeEventListener('click', click); removeEventListener('pagehide', keep); removeEventListener('pagehide', free); clearTimeout(alarm); document.removeEventListener('visibilitychange', vis)
       for (const n of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) removeEventListener(n, skip)
     }
-  }, [jump, onFail, quick, place])
+  }, [jump, onFail, quick, place, again])
 
   // between the two pages he drives you there
   useEffect(() => {
@@ -127,9 +138,10 @@ const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
     <div className={`t${open ? ' is-open' : ''}${work ? ' is-work' : ''}${away ? ' is-away' : ''}${night ? ' is-night' : ''}`} ref={root}>
       <canvas ref={canvas} aria-hidden="true" />
       {/* the headlights are on while the rest is still loading */}
-      <div className={`t-dark${ready ? ' is-gone' : ''}${quick ? ' is-soft' : ''}`} aria-hidden="true">{!quick && !ready && <span>Loading</span>}</div>
+      <div className={`t-dark${ready ? ' is-gone' : ''}${quick ? ' is-soft' : ''}`} aria-hidden="true"></div>
+      {!full && !quick && <span className="t-wait">Loading</span>}
       <Nav at={work ? 'work' : night ? 'about' : 'home'} clear={!work && at === 0} hide={(!open && !work) || away} />
-      {!open && ready && !quick && <button className="t-skip" onClick={() => stage.current?.skip()}>Skip</button>}
+      {!open && full && !quick && <button className="t-skip" onClick={() => stage.current?.skip()}>Skip</button>}
       {tag && open && !work && !away && on === 0 && <span className="t-tag" ref={label}>{NAME[tag] ?? (tag === 'blocks' ? 'What I build with' : 'Client pages')}</span>}
       {work && <AllWork lane />}
       {!work && <main>

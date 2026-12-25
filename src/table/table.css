@@ -15,7 +15,7 @@
 .t-dark{position:fixed;inset:0;height:100lvh;background:#000;z-index:3;transition:opacity .25s linear}
 .t-dark.is-soft{background:#d9d0c0;transition-duration:.6s}.is-work .t-dark{display:none}
 .t-dark.is-gone{opacity:0;pointer-events:none}
-.t-dark span{position:absolute;right:var(--g);bottom:max(24px,env(safe-area-inset-bottom));padding:12px 0;color:var(--paper);font-weight:600;opacity:0;animation:t-wait .6s 1.2s linear forwards}
+.t-wait{position:fixed;z-index:4;right:var(--g);bottom:max(24px,env(safe-area-inset-bottom));padding:12px 0;color:var(--paper);font-weight:600;opacity:0;animation:t-wait .6s 1.6s linear forwards}
 @keyframes t-wait{to{opacity:.7}}
 
 /* one bar, always within reach */
