@@ -10,7 +10,7 @@ My projects as objects on one 3D table. I'm Fisal Khan, a React and full stack d
 - **The opening:** a toy car switches its headlights on in the dark, drives across the table, and the sun comes up.
 - **The table:** scroll, or pick something up. Each object is a project: the tyre is a tyre shop's website, the coins are an expense tracker, the car is a service booking app.
 - **All work (`/work`):** all 16 projects on one page. The car drives you there and back.
-- **Without 3D:** with reduced motion turned on, or without WebGL 2, the same table is a picture with a plain list under it.
+- **Without 3D:** with reduced motion turned on, or without WebGL 2 or a graphics card, the same table is a picture with a plain list under it.
 
 ## Built with
 React 19, TypeScript, Vite and plain Three.js (no React wrapper). CSS is written by hand; Tailwind is only there for its reset.

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { here, listen, type Page } from './nav'
 import AllWork from './AllWork'
+import { can3d } from './can3d'
 import Plain from './Plain'
 import Table from './Table'
 import './table.css'
@@ -8,10 +9,6 @@ import './table.css'
 const HEAD: Record<Page, [string, string]> = {
   '/': ['Fisal Khan | React and full stack developer', 'https://fisalkhan.pages.dev/'],
   '/work': ['All work | Fisal Khan', 'https://fisalkhan.pages.dev/work'],
-}
-const can3d = () => {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).get('v') === 'plain') return false
-  try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false }
 }
 
 const TableApp = () => {
