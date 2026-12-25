@@ -34,6 +34,40 @@
     <meta name="twitter:image" content="https://fisalkhan.pages.dev/assets/og-workbench.jpg" />
     <meta name="twitter:image:alt" content="A wooden table with Fisal Khan's projects on it: a tyre, a phone, a fish tank, coins, a toy car, a receipt printer and lettered blocks." />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Fisal Khan","jobTitle":"React and full stack developer","url":"https://fisalkhan.pages.dev/","email":"mailto:fisalkhan.dev@gmail.com","address":{"@type":"PostalAddress","addressLocality":"Bengaluru","addressCountry":"IN"},"sameAs":["https://www.linkedin.com/in/fisalkhan","https://github.com/fisal-dev"]}</script>
+    <script>
+      // 3D only with a real graphics card: drawn by the processor alone, the table would freeze the page.
+      // Decided here, before anything else, so the 3D files are asked for the moment the page arrives.
+      (function () {
+        var yes = false, thumb = matchMedia('(pointer: coarse)').matches || devicePixelRatio >= 2
+        try {
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches && new URLSearchParams(location.search).get('v') !== 'plain') {
+            var gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })
+            var card = gl && gl.getExtension('WEBGL_debug_renderer_info'), end = gl && gl.getExtension('WEBGL_lose_context')
+            yes = !!gl && !/swiftshader|llvmpipe|softpipe|basic render/i.test(card ? String(gl.getParameter(card.UNMASKED_RENDERER_WEBGL)) : '')
+            if (end) end.loseContext()
+          }
+        } catch (e) { yes = false }
+        window.can3d = yes
+        if (!yes) return
+        var ask = function (href, as, later) {
+          var l = document.createElement('link'); l.crossOrigin = 'anonymous'
+          if (as) { l.rel = 'preload'; l.as = as } else l.rel = 'modulepreload'
+          if (later) l.fetchPriority = 'low'
+          l.href = href; document.head.appendChild(l)
+        }
+        var T = '/assets/table/', code = [/* 3D code */]
+        code.forEach(function (f) { ask(f) })
+        ask(T + 'car.glb', 'fetch')
+        ;['ao-car', 'ao-table', 'ao-table-tall', 'ao-wall'].forEach(function (f) { ask(T + f + '.webp', 'image') })
+        ;['gloock', 'hanken-400', 'hanken-600'].forEach(function (f) { ask(T + f + '.woff2', 'font') })
+        // the rest is for the table; All work brings its own wood
+        if (location.pathname !== '/') return
+        // the same choice of wood as stage.ts
+        ask(T + (innerWidth < 900 && thumb ? 'wood-md' : 'wood-hd') + '.webp', 'image')
+        ;['tyre', 'tank', 'fish', 'printer', 'coin-gold', 'coin-silver'].forEach(function (f) { ask(T + f + '.glb', 'fetch', true) })
+        ask('/assets/work/wonkproof.webp', 'image', true); ask(T + 'phone-gowtham.webp', 'image', true)
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
