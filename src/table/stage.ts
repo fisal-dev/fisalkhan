@@ -31,8 +31,8 @@ const DAY: Mood = { el: 33, sun: 4.7, amb: 0.45, tint: 0 }
 export const STOPS: Record<StopId, Stop> = {
   home: { from: [0, -20.3, 8.5], at: [0, 0.1, 1.25], shift: 0, tall: { from: [0.2, -23.5, 18], at: [0, -1, 2.3] }, mood: DAY },
   // from here on it is one slow walk along the table, left to right
-  blocks: { from: [-4.15, -11.4, 3.0], at: [-5.2, -3.3, 0.98], shift: 1, tall: { from: [-1.9, -15.4, 4.2], at: [-1.85, -5.3, 0.95] }, mood: { ...DAY, el: 36 } },
-  tyre: { from: [-2.35, -4.5, 2.6], at: [-4.35, 1.9, 1.08], shift: 1, zoom: 1.12, tall: { from: [0.8, -9.0, 6.0], at: [-1.8, -0.4, 1.15] }, mood: { ...DAY, el: 36 } },
+  blocks: { from: [-3.7, -10.9, 3.0], at: [-4.75, -2.8, 0.98], shift: 1, tall: { from: [-1.9, -15.4, 4.2], at: [-1.85, -5.3, 0.95] }, mood: { ...DAY, el: 36 } },
+  tyre: { from: [-2.15, -4.15, 2.5], at: [-4.35, 1.9, 1.08], shift: 1, zoom: 1.06, tall: { from: [0.8, -9.0, 6.0], at: [-1.8, -0.4, 1.15] }, mood: { ...DAY, el: 36 } },
   coins: { from: [-2.5, -5.9, 2.9], at: [-1.46, -1.1, 0.15], shift: 1, tall: { from: [-3.1, -8.3, 4.0], at: [-2.42, -1.9, 0.1] }, mood: { ...DAY, el: 35 } },
   phone: { from: [-1.0, -4.3, 2.6], at: [-1.45, 2.75, 1.36], shift: 1, tall: { from: [0.9, -5.0, 4.2], at: [-2.15, 4.2, 1.3] }, mood: { ...DAY, el: 34 } },
   tank: { from: [2.4, -5.6, 3.0], at: [2.4, 3.05, 0.95], shift: 1, tall: { from: [-1.7, -9.6, 6.3], at: [1.15, 3.75, 0.95] }, mood: { ...DAY, el: 33 } },
@@ -63,7 +63,7 @@ const at = (s: number, col: number, R: number[][]) => {
 const UP = 1.9, DOWN = 1.8
 const way = (ride: number[][], night: number[][]): Way => { const e = ride[ride.length - 1]; return { ride, night, end: [0, e[0], ...e.slice(1)], cruise: e[0] / (HALT - GO - (UP + DOWN) / 2) } } // end: [ , length, x, y, heading, turn]
 /* where everything stands: on the wide table, and on the narrow, longer one a phone gets, so nothing is cut off */
-const WIDE: Lay = { way: way(ROADS.ride, ROADS.night), blocks: [-5.2, -3.3, rad(10)], tyre: [-4.35, 1.9], coins: [-1.46, -1.13], phone: [-1.45, 2.75, rad(5)], tank: [2.35, 3.05], printer: [5.6, -2.35], frame: [2.75, 3.35, 1], bill: [5.45, -2.45, 1.95], dusk: 2.2 }
+const WIDE: Lay = { way: way(ROADS.ride, ROADS.night), blocks: [-4.75, -2.8, rad(10)], tyre: [-4.35, 1.9], coins: [-1.46, -1.13], phone: [-1.45, 2.75, rad(5)], tank: [2.35, 3.05], printer: [5.6, -2.35], frame: [2.75, 3.35, 1], bill: [5.45, -2.45, 1.95], dusk: 2.2 }
 const TALL: Lay = { way: way(ROADS.rideTall, ROADS.nightTall), blocks: [-1.85, -5.3, rad(6)], tyre: [-1.8, -0.4], coins: [-2.42, -1.9], phone: [-2.15, 4.2, 0.2], tank: [1.15, 3.75], printer: [2.05, -1.0], frame: [1.15, 2.2, 0.7], bill: [1.95, -1.1, 1.45], dusk: 3.4 }
 const ramp = (x: number) => { x = cl(x); return x * x * x - (x * x * x * x) / 2 }
 const driven = (t: number, cruise: number) => { const u = t - GO; return cruise * (UP * ramp(u / UP) + Math.max(0, Math.min(HALT - GO - DOWN, u) - UP) + DOWN * (0.5 - ramp(cl((HALT - GO - u) / DOWN)))) }
@@ -232,7 +232,7 @@ export class Stage {
     this.root.add(this.fill, this.sun, this.sun.target, this.beam, this.beam.target)
     this.sun.castShadow = true
     this.sun.target.position.set(0, 1, 0)
-    const s = this.sun.shadow; s.mapSize.set(small ? 2048 : 3584, small ? 2048 : 3584); s.radius = 4.5; s.bias = -0.0006; s.normalBias = 0.03
+    const s = this.sun.shadow; s.mapSize.set(2048, 2048); s.radius = small ? 4.5 : 2.6; s.bias = -0.0006; s.normalBias = 0.03
     Object.assign(s.camera, { left: -14, right: 14, top: 13, bottom: -11, near: 2, far: 62 })
     this.beam.castShadow = true
     const b = this.beam.shadow; b.mapSize.set(1024, 1024); b.radius = 3; b.bias = -0.002; b.camera.near = 0.25; b.camera.far = 30
@@ -282,13 +282,15 @@ export class Stage {
     const [tyre, tank, fish, printer, gold, silver, wonk, strip] = await Promise.all([
       G('tyre'), G('tank'), G('fish'), G('printer'), G('coin-gold'), G('coin-silver'), pic('/assets/work/wonkproof.webp'), pic(A + `phone-${PAGES[0]}.webp`),
     ])
+    // let the headlights finish switching on: from here the work comes in lumps, and only a still picture hides that
+    while (this.phase === 'opening' && this.t < 0.6 && !this.hidden && !this.gone) await new Promise((r) => setTimeout(r, 30))
     if (this.gone) return
     this.dress(tyre, { rubber: ['#141518', 0.62, 0], letter: ['#ffffff', 0.6, 0], alloy: ['#dfe2e5', 0.24, 1], yel: ['#d99a2b', 0.5, 0], dark: ['#141518', 0.6, 0], dksteel: ['#5c6066', 0.3, 1] })
     tyre.matrixAutoUpdate = false
     this.fuse(tyre); this.tyre = tyre; this.roll(0)
     this.placeTank(tank, fish)
     this.dress(printer, { pbody: ['#1b1d21', 0.38, 0], pslot: ['#07080a', 0.6, 0], pgreen: ['#28d070', 0.3, 0], yel: ['#d99a2b', 0.5, 0] })
-    printer.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.name === 'pgreen') { m.emissive.set('#28d070'); m.emissiveIntensity = 3 } })
+    printer.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.name === 'pgreen') { m.emissive.set('#28d070'); m.emissiveIntensity = 0; this.led = m } })
     printer.updateMatrixWorld(true); const old: THREE.Mesh[] = []; printer.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.Material).name === 'pbody') old.push(m) })
     for (const m of old) { const b = new THREE.Box3().setFromObject(m), q = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), n = new THREE.Mesh(new RoundedBoxGeometry(q.x, q.y, q.z, 8, Math.min(q.x, q.y, q.z) * 0.17), m.material); n.position.copy(c); n.castShadow = n.receiveShadow = true; printer.add(n); m.visible = false }
     printer.position.z = 0.012; printer.rotation.z = rad(-16)
@@ -314,6 +316,7 @@ export class Stage {
     void this.rest(); this.ready = true
   }
   private ready = false
+  private led?: THREE.MeshStandardMaterial
   private stop: (() => void)[] = []
 
   /* one sharpness for the whole visit, chosen here for this device: changing it on the way is a visible hitch */
@@ -761,7 +764,7 @@ export class Stage {
 
   /* one frame of the opening: ride behind him in the dark, then find out how small he is */
   private pose(t: number) {
-    const tall = this.tall(), on = io((t - 0.35) / 1.25)
+    const tall = this.tall(), on = io((t - 0.35) / 0.22), rise = io((t - HOLD) / 1.7)
     const Y = this.lay.way, R = Y.ride, go = (q: number) => driven(q, Y.cruise)
     const s = go(t), h = 0.03, v = (go(t + h) - go(t - h)) / (2 * h), ac = (go(t + 2 * h) - 2 * s + go(t - 2 * h)) / (4 * h * h), k = at(s, 4, R)
     const x = at(s, 1, R), y = at(s, 2, R)
@@ -769,14 +772,13 @@ export class Stage {
     if (this.film?.tall !== tall) this.film = { tall, at: shot(tall) }
     const f = this.film.at; this.eye.set(f(t, 0), f(t, 1), f(t, 2)); this.look.set(f(t, 3), f(t, 4), f(t, 5))
     this.shift = 0; this.zoom = 1; this.wide = 1 - io((t - OUT) / (OPEN_END - OUT))
-    const up = io((t - 8.15) / 1.95), off = 1 - io((t - 9.1) / 0.7)
-    this.sky({ el: 9 + 24 * up, sun: 4.7 * io((t - 8.05) / 1) * (0.55 + 0.45 * up), amb: 0.001 + 0.05 * on + 0.12 * io((t - 1.7) / 2) + 0.31 * up, tint: 0 }, 1, 9 + 24 * up)
+    const up = io((t - 8.15) / 1.95), off = 1 - io((t - 8.75) / 0.65)
+    this.sky({ el: 9 + 24 * up, sun: 4.7 * io((t - 8.05) / 1) * (0.55 + 0.45 * up), amb: 0.001 + 0.05 * rise + 0.12 * io((t - 1.7) / 2) + 0.31 * up, tint: 0 }, 1, 9 + 24 * up)
     // a little shine from the dark window, so his paint and the coins still read
-    this.scene.environmentIntensity = Math.max(this.scene.environmentIntensity, (0.1 * on + 0.12 * io((s - 0.4) / 2.5)) * (1 - up))
-    this.lights(t > 9.82 ? 0 : 0.02 + 230 * io((s - 0.5) / 1.6) * on * off, (14 * off + 1) * on, (0.7 + 1.5 * cl(-ac / 3)) * on * (1 - io((t - 9.3) / 0.6)))
-    // behind the fish tank the lamps light up the water
-    // until then the same lamp is the moon over the car, so his shape and colour read from the first second
-    const moon = on * (1 - up)
+    this.scene.environmentIntensity = Math.max(this.scene.environmentIntensity, (0.1 * rise + 0.12 * io((s - 0.4) / 2.5)) * (1 - up))
+    this.lights(t > 9.42 ? 0 : 0.02 + (70 + 160 * io((s - 0.5) / 1.6)) * on * off, (14 * off + 1) * on, (0.7 + 1.5 * cl(-ac / 3)) * on * (1 - io((t - 8.85) / 0.55)))
+    // only his headlights in the black while the rest loads; as he drives off this lamp comes up as the moon over him
+    const moon = rise * (1 - up); if (this.led) this.led.emissiveIntensity = 3 * rise
     this.fill.color.set('#a9c0ff'); this.fill.intensity = 90 * moon
     this.fill.position.set(x + 1.5, y - 2.1, 3.1)
     this.lit = io((t - 8.3) / 0.9) // the phone sleeps until the sun is up
@@ -968,7 +970,7 @@ export class Stage {
   private finish() { this.phase = 'live'; this.tumble(99); this.every = this.pace; this.late = 0; this.pos = this.want; this.vel = 0; this.dirty = true; this.onOpened?.() }
 
   /** start the opening, or go straight to the table */
-  play(skip: boolean) { this.phase = 'opening'; this.t = skip ? OPEN_END : 0; this.last = performance.now(); if (!this.raf) this.raf = requestAnimationFrame(this.frameLoop); if (skip) { this.pose(OPEN_END); this.finish() } }
+  play(skip: boolean) { this.phase = 'opening'; this.t = skip ? OPEN_END : 0.25; this.last = performance.now(); if (!this.raf) this.raf = requestAnimationFrame(this.frameLoop); if (skip) { this.pose(OPEN_END); this.finish() } }
   /** run out the rest of the opening quickly */
   skip() { if (this.phase !== 'opening' || !this.ready || this.rate > PACE) return; if (this.t < 8) { this.t = 8; this.dim = 0 } this.rate = 2 }
   go(p: number) { this.want = p }
