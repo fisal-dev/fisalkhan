@@ -10,7 +10,7 @@ const tilt = [0.6, -0.7, 0.4, -0.5, 0.7, -0.3, 0.8, -0.6, 0.5, -0.9]
 const Paper = ({ p, i, thing }: { p: Project; i: number; thing?: string }) => (
   <li>
     <a className="t-paper" href={p.href} target="_blank" rel="noreferrer" style={{ '--r': `${tilt[i % 10]}deg` } as React.CSSProperties}>
-      <span className="t-sheet"><img src={p.shot} alt="" width="896" height="560" loading={i < 3 && thing ? 'eager' : 'lazy'} decoding="async" />{thing && <img className={`t-thing t-${thing}`} src={`/assets/table/on-${thing}.webp`} alt="" loading="lazy" decoding="async" />}</span>
+      <span className="t-sheet"><img src={p.shot} srcSet={`${p.shot.replace('.webp', '-800.webp')} 800w, ${p.shot} 1600w`} sizes={thing ? '(max-width: 760px) 78vw, 30vw' : '(max-width: 760px) 38vw, (max-width: 1100px) 28vw, 17vw'} alt="" width="1600" height="1000" loading={i < 3 && thing ? 'eager' : 'lazy'} decoding="async" />{thing && <img className={`t-thing t-${thing}`} src={`/assets/table/on-${thing}.webp`} alt="" loading="lazy" decoding="async" />}</span>
       <b>{p.name}</b>
       <span className="t-line">{p.line}</span>
     </a>
@@ -20,7 +20,7 @@ const Paper = ({ p, i, thing }: { p: Project; i: number; thing?: string }) => (
 /** the whole table from above: everything, one tap each, no show to sit through */
 const AllWork = ({ lane = false }: { lane?: boolean }) => (
   <div className={`t-work${lane ? ' has-lane' : ''}`}>
-    {!lane && <Nav work light />}
+    {!lane && <Nav at="work" />}
     <main>
       <h1>All my work</h1>
       <ul className="t-own">{own.map((p, i) => <Paper key={p.name} p={p} i={i} thing={THING[p.name]} />)}</ul>

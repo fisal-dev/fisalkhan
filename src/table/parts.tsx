@@ -1,17 +1,38 @@
+import { useEffect, useRef, useState } from 'react'
 import { CONTACT } from '../world/data'
 import Logo from './Logo'
 import { go } from './nav'
 
-export const Nav = ({ work, light, bar, hide }: { work?: boolean; light?: boolean; bar?: boolean; hide?: boolean }) => (
-  <header className={`t-nav${light ? ' is-light' : ''}${bar ? ' is-bar' : ''}${hide ? ' is-off' : ''}`}>
-    <a href="/" className="t-brand" aria-label="fisal, home" onClick={(e) => go(e, '/')}><Logo /></a>
-    <nav aria-label="Main">
-      <a href="/work" aria-current={work ? 'page' : undefined} onClick={(e) => go(e, '/work')}>All work</a>
-      <a href="/#about" onClick={(e) => go(e, '/#about')}>About</a>
-      <a href={CONTACT.whatsapp} target="_blank" rel="noreferrer">WhatsApp</a>
-    </nav>
-  </header>
-)
+type Where = 'home' | 'work' | 'about'
+const LINKS: [Where, string, string][] = [['home', '/', 'Home'], ['work', '/work', 'All work'], ['about', '/#about', 'About']]
+
+/** one bar on every page; on a small screen the links wait behind Menu */
+export const Nav = ({ at, clear, hide }: { at: Where; clear?: boolean; hide?: boolean }) => {
+  const [open, setOpen] = useState(false), root = useRef<HTMLElement>(null), button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const out = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); button.current?.focus() } }
+    document.addEventListener('pointerdown', out); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', esc) }
+  }, [open])
+  const links = (
+    <>
+      {LINKS.map(([id, to, name]) => <a key={id} href={to} aria-current={at === id ? 'page' : undefined} onClick={(e) => { setOpen(false); go(e, to) }}>{name}</a>)}
+      <a href={CONTACT.whatsapp} target="_blank" rel="noreferrer" onClick={() => setOpen(false)}>WhatsApp</a>
+    </>
+  )
+  return (
+    <header className={`t-nav${clear && !open ? ' is-clear' : ''}${hide ? ' is-off' : ''}`} ref={root}>
+      <div className="t-bar">
+        <a href="/" className="t-brand" aria-label="fisal, home" onClick={(e) => { setOpen(false); go(e, '/') }}><Logo /></a>
+        <nav className="t-links" aria-label="Main">{links}</nav>
+        <button className="t-menu" ref={button} aria-expanded={open} aria-controls="t-drop" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
+      </div>
+      <nav className={`t-drop${open ? ' is-open' : ''}`} id="t-drop" aria-label="Menu" inert={!open}>{links}</nav>
+    </header>
+  )
+}
 
 export const Ways = () => (
   <>
