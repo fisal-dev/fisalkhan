@@ -9,7 +9,7 @@ import { ORDER, type StopId } from './stops'
 
 type V3 = [number, number, number]
 type Mood = { el: number; sun: number; amb: number; tint: number }
-type Stop = { from: V3; at: V3; shift: number; tall?: { from: V3; at: V3; lift?: number }; mood: Mood }
+type Stop = { from: V3; at: V3; shift: number; zoom?: number; tall?: { from: V3; at: V3; lift?: number }; mood: Mood }
 
 const A = '/assets/table/'
 const YW = 5.2, BW = 6.7, BL = 9.55, BT = 0.36, WALL = YW + 2.6
@@ -25,7 +25,7 @@ const DAY: Mood = { el: 33, sun: 4.7, amb: 0.45, tint: 0 }
 export const STOPS: Record<StopId, Stop> = {
   home: { from: [0, -20.3, 8.5], at: [0, 0.1, 1.25], shift: 0, tall: { from: [0.75, -17.6, 11.6], at: [0.75, 0.9, 1.35] }, mood: DAY },
   car: { from: [-3.2, -9.6, 2.5], at: [0.55, -2.3, 0.5], shift: 1, tall: { from: [-5.6, -14.2, 4.9], at: [0.6, -2.3, 0.45] }, mood: { ...DAY, el: 36 } },
-  frame: { from: [2.2, -1.2, 3.1], at: [2.75, 7.7, 3.35], shift: 1, tall: { from: [2.3, -1.9, 5.0], at: [2.5, 7.7, 0.75] }, mood: { ...DAY, el: 35 } },
+  frame: { from: [2.2, -3.6, 3.55], at: [2.75, 7.7, 3.3], shift: 1, zoom: 0.8, tall: { from: [2.3, -1.9, 5.0], at: [2.5, 7.7, 0.75] }, mood: { ...DAY, el: 35 } },
   tyre: { from: [0.5, -7.4, 2.5], at: [-1.0, 0.95, 1.05], shift: 1, tall: { from: [0.3, -10.2, 3.4], at: [-1.0, 0.95, 1.0] }, mood: { ...DAY, el: 34 } },
   tank: { from: [4.5, -6.6, 2.7], at: [2.0, 1.5, 0.95], shift: 1, tall: { from: [5.4, -12.4, 5.2], at: [1.95, 1.5, 0.95] }, mood: { ...DAY, el: 33 } },
   coins: { from: [-2.3, -5.0, 2.7], at: [-1.2, -0.95, 0.15], shift: 1, tall: { from: [-2.2, -6.6, 3.9], at: [-1.2, -0.95, 0.1] }, mood: { el: 31, sun: 4.6, amb: 0.42, tint: 0.25 } },
@@ -36,15 +36,44 @@ export const STOPS: Record<StopId, Stop> = {
 
 const PAPERS = [['adx', -5.62, 3.6, 4, 0], ['pride', -5.58, 1.75, -5, 0.02], ['menovidhya', -5.62, -0.2, 3, 0.05], ['gowtham', -5.58, -2.3, -3, 0.13]] as const
 
-const OPEN_END = 7.9
+const OPEN_END = 9.4
+/* when things happen in the opening, in seconds */
+const GO = 0.9, HALT = 7.1, OUT = 6.4
 
-/** the car's place on its route at time t: x, y, heading, how hard it turns, distance driven */
-const route = (t: number, col: number) => {
+const END = ROUTE[ROUTE.length - 1]
+/** the car's place after s units of road: x, y, heading, how hard it turns */
+const at = (s: number, col: number) => {
   let a = 0, b = ROUTE.length - 1
-  if (t <= ROUTE[0][0]) return ROUTE[0][col]
-  if (t >= ROUTE[b][0]) return ROUTE[b][col]
-  while (b - a > 1) { const m = (a + b) >> 1; if (ROUTE[m][0] <= t) a = m; else b = m }
-  return lerp(ROUTE[a][col], ROUTE[b][col], (t - ROUTE[a][0]) / (ROUTE[b][0] - ROUTE[a][0]))
+  if (s <= 0) return ROUTE[0][col]
+  if (s >= END[1]) return END[col]
+  while (b - a > 1) { const m = (a + b) >> 1; if (ROUTE[m][1] <= s) a = m; else b = m }
+  return lerp(ROUTE[a][col], ROUTE[b][col], (s - ROUTE[a][1]) / (ROUTE[b][1] - ROUTE[a][1]))
+}
+/** how far he has driven by time t: pull away, cruise, brake */
+const UP = 1.1, DOWN = 1.7, CRUISE = END[1] / (HALT - GO - (UP + DOWN) / 2)
+const ramp = (x: number) => { x = cl(x); return x * x * x - (x * x * x * x) / 2 }
+const driven = (t: number) => { const u = t - GO; return CRUISE * (UP * ramp(u / UP) + Math.max(0, Math.min(HALT - GO - DOWN, u) - UP) + DOWN * (0.5 - ramp(cl((HALT - GO - u) / DOWN)))) }
+/** a point on his road, carried on in a straight line past both ends */
+const road = (s: number): [number, number] => {
+  if (s < 2.4) return [at(2.4, 2) + 2.4 - s, at(2.4, 3)]
+  const o = Math.max(0, s - END[1]); return [at(s, 2) + Math.sin(END[4]) * o, at(s, 3) - Math.cos(END[4]) * o]
+}
+const soft = (s: number, w: number): [number, number] => { let x = 0, y = 0; for (let i = -3; i <= 3; i++) { const p = road(s + (i * w) / 3); x += p[0] / 7; y += p[1] / 7 } return [x, y] }
+
+/* after dark he turns round in three moves to face the printer: back, then forward */
+const TURN = (() => {
+  const out: number[][] = []; let x = END[2], y = END[3], a = END[4]
+  const leg = (len: number, to: number, dir: number) => { const n = 60, a0 = a; for (let i = 0; i < n; i++) { const da = to * (io((i + 1) / n) - io(i / n)); a += da; x += (Math.sin(a) * len * dir) / n; y -= (Math.cos(a) * len * dir) / n; out.push([x, y, a, (da * n) / len * dir, dir]) } return a - a0 }
+  out.push([x, y, a, 0, -1]); leg(1.45, rad(43), -1); leg(2.35, rad(91) - (a + Math.PI * 2), 1)
+  return out
+})()
+
+/** a smooth line through the stops, still moving as it passes each one */
+const through = (P: number[][], p: number, k: number, o: number) => {
+  const n = P.length - 1, i = Math.min(n - 1, Math.floor(p)), f = p - i
+  const m = (j: number) => (j <= 0 || j >= n ? 0 : ((P[j + 1][o] - P[j - 1][o]) / 2) * k)
+  const f2 = f * f, f3 = f2 * f
+  return (2 * f3 - 3 * f2 + 1) * P[i][o] + (f3 - 2 * f2 + f) * m(i) + (3 * f2 - 2 * f3) * P[i + 1][o] + (f3 - f2) * m(i + 1)
 }
 
 export class Stage {
@@ -75,6 +104,18 @@ export class Stage {
   private phase: 'wait' | 'opening' | 'live' = 'wait'
   private pos = 0
   private want = 0
+  private vel = 0
+  private zoom = 1
+  private near = 0
+  private shown = 0
+  private fly: { t: number; eye: THREE.Vector3; look: THREE.Vector3; shift: number; up: number; zoom: number; mood: Mood } | null = null
+  private mood: Mood = DAY
+  private wide = 0
+  private tick = 0
+  private took = 12
+  private calm = 0
+  private ratio = 1
+  private dim = 1
   private fed = -1
   private night = 0
   private lifted = -1
@@ -88,6 +129,8 @@ export class Stage {
   private fonts = false
   private hidden = false
   onOpened: (() => void) | null = null
+  /** nearest stop, and the one whose card is up (-1 while travelling) */
+  onAt: ((near: number, shown: number) => void) | null = null
   onHover: ((h: { id: StopId; i?: number; x: number; y: number } | null) => void) | null = null
 
   private canvas: HTMLCanvasElement
@@ -96,7 +139,7 @@ export class Stage {
     this.canvas = canvas
     const small = innerWidth < 700
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-    this.gl.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2))
+    this.ratio = Math.min(devicePixelRatio, small ? 1.75 : 2); this.gl.setPixelRatio(this.ratio)
     this.gl.toneMapping = THREE.NeutralToneMapping
     this.gl.shadowMap.enabled = true
     this.gl.shadowMap.type = THREE.PCFShadowMap
@@ -160,7 +203,9 @@ export class Stage {
     this.gl.shadowMap.needsUpdate = true
     this.size()
     // compile everything now, so the first turn of the car does not stutter
-    this.pose(3.4); await this.gl.compileAsync(this.scene, this.cam); this.gl.render(this.scene, this.cam)
+// and draw it once from the car, the edge and the front, so nothing is sent to the graphics card mid-ride
+    this.pose(4.6); this.lens(); await this.gl.compileAsync(this.scene, this.cam)
+    for (const t of [4.6, 5.6, 7.4, 8.2, OPEN_END]) { this.beam.shadow.needsUpdate = this.sun.shadow.needsUpdate = true; this.pose(t); this.lens(); this.gl.render(this.scene, this.cam); await new Promise((r) => setTimeout(r)) }
   }
 
   private mat(c: string, rough: number, metal = 0, more: THREE.MeshStandardMaterialParameters = {}) { return new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, envMapIntensity: 1, ...more }) }
@@ -195,6 +240,10 @@ export class Stage {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (wp.getX(i) + 14) / 28, (wp.getY(i) + zc + 7.4) / 17.4)
     const wall = new THREE.Mesh(wg, this.mat('#d3cec5', 0.9, 0, { aoMap: aoW, envMapIntensity: 0.25 })); wall.rotation.x = Math.PI / 2; wall.position.set(0, WALL, zc); wall.receiveShadow = true
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), this.mat('#b9b2a6', 0.9, 0, { envMapIntensity: 0.2 })); floor.position.set(0, WALL - 30, -7.4); floor.receiveShadow = true
+    // the rest of the room, only ever seen from the car
+    const side = this.mat('#d3cec5', 0.9, 0, { envMapIntensity: 0.25, side: THREE.DoubleSide })
+    for (const x of [-26, 26]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), side); w.rotation.set(Math.PI / 2, Math.PI / 2, 0); w.position.set(x, WALL - 30, zc); this.root.add(w) }
+    const far = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), side); far.rotation.x = Math.PI / 2; far.position.set(0, -36, zc); this.root.add(far)
     this.root.add(slab, ...parts, wall, floor)
   }
 
@@ -225,7 +274,7 @@ export class Stage {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128
     const x = cv.getContext('2d')!, r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,236,205,1)'); r.addColorStop(0.12, 'rgba(255,214,150,.55)'); r.addColorStop(0.4, 'rgba(255,180,90,.12)'); r.addColorStop(1, 'rgba(255,160,60,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128)
     for (const sx of [-1, 1]) {
-      const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })); g.position.set(sx * 0.6, -1.36, 0.42); this.car.add(g); this.glow.push(g)
+      const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false, depthTest: false })); g.renderOrder = 9; g.position.set(sx * 0.6, -1.36, 0.42); this.car.add(g); this.glow.push(g)
     }
     this.root.add(this.car)
   }
@@ -395,7 +444,8 @@ export class Stage {
   }
 
   private lights(power: number, lamp: number, brake: number) {
-    this.beam.intensity = power; this.beam.visible = power > 0.5
+    // never switched off outright: a change in the number of lights rebuilds every material and the picture hitches
+    this.beam.intensity = power; this.beam.shadow.autoUpdate = power > 0.5
     for (const m of this.lamps) m.emissiveIntensity = lamp
     for (const m of this.brakes) m.emissiveIntensity = brake
     const p = new THREE.Vector3(0, -1.42, 0.42).applyMatrix4(this.car.matrix), q = new THREE.Vector3(0, -8, 0.05).applyMatrix4(this.car.matrix)
@@ -413,51 +463,79 @@ export class Stage {
     for (const w of this.wheels) w.o.rotation.set(dist / 0.257, 0, w.steer ? st : 0, 'ZXY')
   }
 
-  /* one frame of the opening */
+  /* one frame of the opening: ride behind him in the dark, then find out how small he is */
   private pose(t: number) {
-    const on = t < 0.32 ? 0 : t < 0.4 ? 1 : t < 0.47 ? 0.12 : 1
-    const s = route(t, 1), v = (route(t + 0.03, 1) - route(t - 0.03, 1)) / 0.06, ac = (route(t + 0.06, 1) - 2 * s + route(t - 0.06, 1)) / 0.0036, k = route(t, 5)
-    const x = route(t, 2), y = route(t, 3)
-    this.drive(x, y, route(t, 4), k, s, Math.max(-0.03, Math.min(0.03, ac * 0.0011)), Math.max(-0.05, Math.min(0.05, -k * v * v * 0.0013)))
-    const c = io5((t - 1) / 4.7) * 0.8 + io((t - 1) / 2.2) * 0.2, fol = io((t - (this.tall() ? 1 : 1.4)) / (this.tall() ? 0.9 : 1.2)) * (1 - io((t - 5.2) / 1.6)), tall = this.tall()
-    const h = (tall && STOPS.home.tall) || STOPS.home, sx = route(t - 0.18, 2), n = tall ? [0.86, 0.9] : [0.3, 0.3]
-    const x0 = ROUTE[0][2]
-    this.look.set(lerp(x0, h.at[0], c) + n[0] * (sx - (tall ? h.at[0] : 0)) * fol, lerp(-1, h.at[1], c), lerp(0.72, h.at[2], c))
-    this.eye.set(lerp(x0 * 0.9, h.from[0], c) + n[1] * (sx - (tall ? h.at[0] : 0)) * fol, lerp(tall ? -14.5 : -13, h.from[1], c), lerp(1.55, h.from[2], c)); this.shift = 0
-    // wide screens: hold back and left so the whole headline is in frame when the lamps reach it
-    if (!tall) { const w = io((t - 1.1) / 1.1) * (1 - io((t - 4.4) / 1.4)); this.look.x -= 0.75 * w; this.eye.x -= 0.75 * w; this.eye.y -= 2.2 * w }
-    else { const w = io((t - 1.2) / 1) * (1 - io((t - 4.6) / 1.4)); this.eye.y -= 5.5 * w; this.look.x += 0.5 * w * (1 - io((t - 3) / 1)); this.eye.x += 0.5 * w * (1 - io((t - 3) / 1)) }
-    const up = io((t - 5.15) / 2.1), off = 1 - io((t - 6.2) / 0.7)
-    this.sky({ el: 9 + 24 * up, sun: 4.7 * io((t - 5.1) / 0.9) * (0.55 + 0.45 * up), amb: 0.001 + 0.15 * io((t - 0.35) / 1.6) + 0.3 * up, tint: 0 })
-    this.lights((40 + 150 * io((t - 1) / 0.7)) * on * off, (14 * off + 1) * on, (0.8 + 7 * cl(-ac / 4)) * on * (1 - io((t - 6.6) / 0.6)))
+    const tall = this.tall(), on = t < 0.32 ? 0 : t < 0.4 ? 1 : t < 0.47 ? 0.12 : 1
+    const s = driven(t), h = 0.03, v = (driven(t + h) - driven(t - h)) / (2 * h), ac = (driven(t + 2 * h) - 2 * s + driven(t - 2 * h)) / (4 * h * h), k = at(s, 5)
+    const x = at(s, 2), y = at(s, 3)
+    this.drive(x, y, at(s, 4), k, s, Math.max(-0.03, Math.min(0.03, ac * 0.0016)), Math.max(-0.05, Math.min(0.05, -k * v * v * 0.0016)))
+    // behind him, on his own tracks, so there is always room for the camera
+    const gap = tall ? 5 : 4.3, w = io((s - 0.1) / 3.7), b = soft(s - gap, 1.1), f = soft(s + 1.5, 1.2)
+    const lift = io((s - 5.2) / 2) * (1 - io((s - 9.4) / 2)) // look up at the words
+    const ex = lerp(0.75, b[0], w), ey = lerp(tall ? -8.4 : -6.7, b[1], w), ez = lerp(0.62, tall ? 2.9 : 2.45, w)
+    const lx = lerp(x, f[0], w), ly = lerp(y, f[1], w), lz = lerp(0.42, 0.3 + 1.0 * lift, w)
+    // he stops at the edge; swing out over it and back until the whole table is there
+    const H = (tall && STOPS.home.tall) || STOPS.home, e = io5((t - OUT) / (OPEN_END - OUT) * 0.94 + 0.03) , c = cl((e - io5(0.03)) / (io5(0.97) - io5(0.03)))
+    const P: V3[] = [[ex, ey, ez], [ex + 1.2, ey - 5.2, ez + 1.2], [H.from[0] + 3.2, H.from[1] + 7, H.from[2] - 2.2], H.from], q = 1 - c
+    const bz = (i: 0 | 1 | 2) => q * q * q * P[0][i] + 3 * q * q * c * P[1][i] + 3 * q * c * c * P[2][i] + c * c * c * P[3][i]
+    this.eye.set(bz(0), bz(1), bz(2)); const cc = io(c * 1.15)
+    this.look.set(lerp(lx, H.at[0], cc), lerp(ly, H.at[1], cc), lerp(lz, H.at[2], cc))
+    this.shift = 0; this.zoom = 1; this.wide = 1 - c
+    const up = io((t - 7.35) / 1.95), off = 1 - io((t - 8.3) / 0.7)
+    this.sky({ el: 9 + 24 * up, sun: 4.7 * io((t - 7.25) / 1) * (0.55 + 0.45 * up), amb: 0.001 + 0.1 * io((t - 0.35) / 1.8) + 0.38 * up, tint: 0 })
+    // a little shine from the dark window, so his paint and the coins still read
+    this.scene.environmentIntensity = Math.max(this.scene.environmentIntensity, 0.15 * io((s - 0.4) / 2.5) * (1 - up))
+    this.lights(230 * io((s - 0.6) / 1.8) * on * off, (14 * off + 1) * on, (0.7 + 1.5 * cl(-ac / 3)) * on * (1 - io((t - 8.5) / 0.6)))
     // behind the fish tank the lamps light up the water
-    this.fill.intensity = 34 * Math.exp(-(((s - 14.4) / 2.2) ** 2)); this.fill.position.set(x + 1.2, y + 0.5, 1.5)
-    const q = t - 6.05; this.frame.rotation.y = rad(q < 0 ? -7 : -7 * Math.exp(-q * 5.5) * Math.cos(q * 9))
-    const f = cl((t - 6.3) / 1.3) * 13; this.feed(0.12 + 0.88 * (Math.floor(f) + io((f - Math.floor(f)) * 1.6)) / 13)
+    this.fill.intensity = 21 * io((s - 11.2) / 2.2) * (1 - io((s - 18.6) / 3)); this.fill.position.set(Math.min(x + 1.2, 3.9), lerp(4.1, 2.9, io((s - 15) / 3)), 1.6)
+    const d = t - 8.15; this.frame.rotation.y = rad(d < 0 ? -7 : -7 * Math.exp(-d * 5.5) * Math.cos(d * 9))
+    const g = cl((t - 8.0) / 1.3) * 13; this.feed(0.12 + 0.88 * (Math.floor(g) + io((g - Math.floor(g)) * 1.6)) / 13)
   }
 
   /* after the opening: the scroll position says where we are in the day */
   private live(dt: number) {
-    this.pos += (this.want - this.pos) * (1 - Math.exp(-dt * 7))
-    const i = Math.min(ORDER.length - 2, Math.floor(this.pos)), f = this.pos - i, a = STOPS[ORDER[i]], b = STOPS[ORDER[i + 1]], e = io5(f), T = this.tall()
-    const A1 = (T && a.tall) || a, B1 = (T && b.tall) || b
-    const mix = (p: V3, q: V3, o: THREE.Vector3) => o.set(lerp(p[0], q[0], e), lerp(p[1], q[1], e), lerp(p[2], q[2], e))
-    mix(A1.from, B1.from, this.eye); mix(A1.at, B1.at, this.look)
-    // go over the things on the table, not through them
-    this.eye.z += Math.sin(Math.PI * e) * 1.3; this.shift = lerp(a.shift, b.shift, e); this.up = lerp(a.tall?.lift ?? Math.abs(a.shift), b.tall?.lift ?? Math.abs(b.shift), e)
-    const m = (k: keyof Mood) => lerp(a.mood[k], b.mood[k], e)
-    this.sky({ el: m('el'), sun: m('sun'), amb: m('amb'), tint: 0 })
-    this.fill.intensity = 0
-    const nx = this.pos > ORDER.length - 1.5 ? 1 : 0; this.night += (nx - this.night) * (1 - Math.exp(-dt * 2.6)); if (Math.abs(nx - this.night) < 0.002) this.night = nx
-    const L = ROUTE[ROUTE.length - 1]
-    if (nx || this.pos > ORDER.length - 1.7) {
-      // after dark he drives over to light up your receipt
-      const n = 1 - (1 - this.night) ** 2, x = lerp(-0.6, 2.35, n); this.drive(x, -2.75, rad(91), 0, x)
-      this.lights(120 * io(e * 1.6 - 0.6), 14 * io(e * 1.6 - 0.6), 1.5); this.beam.position.z = 1.0; this.beam.target.position.set(5.5, -2.45, 1.95)
-    } else { this.drive(L[2], L[3], L[4], -0.12, L[1]); this.lights(0, 1, 0) }
+    // a weight on a spring, so a wheel click never jerks the camera
+    const W = 7; for (let i = 0; i < 2; i++) { const h = dt / 2; this.vel += (W * W * (this.want - this.pos) - 2 * W * this.vel) * h; this.pos += this.vel * h }
+    this.pos = Math.max(0, Math.min(ORDER.length - 1, this.pos))
+    const T = this.tall(), S = ORDER.map((id) => STOPS[id]), V = S.map((q) => (T && q.tall) || q)
+    // slower near an object, but never standing still
+    const p = this.pos - (0.5 * Math.sin(2 * Math.PI * this.pos)) / (2 * Math.PI), i = Math.min(ORDER.length - 2, Math.floor(p)), e = io(p - i)
+    const E = V.map((q) => q.from), L = V.map((q) => q.at), K = 0.75
+    this.eye.set(through(E, p, K, 0), through(E, p, K, 1), through(E, p, K, 2)); this.look.set(through(L, p, K, 0), through(L, p, K, 1), through(L, p, K, 2))
+    this.eye.lerp(this.look, 0.035 * Math.sin(2 * Math.PI * this.pos)) // still closing in as you arrive, easing off as you leave
+    const a = S[i], b = S[i + 1]
+    this.shift = lerp(a.shift, b.shift, e); this.up = lerp(a.tall?.lift ?? Math.abs(a.shift), b.tall?.lift ?? Math.abs(b.shift), e); this.zoom = T ? 1 : lerp(a.zoom ?? 1, b.zoom ?? 1, e); this.wide = 0
+    const m = (k: keyof Mood) => lerp(a.mood[k], b.mood[k], e); let mood: Mood = { el: m('el'), sun: m('sun'), amb: m('amb'), tint: 0 }
+    if (this.fly) {
+      // a tap goes straight there instead of running past everything in between
+      const F = this.fly; F.t += dt / 1.35; const g = io5(F.t)
+      this.eye.lerpVectors(F.eye, this.eye, g); this.look.lerpVectors(F.look, this.look, g); this.shift = lerp(F.shift, this.shift, g); this.up = lerp(F.up, this.up, g); this.zoom = lerp(F.zoom, this.zoom, g)
+      mood = { el: lerp(F.mood.el, mood.el, g), sun: lerp(F.mood.sun, mood.sun, g), amb: lerp(F.mood.amb, mood.amb, g), tint: 0 }
+      if (F.t >= 1) this.fly = null
+    }
+    this.mood = mood; this.sky(mood); this.fill.intensity = 0
+    const near = Math.round(this.pos), d = Math.abs(this.pos - near), shown = this.fly && this.fly.t < 0.62 ? -1 : d < (this.shown === near ? 0.4 : 0.34) ? near : -1
+    if (near !== this.near || shown !== this.shown) { this.near = near; this.shown = shown; this.onAt?.(near, shown) }
+    const nx = this.pos > ORDER.length - 1.62 && !(this.fly && this.fly.t < 0.35) ? 1 : 0; this.night = cl(this.night + (nx ? dt : -dt * 1.5) / 2.7)
+    if (this.night > 0) {
+      // after dark he turns round and lights up your receipt
+      const n = this.night, u = n < 0.4 ? io(n / 0.4) * 0.5 : 0.5 + io((n - 0.44) / 0.56) * 0.5, j = u * (TURN.length - 1), g = Math.min(TURN.length - 2, Math.floor(j)), z = j - g, A0 = TURN[g], B0 = TURN[g + 1], q = (o: number) => lerp(A0[o], B0[o], z)
+      this.drive(q(0), q(1), q(2), q(3) * 0.6, END[1] + (u < 0.5 ? -2.9 * u : -1.45 + 4.7 * (u - 0.5)))
+      const l = io(n / 0.18); this.lights(120 * l, 14 * l, n < 0.44 ? 5 : 1.2)
+      const y = io((n - 0.72) / 0.28); this.beam.target.position.lerp(new THREE.Vector3(5.5, -2.45, 1.95), y); this.beam.position.z = lerp(this.beam.position.z, 1, y)
+    } else { this.drive(END[2], END[3], END[4], -0.12, END[1]); this.lights(0, 1, 0) }
     this.frame.rotation.y *= Math.exp(-dt * 6); this.feed(1)
     // the painted words belong to the first view; close up they would only be cut-off letters
-    if (this.title) { const m = this.title.material as THREE.MeshStandardMaterial; m.opacity = 1 - io(this.pos / 0.55); this.title.visible = m.opacity > 0.01 }
+    if (this.title) { const t = this.title.material as THREE.MeshStandardMaterial; t.opacity = 1 - io((this.eye.distanceTo(new THREE.Vector3(...V[0].from)) - 0.6) / 5); this.title.visible = t.opacity > 0.01 }
+  }
+
+  /* where the camera stands and how wide it sees */
+  private lens() {
+    const T = this.tall(), sh = this.shift, c = this.cam
+    c.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(rad(lerp(this.fov(), T ? 64 : 45, this.wide)) / 2) * this.zoom))
+    c.position.set(this.eye.x, this.eye.z, -this.eye.y); c.lookAt(this.look.x, this.look.z, -this.look.y)
+    if (Math.abs(sh) > 0.001) c.setViewOffset(this.W, this.H, T ? 0 : -this.W * 0.16 * sh, T ? this.H * 0.2 * this.up : 0, this.W, this.H); else { c.clearViewOffset(); c.updateProjectionMatrix() }
+    c.updateMatrixWorld(true)
   }
 
   private swim(t: number) {
@@ -483,25 +561,30 @@ export class Stage {
 
   private frameLoop = (now: number) => {
     this.raf = requestAnimationFrame(this.frameLoop)
-    const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now
+    const raw = now - this.last, dt = Math.min(0.05, raw / 1000); this.last = now
     if (this.hidden || this.phase === 'wait') return
     if (this.phase === 'opening') { this.t += dt * this.rate; this.pose(this.t); if (this.t >= OPEN_END) this.finish() } else this.live(dt)
     this.swim(now / 1000)
-    this.cam.position.set(this.eye.x, this.eye.z, -this.eye.y); this.cam.lookAt(this.look.x, this.look.z, -this.look.y)
-    const T = this.tall(), sh = this.shift
-    if (Math.abs(sh) > 0.001) this.cam.setViewOffset(this.W, this.H, T ? 0 : -this.W * 0.16 * sh, T ? this.H * 0.2 * this.up : 0, this.W, this.H); else this.cam.clearViewOffset()
-    this.cam.updateMatrixWorld(true); this.lift(dt)
+    if (this.dim < 1) { this.dim = Math.min(1, this.dim + dt * 3); this.gl.toneMappingExposure = this.dim }
+    this.lens(); this.lift(dt)
+    // shadows only every third frame while nothing but the fish is moving
+    const moving = this.phase === 'opening' || !!this.fly || Math.abs(this.vel) > 0.004 || (this.night > 0 && this.night < 1) || this.papers.some((q) => q.up > 0 && q.up < 0.999)
+    // a slow device gets a slightly softer picture instead of a stutter
+    this.took += (Math.min(100, raw) - this.took) * 0.04; if (this.took > 21 && this.ratio > 0.7 && now > this.calm) { this.ratio *= 0.85; this.calm = now + 1500; this.took = 14; this.gl.setPixelRatio(this.ratio) }
+    this.sun.shadow.autoUpdate = false; if (moving || ++this.tick % 3 === 0) this.sun.shadow.needsUpdate = true
     this.gl.render(this.scene, this.cam)
     if (this.hover) this.label()
   }
 
-  private finish() { this.phase = 'live'; this.pos = this.want; this.onOpened?.() }
+  private finish() { this.phase = 'live'; this.pos = this.want; this.vel = 0; this.onOpened?.() }
 
   /** start the opening, or go straight to the table */
   play(skip: boolean) { this.phase = 'opening'; this.t = skip ? OPEN_END : 0.3; this.last = performance.now(); if (!this.raf) this.raf = requestAnimationFrame(this.frameLoop); if (skip) { this.pose(OPEN_END); this.finish() } }
   /** run out the rest of the opening quickly */
-  skip() { if (this.phase === 'opening' && this.t < 6.2) { this.t = Math.max(this.t, 5.55) } this.rate = 2.2 }
+  skip() { if (this.phase !== 'opening' || this.rate > 1) return; if (this.t < 7) { this.t = 7; this.dim = 0 } this.rate = 1.7 }
   go(p: number) { this.want = p }
+  /** straight to a stop, from wherever the camera is */
+  jump(p: number) { if (this.phase !== 'live') return; this.fly = { t: 0, eye: this.eye.clone(), look: this.look.clone(), shift: this.shift, up: this.up, zoom: this.zoom, mood: this.mood }; this.want = this.pos = p; this.vel = 0 }
   pick(i: number) { this.lifted = i }
   pause(on: boolean) { this.hidden = on; this.last = performance.now() }
 
@@ -519,6 +602,6 @@ export class Stage {
     this.onHover?.({ ...h, x: ((p.x + 1) / 2) * this.W, y: ((1 - p.y) / 2) * this.H })
   }
   /** for tests: draw one exact moment */
-  still(t: number) { this.phase = 'wait'; this.pose(t); this.swim(t); this.cam.position.set(this.eye.x, this.eye.z, -this.eye.y); this.cam.lookAt(this.look.x, this.look.z, -this.look.y); this.cam.clearViewOffset(); this.cam.updateMatrixWorld(true); this.gl.render(this.scene, this.cam) }
+  still(t: number) { this.phase = 'wait'; this.sun.shadow.needsUpdate = true; this.pose(t); this.swim(t); this.lens(); this.gl.render(this.scene, this.cam) }
   dispose() { cancelAnimationFrame(this.raf); this.gl.dispose() }
 }
