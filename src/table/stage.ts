@@ -473,12 +473,12 @@ export class Stage {
     const ink: Record<string, string> = { React: '#0f86b3', Vite: '#7d4fe0', TypeScript: '#2f74c0', 'Tailwind CSS': '#0e97c4', 'Node.js': '#4f9a35', MongoDB: '#2f8a3b' }
     LOGOS.forEach((l, i) => { const k = l.name === 'TypeScript' ? 270 : 320; c.save(); c.translate((i % 3) * N + (N - k) / 2, Math.floor(i / 3) * N + (N - k) / 2); c.scale(k / 24, k / 24); c.fillStyle = ink[l.name] ?? l.color; c.fill(new Path2D(l.d)); c.restore() })
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
-    const paint = this.mat('#f3e7d2', 0.55, 0, { envMapIntensity: 0.5 }), wood = this.mat('#8a5228', 0.5, 0, { envMapIntensity: 0.5 }), mark = this.mat('#ffffff', 0.55, 0, { map: t, transparent: true, depthWrite: false, envMapIntensity: 0.3, polygonOffset: true, polygonOffsetFactor: -2 })
+    const paint = this.mat('#f6ecda', 0.55, 0, { envMapIntensity: 0.5 }), green = this.mat('#5f7a63', 0.5, 0, { envMapIntensity: 0.5 }), mark = this.mat('#ffffff', 0.55, 0, { map: t, transparent: true, depthWrite: false, envMapIntensity: 0.3, polygonOffset: true, polygonOffsetFactor: -2 })
     const cube = new RoundedBoxGeometry(A, A, A, 3, 0.055), face = new RoundedBoxGeometry(A * 0.86, 0.02, A * 0.86, 1, 0.008)
     // two rows and a top: the page's side on top, what it stands on below
     const at: [string, number, number][] = [['Node.js', -1, 0], ['MongoDB', 0, 0], ['Vite', 1, 0], ['TypeScript', -0.5, 1], ['Tailwind CSS', 0.5, 1], ['React', 0, 2]]
     at.forEach(([name, x, k], n) => {
-      const o = new THREE.Group(), i = LOGOS.findIndex((l) => l.name === name), body = new THREE.Mesh(cube, wood), front = new THREE.Mesh(face, paint)
+      const o = new THREE.Group(), i = LOGOS.findIndex((l) => l.name === name), body = new THREE.Mesh(cube, green), front = new THREE.Mesh(face, paint)
       body.castShadow = body.receiveShadow = front.receiveShadow = true; front.position.y = -A / 2 - 0.004
       const g = new THREE.PlaneGeometry(A * 0.84, A * 0.84), u = g.attributes.uv as THREE.BufferAttribute; for (let q = 0; q < 4; q++) u.setXY(q, ((i % 3) + u.getX(q)) / 3, (1 - Math.floor(i / 3) + u.getY(q)) / 2)
       const m = new THREE.Mesh(g, mark); m.rotation.x = Math.PI / 2; m.position.y = -A / 2 - 0.016; m.receiveShadow = true
