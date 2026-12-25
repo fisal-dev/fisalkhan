@@ -86,7 +86,7 @@
 .t-client .t-sheet{border-radius:12px}.t-client .t-sheet>img:first-child{border-radius:7px}
 .t-client .t-paper b{font-size:clamp(16px,1.25vw,19px);margin-top:12px}
 .t-thing{position:absolute;pointer-events:none;height:auto;filter:drop-shadow(10px 12px 9px rgb(24 10 2/.5));transition:transform .5s var(--ease)}
-.t-car{width:44%;right:-7%;bottom:-13%}.t-bob{width:19%;right:-5%;bottom:-9%}.t-tyre{width:34%;right:-7%;bottom:-14%}.t-coins{width:34%;right:-5%;bottom:-9%}.t-receipt{width:24%;right:-3%;bottom:-12%}.t-tank{width:34%;right:-6%;bottom:-11%}
+.t-car{width:44%;right:-7%;bottom:-13%}.t-bob{width:19%;right:-5%;bottom:-9%}.t-tyre{width:48.6%;right:-.5%;bottom:-5.1%}.t-coins{width:34%;right:-5%;bottom:-9%}.t-receipt{width:24%;right:-3%;bottom:-12%}.t-tank{width:34%;right:-6%;bottom:-11%}
 .t-work .t-about{margin-top:clamp(80px,9vw,140px)}
 
 .t-plain{background:#d9d0c0;min-height:100vh}
@@ -101,7 +101,7 @@
 
 @media (hover:hover) and (pointer:fine){
   .t-links a:hover{background:rgb(33 23 15/.07)}.t-menu:hover{background:#3a2a1d!important}.t-btn:hover{background:#ffab33}.t-acts button:hover{text-decoration-color:currentColor}.t-names button:hover{padding-left:10px}
-  .t-paper:hover .t-sheet{transform:translateY(-6px) rotate(0);box-shadow:0 4px 6px rgb(24 10 2/.22),0 26px 40px -10px rgb(24 10 2/.6)}.t-paper:hover .t-thing{transform:translate(4px,6px) rotate(3deg)}
+  .t-paper:hover .t-sheet{transform:translateY(-6px) rotate(0);box-shadow:0 4px 6px rgb(24 10 2/.22),0 26px 40px -10px rgb(24 10 2/.6)}.t-paper:hover .t-thing{transform:translate(4px,6px) rotate(3deg)}.t-paper:hover .t-tyre{transform:rotate(7deg)}
 }
 @media (max-width:1100px){.t-client{grid-template-columns:repeat(3,1fr)}}
 @media (max-aspect-ratio:4/5){
