@@ -27,7 +27,10 @@ export const Nav = ({ at, clear, hide }: { at: Where; clear?: boolean; hide?: bo
       <div className="t-bar">
         <a href="/" className="t-brand" aria-label="fisal, home" onClick={(e) => { setOpen(false); go(e, '/') }}><Logo /></a>
         <nav className="t-links" aria-label="Main">{links}</nav>
-        <button className="t-menu" ref={button} aria-expanded={open} aria-controls="t-drop" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
+        <button className="t-menu" ref={button} aria-expanded={open} aria-controls="t-drop" onClick={() => setOpen(!open)}>
+          <span className="t-word"><span aria-hidden={open}>Menu</span><span aria-hidden={!open}>Close</span></span>
+          <span className="t-lines" aria-hidden="true" />
+        </button>
       </div>
       <nav className={`t-drop${open ? ' is-open' : ''}`} id="t-drop" aria-label="Menu" inert={!open}>{links}</nav>
     </header>

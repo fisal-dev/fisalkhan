@@ -27,7 +27,7 @@ const DAY: Mood = { el: 33, sun: 4.7, amb: 0.45, tint: 0 }
 export const STOPS: Record<StopId, Stop> = {
   home: { from: [0, -20.3, 8.5], at: [0, 0.1, 1.25], shift: 0, tall: { from: [1.1, -17.9, 11.7], at: [1.1, 0.9, 1.85] }, mood: DAY },
   // from here on it is one slow walk along the table, left to right
-  tyre: { from: [-4.8, -6.7, 2.6], at: [-5.4, 0.88, 1.08], shift: 1, tall: { from: [-4.8, -9.3, 3.5], at: [-5.4, 0.88, 1.0] }, mood: { ...DAY, el: 36 } },
+  tyre: { from: [-3.75, -5.68, 2.6], at: [-4.35, 1.9, 1.08], shift: 1, tall: { from: [-3.75, -8.28, 3.5], at: [-4.35, 1.9, 1.0] }, mood: { ...DAY, el: 36 } },
   coins: { from: [-2.5, -5.9, 2.9], at: [-1.46, -1.1, 0.15], shift: 1, tall: { from: [-2.4, -7.6, 4.0], at: [-1.46, -1.1, 0.1] }, mood: { ...DAY, el: 35 } },
   phone: { from: [-1.0, -4.3, 2.6], at: [-1.45, 2.75, 1.36], shift: 1, tall: { from: [-0.9, -7.2, 3.4], at: [-1.45, 2.75, 1.3] }, mood: { ...DAY, el: 34 } },
   tank: { from: [2.4, -5.6, 3.0], at: [2.4, 3.05, 0.95], shift: 1, tall: { from: [3.3, -10.6, 5.0], at: [2.35, 3.05, 0.95] }, mood: { ...DAY, el: 33 } },
@@ -230,7 +230,7 @@ export class Stage {
     this.placeCar(car, aoC)
     this.dress(tyre, { rubber: ['#141518', 0.62, 0], letter: ['#ffffff', 0.6, 0], alloy: ['#dfe2e5', 0.24, 1], yel: ['#d99a2b', 0.5, 0], dark: ['#141518', 0.6, 0], dksteel: ['#5c6066', 0.3, 1] })
     tyre.matrixAutoUpdate = false
-    tyre.matrix.makeTranslation(-5.4, 0.88, 1.15).multiply(new THREE.Matrix4().makeRotationZ(rad(24))).multiply(new THREE.Matrix4().makeRotationX(rad(-95))).multiply(new THREE.Matrix4().makeRotationZ(Math.PI))
+    tyre.matrix.makeTranslation(-4.35, 1.9, 1.15).multiply(new THREE.Matrix4().makeRotationZ(rad(24))).multiply(new THREE.Matrix4().makeRotationX(rad(-95))).multiply(new THREE.Matrix4().makeRotationZ(Math.PI))
     this.placeTank(tank, fish)
     this.dress(printer, { pbody: ['#1b1d21', 0.38, 0], pslot: ['#07080a', 0.6, 0], pgreen: ['#28d070', 0.3, 0], yel: ['#d99a2b', 0.5, 0] })
     printer.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.name === 'pgreen') { m.emissive.set('#28d070'); m.emissiveIntensity = 3 } })
@@ -244,7 +244,7 @@ export class Stage {
     this.hang(wonk, wood)
     this.window()
     const hit = (id: StopId, at: V3, size: V3, i?: number) => { const b = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ visible: false })); b.position.set(...at); this.root.add(b); this.hits.push({ id, box: b, i }) }
-    hit('car', [END[2], END[3], 0.5], [2.4, 3.1, 1.1]); hit('tyre', [-5.4, 0.88, 1.15], [2.3, 1.3, 2.3]); hit('tank', [2.35, 3.05, 1.15], [3.4, 1.9, 2.3])
+    hit('car', [END[2], END[3], 0.5], [2.4, 3.1, 1.1]); hit('tyre', [-4.35, 1.9, 1.15], [2.3, 1.3, 2.3]); hit('tank', [2.35, 3.05, 1.15], [3.4, 1.9, 2.3])
     hit('frame', [2.75, WALL - 0.1, 3.35], [3.5, 0.3, 2.4]); hit('coins', [-1.46, -1.13, 0.2], [1.5, 1.1, 0.5]); hit('printer', [5.6, -2.35, 1.3], [1.6, 1.6, 2.8]); hit('phone', [-1.45, 2.75, 1.35], [1.3, 0.9, 2.5])
     this.gl.shadowMap.needsUpdate = true
     this.size()
@@ -495,7 +495,7 @@ export class Stage {
     c.font = `${F}px Gloock`; const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 20, h = F * (lh * lines.length + 0.25)
     cv.width = Math.ceil(w); cv.height = Math.ceil(h); c.font = `${F}px Gloock`; c.fillStyle = '#fff'; c.textBaseline = 'alphabetic'
     lines.forEach((l, i) => c.fillText(l, 4, F * (0.82 + lh * i)))
-    const px = tall ? Math.min(this.W * 0.138, this.H * (this.H < 640 ? 0.058 : 0.068)) : Math.min(this.W * 0.0556, this.H * 0.092), left = Math.max(20, Math.min(72, this.W * 0.05)), top = Math.max(tall || this.H < 560 ? 76 : 102, this.H * (tall ? 0.1 : 0.128))
+    const px = tall ? Math.min(this.W * 0.138, this.H * (this.H < 640 ? 0.058 : 0.068)) : Math.min(this.W * 0.0556, this.H * (this.H < 560 ? 0.074 : 0.087)), left = Math.max(20, Math.min(72, this.W * 0.05)), top = Math.max(tall || this.H < 560 ? 76 : 102, this.H * (tall ? 0.1 : 0.128))
     document.documentElement.style.setProperty('--said', `${Math.round(top + (h * px) / F)}px`)
     // where those pixels fall on the wall, seen from the home camera
     const cam = this.cam.clone(); this.aim(cam, 'home'); cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true)
