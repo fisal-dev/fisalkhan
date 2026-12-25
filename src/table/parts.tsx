@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CONTACT } from '../world/data'
+import { CONTACT } from './data'
 import Logo from './Logo'
 import { go } from './nav'
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { CLIENT_WORK, OWN_WORK, type Project } from '../world/data'
+import { CLIENT_WORK, OWN_WORK, type Project } from './data'
 import { About, Nav } from './parts'
 import AllWork from './AllWork'
 import { go, here, listen, type Page } from './nav'
@@ -154,7 +154,7 @@ const Table = ({ page, onFail, again }: { page: Page; onFail: (worked: boolean) 
               {card ? (
                 <article className="t-card">
                   <h2>{card[1].name}</h2><p>{card[1].line}</p>
-                  {card[1].story && <dl>{card[1].story.filter(([k]) => k !== 'The problem').map(([k, t]) => <div key={k}><dt>{k}</dt><dd>{t}</dd></div>)}</dl>}
+                  {card[1].story && <dl>{card[1].story.map(([k, t]) => <div key={k}><dt>{k}</dt><dd>{t}</dd></div>)}</dl>}
                   {card[1].built && <p className="t-with"><b>Built with</b> {card[1].built}</p>}
                   <div className="t-acts"><a className="t-btn" href={card[1].href} target="_blank" rel="noreferrer" onClick={(e) => openUp(e, card[1].shot, stage.current?.spotOf(id), true)}>{card[2]}</a><button onClick={() => jump(0)}>Put it back</button></div>
                 </article>

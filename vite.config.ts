@@ -19,11 +19,6 @@ export default defineConfig({
               priority: 50,
             },
             {
-              name: 'three-react-vendor',
-              test: /node_modules[\\/]@react-three/,
-              priority: 45,
-            },
-            {
               name: 'react-vendor',
               test: /node_modules[\\/](react|react-dom)/,
               priority: 20,

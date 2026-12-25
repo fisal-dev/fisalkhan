@@ -1,4 +1,4 @@
-import { CLIENT_WORK, OWN_WORK, type Project } from '../world/data'
+import { CLIENT_WORK, OWN_WORK, type Project } from './data'
 import { About, Nav } from './parts'
 import { openUp, warm } from './open'
 

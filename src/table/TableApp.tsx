@@ -6,7 +6,7 @@ import Table from './Table'
 import './table.css'
 
 const HEAD: Record<Page, [string, string]> = {
-  '/': ['Fisal Khan | Frontend / Full Stack Developer', 'https://fisalkhan.pages.dev/'],
+  '/': ['Fisal Khan | React and full stack developer', 'https://fisalkhan.pages.dev/'],
   '/work': ['All work | Fisal Khan', 'https://fisalkhan.pages.dev/work'],
 }
 const can3d = () => {

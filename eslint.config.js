@@ -19,17 +19,5 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
-  {
-    // three.js objects are changed in place every frame, which is how react-three-fiber works.
-    // These React Compiler rules assume the opposite, and this project does not use the compiler.
-    files: ['src/world/**/*.{ts,tsx}'],
-    rules: {
-      'react-hooks/immutability': 'off',
-      'react-hooks/purity': 'off',
-      'react-hooks/refs': 'off',
-      'react-hooks/preserve-manual-memoization': 'off',
-      'react-hooks/use-memo': 'off',
-    },
-  },
   { files: ['src/main.tsx'], rules: { 'react-refresh/only-export-components': 'off' } },
 ])
