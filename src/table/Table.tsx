@@ -27,10 +27,20 @@ const kept = () => { try { const n = performance.getEntriesByType('navigation')[
 const keep = () => { try { sessionStorage.setItem(KEEP + location.pathname, String(Math.round(scrollY))) } catch { /* private window: it starts at the top */ } }
 const FIRST = kept()
 
+/* while he drives, the page holds still but keeps its scrollbar: hiding that would push everything sideways */
+const KEYS = [' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown']
+const hold = () => {
+  let y = scrollY
+  const stop = (e: Event) => { if (e.cancelable) e.preventDefault() }, key = (e: KeyboardEvent) => { if (KEYS.includes(e.key) && !(e.target as Element).closest('a,button')) e.preventDefault() }
+  const back = () => { if (Math.abs(scrollY - y) > 1) scrollTo({ top: y, behavior: 'instant' }) }
+  addEventListener('wheel', stop, { passive: false }); addEventListener('touchmove', stop, { passive: false }); addEventListener('keydown', key); addEventListener('scroll', back)
+  return { move: (to: number) => { scrollTo({ top: to, behavior: 'instant' }); y = scrollY }, free: () => { removeEventListener('wheel', stop); removeEventListener('touchmove', stop); removeEventListener('keydown', key); removeEventListener('scroll', back) } }
+}
+
 /** `again`: the 3D had to be started over; go straight to where the visitor was */
 const Table = ({ page, onFail, again }: { page: Page; onFail: (worked: boolean) => void; again: boolean }) => {
   const [view, setView] = useState<Page>(page), [quick] = useState(() => page === '/work' || !!location.hash || (again ? scrollY : FIRST) > innerHeight * 0.4), [away, setAway] = useState(false)
-  const shown = useRef<Page>(page), busy = useRef(false)
+  const shown = useRef<Page>(page), busy = useRef(false), still = useRef<ReturnType<typeof hold> | null>(null)
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), root = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false), [full, setFull] = useState(false), [open, setOpen] = useState(false), [at, setAt] = useState(0), [on, setOn] = useState(0)
   const [tag, setTag] = useState<StopId | null>(null), label = useRef<HTMLSpanElement>(null), spot = useRef([0, 0])
@@ -107,7 +117,7 @@ const Table = ({ page, onFail, again }: { page: Page; onFail: (worked: boolean) 
     if (location.hash === '#about') requestAnimationFrame(() => { measure(); jump(ORDER.length - 1) })
     const off = listen(() => { if (here() !== shown.current || shown.current === '/work' || busy.current) return; if (location.hash === '#about') jump(ORDER.length - 1); else jump(0) })
     return () => {
-      off(); dead = true; st?.dispose(); document.documentElement.classList.remove('t-lock'); document.documentElement.style.cursor = ''
+      off(); dead = true; still.current?.free(); still.current = null; st?.dispose(); document.documentElement.classList.remove('t-lock'); document.documentElement.style.cursor = ''
       removeEventListener('scroll', scroll); removeEventListener('resize', size); removeEventListener('pointermove', move); removeEventListener('click', click); removeEventListener('pagehide', keep); removeEventListener('pagehide', free); clearTimeout(alarm); document.removeEventListener('visibilitychange', vis)
       for (const n of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) removeEventListener(n, skip)
     }
@@ -116,12 +126,12 @@ const Table = ({ page, onFail, again }: { page: Page; onFail: (worked: boolean) 
   // between the two pages he drives you there
   useEffect(() => {
     const st = stage.current; if (page === shown.current || busy.current) return
-    const settle = () => { busy.current = false; setAway(false); document.documentElement.classList.remove('t-lock') }
-    const swap = (y: () => number) => () => { shown.current = page; flushSync(() => setView(page)); scrollTo({ top: y(), behavior: 'instant' }); dispatchEvent(new Event('resize')) }
+    const settle = () => { still.current?.free(); still.current = null; busy.current = false; setAway(false) }
+    const swap = (y: () => number) => () => { shown.current = page; flushSync(() => setView(page)); if (still.current) still.current.move(y()); else scrollTo({ top: y(), behavior: 'instant' }); dispatchEvent(new Event('resize')) }
     if (!st || !open) { swap(() => 0)(); if (st && page === '/work') st.startWork(); return }
-    busy.current = true; setAway(true); document.documentElement.classList.add('t-lock')
+    busy.current = true; setAway(true); still.current = hold()
     if (page === '/work') st.toWork(swap(() => 0), settle)
-    else { const p = location.hash === '#about' ? ORDER.length - 1 : 0; st.toHome(p, swap(() => (p ? Math.min((SPOT[p] * road.current!.offsetHeight) / ROAD, document.documentElement.scrollHeight - innerHeight) : 0)), settle) }
+    else { const p = location.hash === '#about' ? ORDER.length - 1 : 0; st.toHome(p, swap(() => (p ? Math.min((SPOT[p] * road.current!.offsetHeight) / ROAD, document.documentElement.scrollHeight - innerHeight) : 0)), () => { setAt(p); settle() }) }
   }, [page, open, away]) // `away` too: press back mid-drive and he turns round once he has arrived
 
   useEffect(() => { stage.current?.pick(paper) }, [paper])
@@ -133,6 +143,8 @@ const Table = ({ page, onFail, again }: { page: Page; onFail: (worked: boolean) 
     return () => clearTimeout(t)
   }, [open, view])
 
+  // the bar stays put during the drive and already points at where you are going
+  const moving = away || page !== view, going = page === '/work' ? 'work' : location.hash === '#about' ? 'about' : 'home'
   const work = view === '/work', night = !work && ORDER[at] === 'night', picked = paper >= 0 ? PAGES[paper] : null
   return (
     <div className={`t${open ? ' is-open' : ''}${work ? ' is-work' : ''}${away ? ' is-away' : ''}${night ? ' is-night' : ''}`} ref={root}>
@@ -140,7 +152,7 @@ const Table = ({ page, onFail, again }: { page: Page; onFail: (worked: boolean) 
       {/* the headlights are on while the rest is still loading */}
       <div className={`t-dark${ready ? ' is-gone' : ''}${quick ? ' is-soft' : ''}`} aria-hidden="true"></div>
       {!full && !quick && <span className="t-wait">Loading</span>}
-      <Nav at={work ? 'work' : night ? 'about' : 'home'} clear={!work && at === 0} hide={(!open && !work) || away} />
+      <Nav at={moving ? going : work ? 'work' : night ? 'about' : 'home'} clear={!work && at === 0 && !moving} hide={!open && !work} />
       {!open && full && !quick && <button className="t-skip" onClick={() => stage.current?.skip()}>Skip</button>}
       {tag && open && !work && !away && on === 0 && <span className="t-tag" ref={label}>{NAME[tag] ?? (tag === 'blocks' ? 'What I build with' : 'Client pages')}</span>}
       {work && <AllWork lane />}

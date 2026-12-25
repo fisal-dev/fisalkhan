@@ -10,7 +10,8 @@
 .t :focus-visible,.t-work :focus-visible,.t-plain :focus-visible{outline:2px solid var(--amber);outline-offset:4px}
 .t-lock{overflow:hidden}
 .t{background:#000}
-.t canvas{position:fixed;inset:0;width:100%;height:100lvh;display:block}
+/* as wide as the window, scrollbar or not, so the picture never shifts */
+.t canvas{position:fixed;top:0;left:0;width:100vw;height:100lvh;display:block}
 .t main{position:relative;pointer-events:none}
 .t-dark{position:fixed;inset:0;height:100lvh;background:#000;z-index:3;transition:opacity .25s linear}
 .t-dark.is-soft{background:#d9d0c0;transition-duration:.6s}.is-work .t-dark{display:none}
@@ -126,7 +127,6 @@
 .t{--lane-w:150}
 .t.is-work canvas{z-index:3;pointer-events:none}.t.is-work:not(.is-open) canvas{visibility:hidden}
 .is-away .t-stop{opacity:0!important;transition:opacity .2s linear}
-.is-away .t-nav{transition:opacity .2s linear}
 .t-work.has-lane>main{padding-left:calc(var(--g) + clamp(112px,10.4vw,165px) + clamp(12px,2vw,36px))}
 @media (max-width:760px){.t{--lane-w:58}.t-work.has-lane>main{padding-left:78px;padding-right:16px}}
 .t .t-work main,.t .t-work .t-about{pointer-events:auto}
