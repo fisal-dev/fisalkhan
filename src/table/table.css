@@ -32,9 +32,12 @@
 .t-drop{display:none}
 
 .t-skip{position:fixed;z-index:4;right:var(--g);bottom:max(24px,env(safe-area-inset-bottom));padding:12px 0 12px 24px;color:var(--paper)!important;font-weight:600}
+.t-open{position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none;will-change:clip-path}.t-open img{position:absolute;top:0;left:0;max-width:none;transform-origin:0 0;will-change:transform}
 .t-tag{border-radius:10px;position:fixed;z-index:2;top:0;left:0;padding:7px 13px;background:var(--paper);font-weight:600;font-size:15px;white-space:nowrap;pointer-events:none}
 /* the page scrolls an empty road; the words stand still and take turns */
 .t-stop{position:fixed;inset:0;height:100svh;z-index:2;display:flex;align-items:center;padding:76px var(--g) 0;pointer-events:none;opacity:0;transition:opacity .22s linear}
+.t-stop.is-near{opacity:.001;will-change:opacity}
+/* a hair above zero, so the next card is painted before you reach it and never during the move */
 .t-stop.is-on{opacity:1;transition:opacity .45s .08s var(--ease)}
 .t-right{justify-content:flex-end}
 .t-home{align-items:flex-start;padding-top:0}
@@ -42,7 +45,7 @@
 .t-home h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .t-home p{margin-top:calc(var(--said,40vh) - .2vw);font-weight:600;font-size:clamp(17px,1.4vw,21px);opacity:0;transform:translateY(8px);transition:opacity .7s .5s var(--ease),transform .7s .5s var(--ease)}
 .t.is-open .t-home p{opacity:1;transform:none}
-.t-card{border-radius:24px;width:min(440px,100%);padding:clamp(24px,2.8vw,40px);background:var(--paper);box-shadow:0 26px 60px -18px rgb(40 22 8/.45),0 4px 12px rgb(40 22 8/.12);transform:translateX(-18px);transition:transform .22s linear}.t-right .t-card{transform:translateX(18px)}
+.t-card{border-radius:24px;width:min(440px,100%);padding:clamp(24px,2.8vw,40px);background:var(--paper);box-shadow:0 26px 60px -18px rgb(40 22 8/.45),0 4px 12px rgb(40 22 8/.12);transform:translateX(-18px);transition:transform .22s linear}.is-near .t-card{will-change:transform}.t-right .t-card{transform:translateX(18px)}
 .is-on .t-card{transform:none;pointer-events:auto;transition:transform .7s .08s var(--ease)}
 .t-card h2{font-size:clamp(36px,3.5vw,52px)}
 .t-card>p{margin-top:12px;font-size:clamp(17px,1.5vw,20px);line-height:1.45}
@@ -103,10 +106,11 @@
   /* one story is enough beside the object; the rest is on the project itself */
   .t-card dl div:first-child:not(:last-child){display:none}
   .t-end{padding:104px var(--g) 0;align-items:flex-start}
-  .t-end .t-about>p:first-of-type{margin:12px 0 20px}.t-end .t-ways{margin-top:8px}.t-end::before{display:none}
+  .t-end .t-about>p:first-of-type{margin:12px 0 20px}.t-end .t-ways{margin-top:8px;gap:0 15px;font-size:15px}.t-end::before{display:none}
+  .t-end .t-about>.t-credit{position:static;margin-top:4px;max-width:none;font-size:12px}
 }
 @media (max-height:560px) and (min-aspect-ratio:4/5){.t-names{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;margin-top:8px}.t-names button{padding:9px 0;font-size:16px}.t-card h2{font-size:32px}.t-card>p{margin-top:6px;font-size:16px}.t-card dl{display:none}.t-card{padding:20px 24px}.t-acts{margin-top:14px}.t-about h2{font-size:40px}.t-about>p:first-of-type{margin:8px 0 14px;font-size:16px}.t-end{padding-top:72px;align-items:flex-start}.t-ways{margin-top:6px}.t-credit{font-size:12px}}
-@media (max-aspect-ratio:4/5) and (max-height:700px){.t-card dl{display:none}.t-card{padding:18px 20px max(16px,env(safe-area-inset-bottom))}.t-card h2{font-size:32px}.t-card>p{margin-top:8px;font-size:16px}.t-acts{margin-top:12px}.t-names{margin-top:8px}.t-names button{padding:9px 0;font-size:16px}.t-end{padding-top:76px}.t-end h2{font-size:38px}.t-end .t-about>p:first-of-type{margin:8px 0 14px;font-size:15px;line-height:1.45}.t-end .t-ways{margin-top:4px;gap:0 22px;font-size:15px}.t-credit{font-size:12px}}
+@media (max-aspect-ratio:4/5) and (max-height:700px){.t-card dl{display:none}.t-card{padding:18px 20px max(16px,env(safe-area-inset-bottom))}.t-card h2{font-size:32px}.t-card>p{margin-top:8px;font-size:16px}.t-acts{margin-top:12px}.t-names{margin-top:8px}.t-names button{padding:9px 0;font-size:16px}.t-end{padding-top:76px}.t-end h2{font-size:38px}.t-end .t-about>p:first-of-type{margin:8px 0 14px;font-size:15px;line-height:1.45}.t-end .t-ways{margin-top:4px;gap:0 16px;font-size:15px}.t-credit{font-size:12px}}
 @media (max-width:760px){
   .t-own{grid-template-columns:1fr}.t-client{grid-template-columns:repeat(2,1fr)}.t-list a{grid-template-columns:1fr}
 }

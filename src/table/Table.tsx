@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { CLIENT_WORK, OWN_WORK, type Project } from '../world/data'
 import { About, Nav } from './parts'
 import AllWork from './AllWork'
 import { go, here, listen, type Page } from './nav'
+import { openUp, warm } from './open'
 import type { Stage } from './stage'
 import { ORDER, ROAD, SPOT, type StopId } from './stops'
 
@@ -30,9 +31,16 @@ const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
   const shown = useRef<Page>(page), busy = useRef(false)
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), root = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false), [open, setOpen] = useState(false), [at, setAt] = useState(0), [on, setOn] = useState(0)
-  const [tag, setTag] = useState<{ id: StopId; i?: number; x: number; y: number } | null>(null)
+  const [tag, setTag] = useState<StopId | null>(null), label = useRef<HTMLSpanElement>(null), spot = useRef([0, 0])
   const [paper, setPaper] = useState(-1)
-  const visited = useRef<string[]>([])
+  const visited = useRef<string[]>([]), now = useRef(0)
+
+  // the label follows the object without asking React for a new page sixty times a second
+  const place = useCallback(() => {
+    const el = label.current; if (!el) return
+    const w = el.offsetWidth / 2 + 12; el.style.transform = `translate(${Math.max(w, Math.min(innerWidth - w, spot.current[0]))}px,${Math.max(110, spot.current[1])}px) translate(-50%,-100%)`
+  }, [])
+  useLayoutEffect(place, [tag, place])
 
   const road = useRef<HTMLDivElement>(null)
   const jump = useCallback((i: number) => {
@@ -57,8 +65,9 @@ const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
       st?.go(Math.max(0, Math.min(mids.length - 1, i + (y - mids[i]) / Math.max(1, mids[i + 1] - mids[i]))))
     }
     const show = (near: number, up: number) => {
-      setAt(near); setOn(up); if (ORDER[near] !== 'phone') setPaper(-1)
-      const name = up > 0 && NAME[ORDER[up]]; if (name && !visited.current.includes(name)) { visited.current = [...visited.current, name]; st?.print(visited.current) }
+      now.current = up; setAt(near); setOn(up); if (ORDER[near] !== 'phone') setPaper(-1)
+      const name = up > 0 && NAME[ORDER[up]]; if (name && !visited.current.includes(name)) { visited.current = [...visited.current, name]; st?.list(visited.current.includes('Shop billing') ? visited.current : [...visited.current, 'Shop billing']) }
+      if (up > 0) for (const p of ORDER[up] === 'phone' ? PAGES : [find(NAME[ORDER[up]] ?? PAGES[0].name)]) warm(p.shot)
     }
     const size = () => { st?.size(); measure(); scroll() }
     const skip = () => st?.skip()
@@ -67,12 +76,12 @@ const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
     const click = (e: MouseEvent) => {
       if (!st || (e.target as Element).closest('a,button,.t-card,.t-about')) return
       const h = st.point(e.clientX, e.clientY); if (!h) { setPaper(-1); return }
-      jump(ORDER.indexOf(h.id))
+      if (now.current === ORDER.indexOf(h.id)) st.act(h.id); else jump(ORDER.indexOf(h.id))
     }
     void import('./stage').then(async ({ Stage }) => {
       if (dead) return
       try { st = new Stage(el) } catch { onFail(); return }
-      stage.current = st; st.onHover = (h) => setTag(h); st.onAt = show; st.onOpened = () => { setOpen(true); document.documentElement.classList.remove('t-lock') }
+      stage.current = st; st.onHover = (h) => { if (h) spot.current = [h.x, h.y]; setTag(h?.id ?? null); place() }; st.onAt = show; st.onOpened = () => { setOpen(true); document.documentElement.classList.remove('t-lock') }
       try { await st.load(() => {}) } catch (e) { console.error(e); if (!dead) onFail(); return }
       if (dead) { st.dispose(); return }
       if (FIRST) scrollTo({ top: FIRST, behavior: 'instant' })
@@ -90,7 +99,7 @@ const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
       removeEventListener('scroll', scroll); removeEventListener('resize', size); removeEventListener('pointermove', move); removeEventListener('click', click); removeEventListener('pagehide', keep); document.removeEventListener('visibilitychange', vis)
       for (const n of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) removeEventListener(n, skip)
     }
-  }, [jump, onFail, quick])
+  }, [jump, onFail, quick, place])
 
   // between the two pages he drives you there
   useEffect(() => {
@@ -105,6 +114,13 @@ const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
 
   useEffect(() => { stage.current?.pick(paper) }, [paper])
 
+  // have the other page's pictures unpacked before he drives there
+  useEffect(() => {
+    if (!open || view === '/work') return
+    const t = setTimeout(() => { for (const p of [...OWN_WORK, ...(innerWidth > 760 ? CLIENT_WORK : [])]) warm(p.shot.replace('.webp', '-800.webp')) }, 2500)
+    return () => clearTimeout(t)
+  }, [open, view])
+
   const work = view === '/work', night = !work && ORDER[at] === 'night', picked = paper >= 0 ? PAGES[paper] : null
   return (
     <div className={`t${open ? ' is-open' : ''}${work ? ' is-work' : ''}${away ? ' is-away' : ''}${night ? ' is-night' : ''}`} ref={root}>
@@ -113,7 +129,7 @@ const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
       <div className={`t-dark${ready ? ' is-gone' : ''}${quick ? ' is-soft' : ''}`} aria-hidden="true">{!quick && !ready && <span>Loading</span>}</div>
       <Nav at={work ? 'work' : night ? 'about' : 'home'} clear={!work && at === 0} hide={(!open && !work) || away} />
       {!open && ready && !quick && <button className="t-skip" onClick={() => stage.current?.skip()}>Skip</button>}
-      {tag && open && !work && !away && <span className="t-tag" style={{ transform: `translate(${tag.x}px,${tag.y}px) translate(-50%,-100%)` }}>{tag.i !== undefined ? PAGES[tag.i].name : NAME[tag.id] ?? 'Client pages'}</span>}
+      {tag && open && !work && !away && on === 0 && <span className="t-tag" ref={label}>{NAME[tag] ?? 'Client pages'}</span>}
       {work && <AllWork lane />}
       {!work && <main>
         <div className="t-road" ref={road} style={{ height: `calc(${ROAD} * 100lvh)` }} />
@@ -121,24 +137,24 @@ const Table = ({ page, onFail }: { page: Page; onFail: () => void }) => {
         {ORDER.slice(1, -1).map((id, n) => {
           const i = n + 1, card = CARDS.find((c) => c[0] === id)
           return (
-            <section className={`t-stop${on === i ? ' is-on' : ''}`} key={id} id={id} onFocus={() => { if (on !== i) jump(i) }}>
+            <section className={`t-stop${Math.abs(at - i) < 2 ? ' is-near' : ''}${on === i ? ' is-on' : ''}`} key={id} id={id} onFocus={() => { if (on !== i) jump(i) }}>
               {card ? (
                 <article className="t-card">
                   <h2>{card[1].name}</h2><p>{card[1].line}</p>
                   {card[1].story && <dl>{card[1].story.filter(([k]) => k !== 'The problem').map(([k, t]) => <div key={k}><dt>{k}</dt><dd>{t}</dd></div>)}</dl>}
-                  <div className="t-acts"><a className="t-btn" href={card[1].href} target="_blank" rel="noreferrer">{card[2]}</a><button onClick={() => jump(0)}>Put it back</button></div>
+                  <div className="t-acts"><a className="t-btn" href={card[1].href} target="_blank" rel="noreferrer" onClick={(e) => openUp(e, card[1].shot, stage.current?.spotOf(id), true)}>{card[2]}</a><button onClick={() => jump(0)}>Put it back</button></div>
                 </article>
               ) : (
                 <article className="t-card">
                   <h2>Client pages</h2><p>I've built ten pages for clients. Four of them are on this phone.</p>
                   <ul className="t-names">{PAGES.map((p, k) => <li key={p.name}><button aria-pressed={paper === k} onClick={() => setPaper(paper === k ? -1 : k)}>{p.name}</button></li>)}</ul>
-                  <div className="t-acts">{picked ? <a className="t-btn" href={picked.href} target="_blank" rel="noreferrer">Open {picked.name}</a> : <a className="t-btn" href="/work" onClick={(e) => go(e, '/work')}>See all 16 projects</a>}</div>
+                  <div className="t-acts">{picked ? <a className="t-btn" href={picked.href} target="_blank" rel="noreferrer" onClick={(e) => openUp(e, picked.shot, stage.current?.spotOf('phone'), true)}>Open {picked.name}</a> : <a className="t-btn" href="/work" onClick={(e) => go(e, '/work')}>See all 16 projects</a>}</div>
                 </article>
               )}
             </section>
           )
         })}
-        <section className={`t-stop t-end${ORDER[on] === 'night' ? ' is-on' : ''}`} onFocus={() => { if (ORDER[on] !== 'night') jump(ORDER.length - 1) }}><About /></section>
+        <section className={`t-stop t-end${at > ORDER.length - 3 ? ' is-near' : ''}${ORDER[on] === 'night' ? ' is-on' : ''}`} onFocus={() => { if (ORDER[on] !== 'night') jump(ORDER.length - 1) }}><About /></section>
       </main>}
     </div>
   )
