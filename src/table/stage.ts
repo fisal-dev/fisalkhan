@@ -526,7 +526,7 @@ export class Stage {
     } else { this.drive(END[2], END[3], END[4], -0.12, END[1]); this.lights(0, 1, 0) }
     this.frame.rotation.y *= Math.exp(-dt * 6); this.feed(1)
     // the painted words belong to the first view; close up they would only be cut-off letters
-    if (this.title) { const t = this.title.material as THREE.MeshStandardMaterial; t.opacity = 1 - io((this.eye.distanceTo(new THREE.Vector3(...V[0].from)) - 0.6) / 5); this.title.visible = t.opacity > 0.01 }
+    if (this.title) { const t = this.title.material as THREE.MeshStandardMaterial; t.opacity = 1 - io((this.eye.distanceTo(new THREE.Vector3(...V[0].from)) - 0.25) / 2.2); this.title.visible = t.opacity > 0.01 }
   }
 
   /* where the camera stands and how wide it sees */
