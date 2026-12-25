@@ -143,4 +143,4 @@
   .t-drop a[aria-current]{background:rgb(33 23 15/.09)}.t-drop a:active{background:rgb(245 150 20/.25)}
 }
 @media (max-height:560px){.t-nav.is-clear .t-bar::before{opacity:1}}
-@media (max-height:560px) and (min-aspect-ratio:4/5){.t-home p{display:none}}
+@media (max-height:560px) and (min-aspect-ratio:4/5),(max-height:600px) and (max-aspect-ratio:4/5){.t-home p{display:none}}
